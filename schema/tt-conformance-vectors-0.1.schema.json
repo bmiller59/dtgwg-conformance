@@ -21,7 +21,7 @@
     "offset": { "type": "string", "description": "Signed terms: a literal (5m, 30s, 250ms, 1h) or a window member (windowMaxAge, windowSkew, windowHorizon).", "pattern": "^([+-](\\d+(ms|s|m|h)|windowMaxAge|windowSkew|windowHorizon))+$" },
     "vector": {
       "type": "object",
-      "required": ["id", "title", "tier", "unit", "mode", "reach", "claim_ceiling", "spec", "source", "clarify", "steps"],
+      "required": ["id", "title", "tier", "unit", "mode", "reach", "claim_ceiling", "expected_result", "spec", "source", "clarify", "steps"],
       "properties": {
         "id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9]*(-[A-Z0-9][A-Z0-9]*)*-\\d{3,}$", "description": "<GROUP>-<NNN>; the group part must equal the file's group; unique across the suite." },
         "title": { "type": "string", "minLength": 1 },
@@ -30,6 +30,8 @@
         "mode": { "enum": ["move", "grant", "sync", "coordinate", "unassigned"], "description": "Interaction behaviour (docs/38). unassigned: not yet assigned; never guessed." },
         "reach": { "enum": ["pair", "community", "federation", "network", "unassigned"], "description": "The governance relationship between the parties (docs/38). unassigned: not yet assigned; never guessed." },
         "claim_ceiling": { "enum": ["implemented", "demonstrated-one-pair", "needs-human-evidence"], "description": "The most a passing result can claim. A fixture cannot show that people can reach or gain from an outcome (needs-human-evidence)." },
+        "expected_result": { "enum": ["works", "blocked-technology", "blocked-policy", "needs-agreement", "indeterminate", "unassigned"], "description": "One of the five results, derived only where the vector's own expectations map onto one mechanically (docs/38-vector-record.md); otherwise unassigned, never guessed." },
+        "blocked_contract": { "type": "string", "minLength": 1, "description": "Blocked results only: the layer and the contract that failed." },
         "marker": { "type": "string", "minLength": 1, "description": "Optional qualifier on the expected result, for example negotiable or bindings-disagree." },
         "surfaced_result": { "type": "object", "required": ["check_state"], "properties": { "check_state": { "type": "string", "minLength": 1, "description": "checked-failed, could-not-check or checks-disagree. Open: readers tolerate values they do not know." } }, "description": "What a person or downstream system is shown, kept apart from the determined result." },
         "human_evidence_note": { "type": "string", "minLength": 1, "description": "Optional: where the machine-checkable part of a surfaced result ends and what only evidence from people can show." },

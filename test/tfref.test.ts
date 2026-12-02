@@ -55,7 +55,7 @@ describe("every vector cites a Trust Tasks artifact or is a candidate (all famil
   });
   it("the loader rejects a vector without tfRef, a candidate without its fields, and a retired vector that is not excluded from run", () => {
     const ok = { slug: "s", version: "0.1", channel: "registry", ref: "kit:SPEC.md", pinnedDigest: null, tfRef: { status: "main", repoPath: "SPEC.md", commit: manifest.main.commit } };
-    const file = (src: unknown, extra: object = {}) => ({ format: "tt-conformance-vectors/0.1", group: "ENV", family: "f", clock: { start: "2026-11-12T10:00:00Z" }, vectors: [{ id: "ENV-001", title: "t", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", spec: ["x"], source: src, clarify: null, steps: [{ send: { template: "carrier.request" }, expect: { disposition: "response" } }], ...extra }] });
+    const file = (src: unknown, extra: object = {}) => ({ format: "tt-conformance-vectors/0.1", group: "ENV", family: "f", clock: { start: "2026-11-12T10:00:00Z" }, vectors: [{ id: "ENV-001", title: "t", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", expected_result: "unassigned", spec: ["x"], source: src, clarify: null, steps: [{ send: { template: "carrier.request" }, expect: { disposition: "response" } }], ...extra }] });
     assert.deepEqual(validateVectorFile(file(ok)), []);
     const { tfRef: _t, ...bare } = ok;
     assert.match(validateVectorFile(file(bare)).join(), /tfRef: required/);

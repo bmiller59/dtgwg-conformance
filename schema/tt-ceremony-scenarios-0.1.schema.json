@@ -23,7 +23,7 @@
     "terminal": { "enum": ["completed", "declined", "refused", "expired", "aborted"] },
     "scenario": {
       "type": "object",
-      "required": ["id", "title", "unit", "mode", "reach", "claim_ceiling", "spec", "source", "participants", "carrier", "deadlineMs", "steps", "allowedTerminals", "completion"],
+      "required": ["id", "title", "unit", "mode", "reach", "claim_ceiling", "expected_result", "spec", "source", "participants", "carrier", "deadlineMs", "steps", "allowedTerminals", "completion"],
       "properties": {
         "id": { "type": "string", "pattern": "^FC-[A-Z]{3}-\\d{3}$", "description": "<group>-<NNN>; issued in the id ledger like a vector id, never reused." },
         "title": { "type": "string" },
@@ -31,6 +31,8 @@
         "mode": { "enum": ["move", "grant", "sync", "coordinate", "unassigned"] },
         "reach": { "enum": ["pair", "community", "federation", "network", "unassigned"] },
         "claim_ceiling": { "enum": ["implemented", "demonstrated-one-pair", "needs-human-evidence"] },
+        "expected_result": { "enum": ["works", "blocked-technology", "blocked-policy", "needs-agreement", "indeterminate", "unassigned"] },
+        "blocked_contract": { "type": "string", "minLength": 1 },
         "marker": { "type": "string", "minLength": 1 },
         "surfaced_result": { "type": "object", "required": ["check_state"], "properties": { "check_state": { "type": "string", "minLength": 1 } } },
         "human_evidence_note": { "type": "string", "minLength": 1 },

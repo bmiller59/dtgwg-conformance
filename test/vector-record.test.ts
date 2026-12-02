@@ -2,9 +2,9 @@
 // The vector record fields (docs/38-vector-record.md): required enumerated fields, optional ones, the reserved whose_outcome, and the defaults.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { applyRecord, recordErrors, withScenarioRecord } from "../src/vectors/record.ts";
+import { applyRecord, deriveExpectedResult, recordErrors, withScenarioRecord } from "../src/vectors/record.ts";
 
-const ok = { unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented" };
+const ok = { unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", expected_result: "unassigned" };
 
 describe("vector record", () => {
   it("accepts the defaults and the optional fields", () => {
@@ -30,5 +30,16 @@ describe("vector record", () => {
   });
   it("scenarios default to the exchange unit", () => {
     assert.equal((withScenarioRecord({ scenarios: [{ id: "FC-X-001" }] }).scenarios[0] as unknown as { unit: string }).unit, "exchange");
+  });
+  it("derives the expected result only where the expectations map mechanically", () => {
+    const d = (...ds: string[]) => deriveExpectedResult({ steps: ds.map((disposition) => ({ expect: { disposition } })) });
+    assert.equal(d("response"), "works");
+    assert.equal(d("next-step"), "needs-agreement");
+    for (const x of [["error"], ["answered"], ["emitted"], ["silence"], ["response", "error"], ["response", "next-step"], []]) assert.equal(d(...x), "unassigned");
+  });
+  it("accepts blocked_contract only on a blocked result", () => {
+    assert.deepEqual(recordErrors({ ...ok, expected_result: "blocked-policy", blocked_contract: "layer 4: x" }, "$"), []);
+    assert.ok(recordErrors({ ...ok, blocked_contract: "x" }, "$").length > 0);
+    assert.ok(recordErrors({ ...ok, expected_result: "maybe" }, "$").length > 0);
   });
 });

@@ -12,11 +12,15 @@ Every vector and every ceremony scenario carries a record of fields beyond its s
 | `mode` | yes | `move`, `grant`, `sync`, `coordinate` or `unassigned`. |
 | `reach` | yes | `pair`, `community`, `federation`, `network` or `unassigned`. |
 | `claim_ceiling` | yes | `implemented`, `demonstrated-one-pair` or `needs-human-evidence`. The most a passing result can claim: a fixture cannot show that people can reach or gain from an outcome, which is the third value. Default `implemented`. |
+| `expected_result` | yes | `works`, `blocked-technology`, `blocked-policy`, `needs-agreement`, `indeterminate` or `unassigned`: one of the five results. It is derived only where the vector's own expectations map onto a result by wire form: every expected step a success reply is `works`; every one a `trust-task-next-step` is `needs-agreement`. A refusal does not say whether the cause is technology or policy, so every other vector is `unassigned` until someone assigns it. Readers tolerate values they do not know. |
+| `blocked_contract` | no | On a blocked result only: the layer and the contract that failed. |
 | `marker` | no | A qualifier on the expected result, for example `negotiable` or `bindings-disagree`. |
 | `surfaced_result` | no | What a person or downstream system is shown, kept apart from the determined result: `{ "check_state": ... }`, with `checked-failed`, `could-not-check` or `checks-disagree`. Readers tolerate check states they do not know. |
 | `human_evidence_note` | no | Where the machine-checkable part of a surfaced result ends and what only evidence from people can show. |
 
-`unassigned` is an explicit value, not a gap: `mode` and `reach` are not derivable from a vector's steps, so they are never guessed. A vector keeps `unassigned` until its mode and reach have been assigned for its ceremony. Every vector in the suite is `unassigned` today.
+`unassigned` is an explicit value, not a gap: `mode` and `reach` are not derivable from a vector's steps, so they are never guessed. A vector keeps `unassigned` until its mode and reach have been assigned for its ceremony. Every vector in the suite is `unassigned` for both today. `expected_result` is `unassigned` wherever it is not derivable in the way described above.
+
+The suite's validator checks its own files against the listed values. A reader of a record from another producer tolerates enumerated values it does not know.
 
 `whose_outcome` (a person in their circumstances, as distinct from a role) is reserved and not yet defined. It is not a schema field, and the validator rejects it, so no file carries a half-settled meaning for it.
 

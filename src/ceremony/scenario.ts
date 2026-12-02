@@ -94,6 +94,9 @@ export interface Scenario {
   mode?: "move" | "grant" | "sync" | "coordinate" | "unassigned";
   reach?: "pair" | "community" | "federation" | "network" | "unassigned";
   claim_ceiling?: "implemented" | "demonstrated-one-pair" | "needs-human-evidence";
+  expected_result?: "works" | "blocked-technology" | "blocked-policy" | "needs-agreement" | "indeterminate" | "unassigned";
+  /** Blocked results only: the layer and the contract that failed. */
+  blocked_contract?: string;
   marker?: string;
   surfaced_result?: { check_state: string };
   human_evidence_note?: string;

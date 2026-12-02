@@ -215,7 +215,7 @@ describe("channel filtering", () => {
     assert.throws(() => parseChannels("registry,draft"), /unknown channel "draft"/);
   });
   it("the validator requires a source, and pr and its number and head SHA go together", () => {
-    const file = (src: unknown) => ({ format: "tt-conformance-vectors/0.1", group: "ENV", family: "f", clock: { start: "2026-11-12T10:00:00Z" }, vectors: [{ id: "ENV-001", title: "t", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", spec: ["x"], ...(src === undefined ? {} : { source: src }), clarify: null, steps: [{ send: { template: "carrier.request" }, expect: { disposition: "response" } }] }] });
+    const file = (src: unknown) => ({ format: "tt-conformance-vectors/0.1", group: "ENV", family: "f", clock: { start: "2026-11-12T10:00:00Z" }, vectors: [{ id: "ENV-001", title: "t", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", expected_result: "unassigned", spec: ["x"], ...(src === undefined ? {} : { source: src }), clarify: null, steps: [{ send: { template: "carrier.request" }, expect: { disposition: "response" } }] }] });
     const ok = { slug: "s", version: "0.1", channel: "registry", ref: "kit:SPEC.md", pinnedDigest: null, tfRef: TF_MAIN };
     assert.deepEqual(validateVectorFile(file(ok)), []);
     assert.match(validateVectorFile(file(undefined)).join(), /source/);

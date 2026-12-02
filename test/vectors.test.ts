@@ -14,7 +14,7 @@ import { ROOT, VECTORS, tempDir } from "./helpers.ts";
 const SRC = { slug: "s", version: "0.1", channel: "registry", ref: "suite:docs/README.md", pinnedDigest: null, tfRef: { status: "main", repoPath: "SPEC.md", commit: "0dbc98f1c059af300ff84eb1ab407edea16a16c1" } };
 const minimal = () => ({
   format: "tt-conformance-vectors/0.1", group: "ENV", family: "framework", clock: { start: "2026-11-12T10:00:00Z" },
-  vectors: [{ id: "ENV-001", title: "t", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", spec: ["x"], source: SRC, clarify: null,
+  vectors: [{ id: "ENV-001", title: "t", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", expected_result: "unassigned", spec: ["x"], source: SRC, clarify: null,
     steps: [{ send: { template: "carrier.request" }, expect: { disposition: "response" } }] }],
 });
 

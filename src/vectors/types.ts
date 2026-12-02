@@ -463,6 +463,9 @@ export interface Vector {
   mode?: "move" | "grant" | "sync" | "coordinate" | "unassigned";
   reach?: "pair" | "community" | "federation" | "network" | "unassigned";
   claim_ceiling?: "implemented" | "demonstrated-one-pair" | "needs-human-evidence";
+  expected_result?: "works" | "blocked-technology" | "blocked-policy" | "needs-agreement" | "indeterminate" | "unassigned";
+  /** Blocked results only: the layer and the contract that failed. */
+  blocked_contract?: string;
   /** Optional qualifier on the expected result, for example `negotiable` or `bindings-disagree`. */
   marker?: string;
   /** Optional: what a person or downstream system is shown, apart from the determined result. `check_state` is open: readers tolerate values they do not know. */
