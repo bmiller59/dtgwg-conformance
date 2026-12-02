@@ -6,6 +6,7 @@
 // framework SPEC.md 7.2 consumer pipeline. No role, role meaning or authority rule is fixed here (docs/02 section 5): a role value is the
 // token $role(n), taken from the adapter's declared governance.roles, and policy content is gated on governance.content.
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import { applyErrorReply } from "../src/vectors/error-reply.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -42,6 +43,7 @@ mkdirSync(outDir, { recursive: true });
 applyClarifyMeta(files, loadClarifyMeta(join(here, "..")));
 applyErrorReply(files);
 labelVersionRole(files);
+applyRecord(files);
 for (const f of files) writeFileSync(join(outDir, `${f.group.toLowerCase()}.json`), JSON.stringify(f, null, 2) + "\n");
 writeFileSync(join(outDir, "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: files.map((f) => `${f.group.toLowerCase()}.json`) }, null, 2) + "\n");
 writeFileSync(join(outDir, "not-generated.json"), JSON.stringify({ note: "Task versions in the pinned package for which the schema-driven generator could not build a minimal valid request payload; no vector is generated for them (a generator limit, not an implementation result).", types: skipped }, null, 2) + "\n");

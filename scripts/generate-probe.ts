@@ -8,6 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { probeFiles } from "../src/coverage/probe.ts";
 import type { Vector, VectorFile } from "../src/vectors/types.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -18,6 +19,7 @@ for (const f of (JSON.parse(readFileSync(join(covDir, "manifest.json"), "utf8"))
   for (const v of (JSON.parse(readFileSync(join(covDir, f), "utf8")) as VectorFile).vectors) byId.set(v.id, v);
 }
 const { files, map } = probeFiles(byId);
+applyRecord(files);
 mkdirSync(outDir, { recursive: true });
 for (const f of readdirSync(outDir)) if (f.endsWith(".json")) rmSync(join(outDir, f));
 for (const f of files) writeFileSync(join(outDir, `${f.group.toLowerCase()}.json`), JSON.stringify(f, null, 1) + "\n");

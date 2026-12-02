@@ -24,6 +24,7 @@ import { loadSnapshot, type SnapshotTask } from "../src/plain/snapshot.ts";
 import { loadTfManifest } from "../src/vectors/tfref.ts";
 import { applyErrorReply } from "../src/vectors/error-reply.ts";
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import type { VectorSource } from "../src/vectors/source.ts";
 import type { Step, Vector, VectorFile } from "../src/vectors/types.ts";
 import { payloadMatches } from "../src/tfalign/analyse.ts";
@@ -115,6 +116,7 @@ function restampTomb(t: Vector): Vector {
   return v;
 }
 files[0]!.vectors = assignStableIds(vectors, { group: GROUP, committedFile, ledger: [], keyOf: (v) => String(v.requires?.[0] ?? v.id), retire: retireReason, restamp: restampTomb });
+applyRecord(files);
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "tfa-inv.json"), JSON.stringify(files[0], null, 1) + "\n");
 writeFileSync(join(outDir, "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: ["tfa-inv.json"] }, null, 2) + "\n");

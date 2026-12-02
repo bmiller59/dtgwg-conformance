@@ -8,6 +8,7 @@
 // answered) and, from the specification itself, a negative per required member, per constraint, the spec's own invalid examples and its
 // own request examples (src/plain/gap-build.ts). No role, role meaning or authority rule is fixed (docs/02 section 5).
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import { applyErrorReply } from "../src/vectors/error-reply.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { assignStableIds, restampCommit, taskKindKey } from "../src/vectors/stable-ids.ts";
@@ -111,6 +112,7 @@ for (const f of files) for (const v of f.vectors) if (v.clarify !== null && v.re
 applyClarifyMeta(files, { ...meta, vectors: { ...meta.vectors, ...gapMeta } });
 applyErrorReply(files);
 labelVersionRole(files);
+applyRecord(files);
 // promoted vectors (docs/33): the tag edit only; ids, steps and expectations do not change
 const promoted = applyPromotions(files, loadPromotions(root));
 if (promoted.length > 0) console.log(`  ${promoted.length} vector(s) promoted to the registry channel (vectors-src/promotions.json)`);

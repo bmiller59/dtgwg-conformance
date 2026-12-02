@@ -20,7 +20,7 @@ const status = (r: Awaited<ReturnType<typeof run>>, id: string) => r.results.fin
 describe("capability gating", () => {
   it("gateReason covers type, carrier, optional, cryptosuite and tier", async () => {
     const caps = await new ReferenceAdapter().capabilities();
-    const v = (over: object) => ({ id: "X-001", title: "", tier: 1, spec: ["s"], clarify: null, steps: [], ...over }) as never;
+    const v = (over: object) => ({ id: "X-001", title: "", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", spec: ["s"], clarify: null, steps: [], ...over }) as never;
     assert.match(gateReason(v({ requires: ["https://trusttasks.org/spec/vrc/relationships/nonexistent/0.1"] }), caps, 1)!, /type not declared/);
     assert.match(gateReason(v({ requires: ["carrier:read"] }), caps, 1)!, /carrier:read/);
     assert.match(gateReason(v({ requires: ["optional:nonexistent"] }), caps, 1)!, /optional:nonexistent/);
@@ -202,7 +202,7 @@ describe("CLARIFY never gates", () => {
     try {
       const file = {
         format: "tt-conformance-vectors/0.1", group: "CLR", family: "framework", clock: { start: "2026-11-12T10:00:00Z" },
-        vectors: [{ id: "CLR-001", title: "unsettled", tier: 1, spec: ["open question"], source: { slug: "s", version: "0.1", channel: "registry", ref: "suite:docs/README.md", pinnedDigest: null, tfRef: { status: "main", repoPath: "SPEC.md", commit: "0dbc98f1c059af300ff84eb1ab407edea16a16c1" } }, clarify: "spec silent on this", clarifyClass: "spec-silent", clarifySince: "0.1.0-draft", clarifyQuestions: [],
+        vectors: [{ id: "CLR-001", title: "unsettled", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", spec: ["open question"], source: { slug: "s", version: "0.1", channel: "registry", ref: "suite:docs/README.md", pinnedDigest: null, tfRef: { status: "main", repoPath: "SPEC.md", commit: "0dbc98f1c059af300ff84eb1ab407edea16a16c1" } }, clarify: "spec silent on this", clarifyClass: "spec-silent", clarifySince: "0.1.0-draft", clarifyQuestions: [],
           steps: [{ send: { template: "carrier.request" }, expect: { disposition: "silence" } }] }],
       };
       writeFileSync(join(dir, "c.json"), JSON.stringify(file));
@@ -261,7 +261,7 @@ describe("command line", () => {
 describe("an interim next step before the terminal reply", () => {
   const vec = (disposition: string) => ({
     format: "tt-conformance-vectors/0.1", group: "NSX", family: "framework", clock: { start: "2026-11-12T10:00:00Z" },
-    vectors: [{ id: "NSX-001", title: "terminal reply after a next step", tier: 1, spec: ["SPEC.md 4.4.1, 4.12"], source: { slug: "s", version: "0.1", channel: "registry", ref: "suite:docs/README.md", pinnedDigest: null, tfRef: { status: "main", repoPath: "SPEC.md", commit: "0dbc98f1c059af300ff84eb1ab407edea16a16c1" } }, clarify: null, requires: ["carrier:consequential"],
+    vectors: [{ id: "NSX-001", title: "terminal reply after a next step", tier: 1, unit: "operation", mode: "unassigned", reach: "unassigned", claim_ceiling: "implemented", spec: ["SPEC.md 4.4.1, 4.12"], source: { slug: "s", version: "0.1", channel: "registry", ref: "suite:docs/README.md", pinnedDigest: null, tfRef: { status: "main", repoPath: "SPEC.md", commit: "0dbc98f1c059af300ff84eb1ab407edea16a16c1" } }, clarify: null, requires: ["carrier:consequential"],
       steps: [{ send: { template: "carrier.request" }, expect: { disposition } }] }],
   });
   const withNextStep = (inner: ReferenceAdapter): Adapter => new Proxy(inner as unknown as Adapter, {

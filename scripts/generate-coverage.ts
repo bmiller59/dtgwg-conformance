@@ -8,6 +8,7 @@
 // Mechanics only; no governance value is asserted. Types with no specification, retired specifications and versions whose payload the
 // schema-driven builder cannot build are listed in not-generated.json, never guessed.
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import { applyErrorReply } from "../src/vectors/error-reply.ts";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -162,6 +163,7 @@ for (const f of files) for (const v of f.vectors) if (v.clarify !== null) covMet
 applyClarifyMeta(files, { ...meta, vectors: { ...meta.vectors, ...covMeta } });
 applyErrorReply(files);
 labelVersionRole(files);
+applyRecord(files);
 // promoted vectors (docs/33): the tag edit only; ids, steps and expectations do not change
 const promoted = applyPromotions(files, loadPromotions(join(here, "..")));
 if (promoted.length > 0) console.log(`  ${promoted.length} vector(s) promoted to the registry channel (vectors-src/promotions.json)`);

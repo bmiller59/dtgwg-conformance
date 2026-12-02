@@ -7,6 +7,7 @@
 // all three (kit commit 0dbc98f1c, origin/main of dtgwg-trust-tasks-tf, 2026-11-14; the 0.2 and 0.4 texts are the same at origin/main bd0c05013). Governance and deployment choices (locality policy,
 // event window, issuer identity, session lifetime) are never asserted; a vector that a deployment choice can change says so and is not hard-coded.
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import { applyErrorReply } from "../src/vectors/error-reply.ts";
 import { loadTaskFacts, requireAuthorisedWhereStanding } from "../src/coverage/reachable.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -205,6 +206,7 @@ mkdirSync(out, { recursive: true });
 applyClarifyMeta(Object.values(files), loadClarifyMeta(resolve(here, "..")));
 applyErrorReply(Object.values(files));
 labelVersionRole(Object.values(files));
+applyRecord(Object.values(files));
 for (const [name, f] of Object.entries(files)) writeFileSync(join(out, name), JSON.stringify(f, null, 2) + "\n");
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`wrote ${Object.values(files).reduce((a, f) => a + f.vectors.length, 0)} vectors in ${Object.keys(files).length} files`);

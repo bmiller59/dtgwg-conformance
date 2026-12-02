@@ -7,6 +7,7 @@
 // emit), checked against the payload schema and policy the pinned @openvtc/trust-tasks ships. A task the implementation does not
 // emit is SKIP (`emit:<type>` not in its declared `emits`), never a pass. Content and authority are not checked (docs/02 section 5).
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +50,7 @@ for (const [fam, group] of Object.entries(GROUPS)) {
 mkdirSync(outDir, { recursive: true });
 applyClarifyMeta(files, loadClarifyMeta(join(here, "..")));
 labelVersionRole(files);
+applyRecord(files);
 for (const f of files) writeFileSync(join(outDir, `${f.group.toLowerCase()}.json`), JSON.stringify(f, null, 2) + "\n");
 writeFileSync(join(outDir, "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: files.map((f) => `${f.group.toLowerCase()}.json`) }, null, 2) + "\n");
 console.log(`${files.reduce((n, f) => n + f.vectors.length, 0)} emit-more vectors`);

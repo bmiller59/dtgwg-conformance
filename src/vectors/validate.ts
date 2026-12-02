@@ -5,6 +5,7 @@ import { DISPOSITIONS, FORMAT, MUTATION_OPS, QUORUM_PATTERNS, SUBGROUPS } from "
 import type { VectorFile } from "./types.ts";
 import { GROUP_ID, parseVectorId } from "./ids.ts";
 import { probeMarkerErrors, validateSource } from "./source.ts";
+import { recordErrors } from "./record.ts";
 import { OPTIONAL_CAPABILITIES, RECEIPT_OUTCOMES, requireEntryProblem } from "../adapter/contract.ts";
 
 /** A semver version, pre-release allowed (`0.1.0-draft`). */
@@ -64,6 +65,7 @@ export function validateVectorFile(value: unknown): string[] {
     errs.push(...coverageHashErrors(v.source, typeof value.family === "string" ? value.family : "", p));
     if (v.synthetic !== undefined && v.synthetic !== true) e(`${p}.synthetic`, "only true is allowed");
     errs.push(...probeMarkerErrors(v, p));
+    errs.push(...recordErrors(v, p));
     if (v.excludedFromRun !== undefined && !(isObject(v.excludedFromRun) && typeof v.excludedFromRun.reason === "string" && v.excludedFromRun.reason !== "")) e(`${p}.excludedFromRun`, "object {reason, note?} with a non-empty reason required");
     if (v.retired !== undefined) {
       const r = v.retired;

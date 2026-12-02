@@ -9,6 +9,7 @@
 // listed in not-generated.json (a generator limit, never an implementation result). Every vector is channel `proposed`, profile
 // `vectors-complete`, advisory: promotion needs recorded runs (docs/33) and this step runs no platform. Maturity is the spec's `status`.
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import { applyErrorReply } from "../src/vectors/error-reply.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -314,6 +315,7 @@ if (emitVectors.length > 0) {
 }
 applyErrorReply(files);
 labelVersionRole(files);
+applyRecord(files);
 mkdirSync(outDir, { recursive: true });
 for (const f of files) writeFileSync(join(outDir, `${f.group.toLowerCase()}.json`), JSON.stringify(f, null, 1) + "\n");
 writeFileSync(join(outDir, "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: files.map((f) => `${f.group.toLowerCase()}.json`) }, null, 2) + "\n");

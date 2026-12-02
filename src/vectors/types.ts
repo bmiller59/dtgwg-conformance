@@ -458,6 +458,17 @@ export interface Vector {
    * counts are shown. Only `true`, and only on a `candidate` vector. The governance probes (vectors/governance, docs/17) carry it.
    */
   probe?: true;
+  /** Record fields (docs/38-vector-record.md). Required in every vector file (the validator enforces it; generators attach the defaults at write time). */
+  unit?: "operation" | "exchange" | "boundary";
+  mode?: "move" | "grant" | "sync" | "coordinate" | "unassigned";
+  reach?: "pair" | "community" | "federation" | "network" | "unassigned";
+  claim_ceiling?: "implemented" | "demonstrated-one-pair" | "needs-human-evidence";
+  /** Optional qualifier on the expected result, for example `negotiable` or `bindings-disagree`. */
+  marker?: string;
+  /** Optional: what a person or downstream system is shown, apart from the determined result. `check_state` is open: readers tolerate values they do not know. */
+  surfaced_result?: { check_state: string };
+  /** Optional: where the machine-checkable part of a surfaced result ends and what only evidence from people can show. */
+  human_evidence_note?: string;
   /** Non-null: depends on an unsettled specification point; reported as CLARIFY, never gating. */
   clarify: string | null;
   /** CLARIFY vectors only (docs/04 section 18.10): why it is CLARIFY. Copied from vectors-src/clarify-classes.json by the generators. */

@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { CEREMONY_STATES } from "../adapter/contract.ts";
 import type { CeremonyState } from "../adapter/contract.ts";
 import { isChannel } from "../vectors/source.ts";
+import { recordErrors } from "../vectors/record.ts";
 import type { VectorSource } from "../vectors/source.ts";
 
 export const SCENARIO_FORMAT = "tt-ceremony-scenarios/0.1";
@@ -88,6 +89,14 @@ export interface ScenarioStep {
 export interface Scenario {
   id: string;
   title: string;
+  /** Record fields (docs/38-vector-record.md); the generator fills the defaults at write time. */
+  unit?: "operation" | "exchange" | "boundary";
+  mode?: "move" | "grant" | "sync" | "coordinate" | "unassigned";
+  reach?: "pair" | "community" | "federation" | "network" | "unassigned";
+  claim_ceiling?: "implemented" | "demonstrated-one-pair" | "needs-human-evidence";
+  marker?: string;
+  surfaced_result?: { check_state: string };
+  human_evidence_note?: string;
   spec: string[];
   /** The primary step's source: it carries the tfRef and the hashes the drift check reads. */
   source: VectorSource;
@@ -157,6 +166,7 @@ export function validateScenarioFile(f: unknown): string[] {
     if (!/^FC-[A-Z]{3}-\d{3}$/.test(id) || !id.startsWith(`${String(f.group)}-`)) out.push(`${p}.id: <group>-<NNN>, got ${id}`);
     if (seen.has(id)) out.push(`${p}.id: duplicate ${id}`);
     seen.add(id);
+    out.push(...recordErrors(s, p));
     if (typeof s.title !== "string" || s.title === "") out.push(`${p}.title`);
     if (!Array.isArray(s.spec) || s.spec.length === 0) out.push(`${p}.spec: citations`);
     if (!isObj(s.source) || !isChannel(s.source.channel) || (s.source.channel !== "candidate" && !isObj(s.source.tfRef))) out.push(`${p}.source: a VectorSource with tfRef (or channel candidate)`);

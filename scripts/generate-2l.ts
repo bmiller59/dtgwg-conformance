@@ -9,6 +9,7 @@
 //   probe vectors (TL-*): a task the implementation SERVES (plain-task pattern, docs/04 section 11.7), gated on the type being declared.
 //   emit vectors  (TE-*): a task the implementation SENDS (producer class, docs/04 section 11.8), gated on `emit:<type>`.
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import { applyErrorReply } from "../src/vectors/error-reply.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -217,6 +218,7 @@ mkdirSync(outDir, { recursive: true });
 applyClarifyMeta(files, loadClarifyMeta(join(here, "..")));
 applyErrorReply(files);
 labelVersionRole(files);
+applyRecord(files);
 // promoted vectors (docs/33): the tag edit only; ids, steps and expectations do not change
 const promoted = applyPromotions(files, loadPromotions(join(here, "..")));
 if (promoted.length > 0) console.log(`  ${promoted.length} vector(s) promoted to the registry channel (vectors-src/promotions.json)`);

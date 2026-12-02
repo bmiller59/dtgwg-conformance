@@ -17,6 +17,7 @@ import { onboardFiles, onbFile } from "./ceremony-onboarding.ts";
 import { directoryFiles } from "./ceremony-directory.ts";
 import { personaFiles } from "./ceremony-persona.ts";
 import { voteFiles } from "./ceremony-vote.ts";
+import { withScenarioRecord } from "../src/vectors/record.ts";
 import { roomsFiles } from "./ceremony-rooms.ts";
 import { ballotFiles } from "./ceremony-ballot.ts";
 
@@ -382,14 +383,14 @@ const vetFile: ScenarioFile = {
 };
 
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "fc-onb.json"), JSON.stringify(onbFile, null, 2) + "\n");
-writeFileSync(join(outDir, "fc-vet.json"), JSON.stringify(vetFile, null, 2) + "\n");
-writeFileSync(join(outDir, "fc-wsh.json"), JSON.stringify(wshFile, null, 2) + "\n");
-writeFileSync(join(outDir, "fc-mat.json"), JSON.stringify(matFile, null, 2) + "\n");
-writeFileSync(join(outDir, "fc-cex.json"), JSON.stringify(cexFile, null, 2) + "\n");
-writeFileSync(join(outDir, "fc-tca.json"), JSON.stringify(tcaFile, null, 2) + "\n");
-writeFileSync(join(outDir, "fc-vrc.json"), JSON.stringify(file, null, 2) + "\n");
-for (const p of [...pairFiles, ...onboardFiles, ...directoryFiles, ...personaFiles, ...voteFiles, ...ballotFiles, ...roomsFiles]) writeFileSync(join(outDir, p.file), JSON.stringify(p.data, null, 2) + "\n");
-writeFileSync(join(outDir, "fc-kvc.json"), JSON.stringify(kvcFile(src), null, 2) + "\n");
-writeFileSync(join(outDir, "fc-kvx.json"), JSON.stringify(kvxFile(src), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-onb.json"), JSON.stringify(withScenarioRecord(onbFile), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-vet.json"), JSON.stringify(withScenarioRecord(vetFile), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-wsh.json"), JSON.stringify(withScenarioRecord(wshFile), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-mat.json"), JSON.stringify(withScenarioRecord(matFile), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-cex.json"), JSON.stringify(withScenarioRecord(cexFile), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-tca.json"), JSON.stringify(withScenarioRecord(tcaFile), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-vrc.json"), JSON.stringify(withScenarioRecord(file), null, 2) + "\n");
+for (const p of [...pairFiles, ...onboardFiles, ...directoryFiles, ...personaFiles, ...voteFiles, ...ballotFiles, ...roomsFiles]) writeFileSync(join(outDir, p.file), JSON.stringify(withScenarioRecord(p.data), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-kvc.json"), JSON.stringify(withScenarioRecord(kvcFile(src)), null, 2) + "\n");
+writeFileSync(join(outDir, "fc-kvx.json"), JSON.stringify(withScenarioRecord(kvxFile(src)), null, 2) + "\n");
 writeFileSync(join(outDir, SCENARIO_MANIFEST), JSON.stringify({ format: SCENARIO_MANIFEST_FORMAT, files: ["fc-vrc.json", "fc-tca.json", "fc-cex.json", "fc-mat.json", "fc-wsh.json", "fc-vet.json", "fc-onb.json", ...pairFiles.map((p) => p.file), ...onboardFiles.map((p) => p.file), ...directoryFiles.map((p) => p.file), ...personaFiles.map((p) => p.file), ...voteFiles.map((p) => p.file), ...ballotFiles.map((p) => p.file), ...roomsFiles.map((p) => p.file), "fc-kvc.json", "fc-kvx.json"] }, null, 2) + "\n");

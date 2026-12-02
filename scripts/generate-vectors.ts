@@ -4,6 +4,7 @@
 // The generated JSON is what implementations consume; a test asserts the committed JSON equals
 // this script's output. Imported rows are read from vectors/imported (see import-fixtures.ts).
 import { labelVersionRole } from "../src/vectors/version-role.ts";
+import { applyRecord } from "../src/vectors/record.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1747,6 +1748,7 @@ mkdirSync(join(out, "ceremony-witness"), { recursive: true });
 mkdirSync(join(out, "ceremony-receipt"), { recursive: true });
 applyClarifyMeta(Object.values(files), loadClarifyMeta(resolve(here, "..")));
 labelVersionRole(Object.values(files));
+applyRecord(Object.values(files));
 for (const [name, f] of Object.entries(files)) writeFileSync(join(out, name), JSON.stringify(f, null, 2) + "\n");
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`wrote ${Object.values(files).reduce((a, f) => a + f.vectors.length, 0)} vectors in ${Object.keys(files).length} files`);
