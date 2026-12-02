@@ -16,6 +16,16 @@ The vocabulary in [12-interoperability-interworking-meta-layer.md](12-interopera
 
 The deck is a working draft for discussion. It is not copied into this repository; docs/12 summarises it. Where docs/12 applies the vocabulary to this suite, that is this repository's reading, not the deck's. This page credits the deck and nothing else.
 
+## The vector record: contributors in DTGWG discussion 35
+
+The fields in [38-vector-record.md](38-vector-record.md) took shape in the public discussion of the interoperability framework (Part 1, trustoverip/dtgwg-general discussion 35). Credited for the specific ideas, which are the contributors' own:
+
+- **Brad Stewart** (bradstewartmusic): the split between the determined result and the surfaced result, from his audio case, which gave `surfaced_result` and its three check states.
+- **Nicky Hickman**: the claim ceiling (`claim_ceiling`) and the split between what a fixture can check and what only evidence from people can show (`human_evidence_note`). Her three proposed outcome rows (understanding what I am approving before I approve it; declining or contesting a decision without being penalised; preventing someone acting for me beyond what I authorised) are credited to her where the outcome table is kept, in the framework note.
+- **sankarshanmukhopadhyay**: the field list for the record, the naming of the modes (the fourth mode is named Coordinate on this exchange), and the indeterminate result.
+
+The suite's reading of these ideas is its own; crediting a contribution does not mean the contributor endorses the suite.
+
 ## Other sources the suite uses
 
 - The Trust Tasks framework and task specifications, and the task-force conformance fixtures reused unchanged under `vectors/imported/` (see `vectors/imported/PROVENANCE.json` and the licence note in `NOTICE`).
