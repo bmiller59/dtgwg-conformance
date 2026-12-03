@@ -38,8 +38,9 @@ describe("channel classification of the shipped vectors", () => {
     // registry (gating) part of core is 394 - 32 - 19 = 343. The WIT group (witness/session and witness/session/submit, 40 vectors, all registry: the specs are in
     // the task-force repository) was added by the final integration: 434 in all (437 with WIT-017, WIT-018 and WIT-052 added by the retarget to 0.2, decision D290), 386 registry, 32 candidate and 19 proposed as before.
     // re-pin to 98dda36f8 (D960), second commit: + 7 registry vectors CEX-040..046 (credential-exchange/present 0.2, a new task version upstream): 444 and 393
-    assert.equal(core.length, 444);
-    assert.equal(core.filter((v) => v.source!.channel === "registry").length, 393);
+    // + 2 registry vectors PRF-109 and PRF-110 (the unreachable-signer pair): 446 and 395
+    assert.equal(core.length, 446);
+    assert.equal(core.filter((v) => v.source!.channel === "registry").length, 395);
     assert.equal(core.filter((v) => /^WIT-/.test(v.id)).length, 43);
     assert.equal(core.filter((v) => v.source!.channel === "candidate").length, 32);
     assert.equal(core.filter((v) => v.source!.channel === "proposed").length, 19);
@@ -117,8 +118,12 @@ describe("default channel accounting", () => {
   // Eighth conscious update (re-pin to 98dda36f8, second commit): CEX-040..046 (credential-exchange/present 0.2) join core, all registry. Like the WIT
   // vectors they are left out of the legacy figures (same counts, same hash: nothing else moved) and checked beside in PRESENT02_GOLDEN: six PASS and
   // CEX-041 (a SHOULD: the compatibility string) CLARIFY, observed pass, at both tiers.
+  // Ninth conscious update: PRF-109 and PRF-110 (the unreachable-signer pair) join core, both registry, tier 1. They are left out of the legacy figures like the
+  // WIT and CEX-04x vectors and checked beside in SIGNER_PAIR_GOLDEN: both PASS at both tiers (a tier 1 vector also runs in a tier 2 run).
   const WIT_GOLDEN: Record<1 | 2, Record<string, number>> = { 1: { PASS: 38, CLARIFY: 5 }, 2: { PASS: 38, CLARIFY: 5 } };
   const PRESENT02 = /^CEX-04[0-6]$/;
+  const SIGNER_PAIR = /^PRF-1(09|10)$/;
+  const SIGNER_PAIR_GOLDEN: Record<1 | 2, Record<string, number>> = { 1: { PASS: 2 }, 2: { PASS: 2 } };
   const PRESENT02_GOLDEN: Record<1 | 2, Record<string, number>> = { 1: { PASS: 6, CLARIFY: 1 }, 2: { PASS: 6, CLARIFY: 1 } };
   type Fig = [number, Record<string, number>, string];
   const GOLDEN: [string, 1 | 2, Fig, Fig, number, number, number][] = [
@@ -140,7 +145,7 @@ describe("default channel accounting", () => {
         const everyone = suite.files.flatMap((f) => f.file.vectors.map((v) => v.id)).filter((id) => byId.has(id)).map((id) => ({ id, status: byId.get(id)! }));
         const wit = everyone.filter((x) => /^WIT-/.test(x.id));
         const present02 = everyone.filter((x) => PRESENT02.test(x.id));
-        const legacy = everyone.filter((x) => !/^WIT-/.test(x.id) && !PRESENT02.test(x.id));
+        const legacy = everyone.filter((x) => !/^WIT-/.test(x.id) && !PRESENT02.test(x.id) && !SIGNER_PAIR.test(x.id));
         if (dir === "") {
           const w: Record<string, number> = {};
           for (const x of wit) w[x.status] = (w[x.status] ?? 0) + 1;
@@ -148,6 +153,9 @@ describe("default channel accounting", () => {
           const p: Record<string, number> = {};
           for (const x of present02) p[x.status] = (p[x.status] ?? 0) + 1;
           assert.deepEqual(p, PRESENT02_GOLDEN[tier]);
+          const sp: Record<string, number> = {};
+          for (const x of everyone.filter((y) => SIGNER_PAIR.test(y.id))) sp[x.status] = (sp[x.status] ?? 0) + 1;
+          assert.deepEqual(sp, SIGNER_PAIR_GOLDEN[tier]);
         } else { assert.equal(wit.length, 0); assert.equal(present02.length, 0); }
         const c: Record<string, number> = {};
         for (const x of legacy) c[x.status] = (c[x.status] ?? 0) + 1;

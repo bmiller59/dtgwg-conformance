@@ -2043,6 +2043,133 @@
       "mode": "unassigned",
       "reach": "unassigned",
       "claim_ceiling": "implemented"
+    },
+    {
+      "id": "PRF-109",
+      "title": "proof by a signer whose key cannot be obtained: indeterminate (could not check), not proofInvalid or permissionDenied",
+      "tier": 1,
+      "spec": [
+        "SPEC.md:1431 (8.3 indeterminate: the material behind a verificationMethod could not be obtained or checked)",
+        "SPEC.md:1436 (indeterminate is a result of its own and MUST NOT be returned as proofInvalid or permissionDenied)",
+        "SPEC.md:1397 (8.2.1 item 3: no resolver internals in the message)",
+        "SPEC.md:1136 (7.2 item 7)"
+      ],
+      "source": {
+        "slug": "trust-task-framework",
+        "version": "0.6.0",
+        "channel": "registry",
+        "ref": "kit:SPEC.md",
+        "pinnedDigest": "sha256:fd038f5a87c30549324fe6ad542cc3cb223eb9148032658fa9d3c8d981974725",
+        "tfRef": {
+          "repoPath": "SPEC.md",
+          "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+          "status": "main"
+        },
+        "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6",
+        "specHash": "sha256:720c71f0ad54cae84fa7d92e04f749d8341bab163755983d7aff0cb17cba3074"
+      },
+      "clarify": null,
+      "mutants": [
+        "acceptUnverifiedProof",
+        "unretrievableAsProofInvalid",
+        "unretrievableAsPermissionDenied"
+      ],
+      "expected_result": "indeterminate",
+      "surfaced_result": {
+        "check_state": "could-not-check"
+      },
+      "human_evidence_note": "PRF-109: a genuine eddsa-jcs-2022 proof from an issuer whose did:web host cannot be resolved (.invalid, per-run host name), so the key cannot be obtained and the proof is not checked. The framework answer is indeterminate, not an invalid proof and not a refusal. PRF-109 and PRF-110 are a pair: the same request refused at the same point, differing only in whether the signer's key could be obtained, so together they demonstrate could-not-check versus checked-and-failed. The machine-checkable part ends at the error code; whether a person reading a stored refusal can tell the two apart is a question for evidence from people. The step waits at most 30 seconds; a send that does not return is a failure, not a pass.",
+      "steps": [
+        {
+          "send": {
+            "template": "carrier.request",
+            "params": {
+              "issuer": "$U"
+            },
+            "from": "U",
+            "sign": {
+              "as": "U"
+            },
+            "timeoutMs": 30000
+          },
+          "expect": {
+            "disposition": "error",
+            "code": "indeterminate",
+            "retryable": true,
+            "noSideEffect": true,
+            "errorReply": "should"
+          }
+        }
+      ],
+      "requires": [
+        "carrier:consequential"
+      ],
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "PRF-110",
+      "title": "proof by a signer whose key can be obtained but whose signature does not verify: proofInvalid (checked and failed)",
+      "tier": 1,
+      "spec": [
+        "SPEC.md:1423 (8.3 proofInvalid: a proof was present but failed verification)",
+        "SPEC.md:1436 (proofInvalid says verification ran and the proof did not hold)",
+        "SPEC.md:1136 (7.2 item 7)"
+      ],
+      "source": {
+        "slug": "trust-task-framework",
+        "version": "0.6.0",
+        "channel": "registry",
+        "ref": "kit:SPEC.md",
+        "pinnedDigest": "sha256:fd038f5a87c30549324fe6ad542cc3cb223eb9148032658fa9d3c8d981974725",
+        "tfRef": {
+          "repoPath": "SPEC.md",
+          "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+          "status": "main"
+        },
+        "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6",
+        "specHash": "sha256:720c71f0ad54cae84fa7d92e04f749d8341bab163755983d7aff0cb17cba3074"
+      },
+      "clarify": null,
+      "mutants": [
+        "acceptUnverifiedProof",
+        "invalidAsIndeterminate"
+      ],
+      "expected_result": "unassigned",
+      "surfaced_result": {
+        "check_state": "checked-failed"
+      },
+      "human_evidence_note": "PRF-110, control for PRF-109: a did:key signer (resolves with no network) with a signature that does not verify, so the key is obtained and the check runs and fails. PRF-109 and PRF-110 are a pair: the same request refused at the same point, differing only in whether the signer's key could be obtained, so together they demonstrate could-not-check versus checked-and-failed. The machine-checkable part ends at the error code; whether a person reading a stored refusal can tell the two apart is a question for evidence from people.",
+      "steps": [
+        {
+          "send": {
+            "template": "carrier.request",
+            "mutate": [
+              {
+                "op": "set",
+                "path": "/proof/proofValue",
+                "value": "z2AXDGYSE4f2sz7tvMMzyHvUfcoJmxudvdhBcmiUSo6ijwfYmfZYsKRxboQMPh3R4kUhXRVdtSXFXMheka4Rc4P2",
+                "afterSign": true
+              }
+            ]
+          },
+          "expect": {
+            "disposition": "error",
+            "code": "proofInvalid",
+            "noSideEffect": true,
+            "errorReply": "should"
+          }
+        }
+      ],
+      "requires": [
+        "carrier:consequential"
+      ],
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
     }
   ]
 }

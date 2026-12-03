@@ -12,6 +12,7 @@ import { witnessFile } from "./vectors-witness.ts";
 import type { Manifest, ReceiptSpec, Step, Vector, VectorFile, WitnessSpec } from "../src/vectors/types.ts";
 import { coreSource, currentDigest, loadPins, withSource } from "../src/vectors/source.ts";
 import type { VectorSource } from "../src/vectors/source.ts";
+import { toMultibase } from "../src/crypto/base58.ts";
 import { deriveImplementedBy } from "../src/vectors/implemented-by.ts";
 import { tfRefFor } from "../src/vectors/tfref.ts";
 import { applyClarifyMeta, loadClarifyMeta } from "../src/vectors/clarify.ts";
@@ -187,6 +188,27 @@ prf.push(
     [refuse("proofRequired", req({}, { sign: null }))], { mutants: ["proofOptional", "proofRequiredAsInvalid"] }),
   v("PRF-108", "tier 1: an unsigned request to a task that does not require proof is accepted", 1, ["framework 7.3 (proof only where the task requires it)"],
     [{ send: req({}, { sign: null }), expect: { disposition: "response", state: { handled: 1 } } }], { exactTier: true, skipIfOptional: ["attested"] }),
+);
+// PRF-109 and PRF-110 are a pair: the same request, the same refusal position, and one difference, whether the signer's key could be obtained.
+// PRF-109: the proof is genuine (eddsa-jcs-2022, made with a locally held key) but the issuer is `did:web:unreachable-<hash of the run salt>.invalid`,
+// an identifier that never resolves (RFC 6761). The identifier in the generated JSON is the literal token `$U`; the runner substitutes actor U's
+// did at run time (makeActors(salt) in src/runner/engine.ts), so the vector file stays deterministic and every run names a host no cache has seen.
+// SPEC.md lines are at task-force commit 98dda36f854ba028205923866450dbc1753c3bf6 (vectors/imported/PROVENANCE.json).
+// The vectors have no free-text description member, so the pair's explanation sits in `human_evidence_note` (where the machine-checkable part ends) and the titles.
+const SIGNER_PAIR_NOTE = "PRF-109 and PRF-110 are a pair: the same request refused at the same point, differing only in whether the signer's key could be obtained, so together they demonstrate could-not-check versus checked-and-failed. The machine-checkable part ends at the error code; whether a person reading a stored refusal can tell the two apart is a question for evidence from people.";
+prf.push(
+  v("PRF-109", "proof by a signer whose key cannot be obtained: indeterminate (could not check), not proofInvalid or permissionDenied", 1,
+    ["SPEC.md:1431 (8.3 indeterminate: the material behind a verificationMethod could not be obtained or checked)", "SPEC.md:1436 (indeterminate is a result of its own and MUST NOT be returned as proofInvalid or permissionDenied)", "SPEC.md:1397 (8.2.1 item 3: no resolver internals in the message)", "SPEC.md:1136 (7.2 item 7)"],
+    [{ send: req({ issuer: "$U" }, { from: "U", sign: { as: "U" }, timeoutMs: 30000 }), expect: { disposition: "error", code: "indeterminate", retryable: true, noSideEffect: true, ...SR } }],
+    { mutants: ["acceptUnverifiedProof", "unretrievableAsProofInvalid", "unretrievableAsPermissionDenied"],
+      expected_result: "indeterminate", surfaced_result: { check_state: "could-not-check" },
+      human_evidence_note: `PRF-109: a genuine eddsa-jcs-2022 proof from an issuer whose did:web host cannot be resolved (.invalid, per-run host name), so the key cannot be obtained and the proof is not checked. The framework answer is indeterminate, not an invalid proof and not a refusal. ${SIGNER_PAIR_NOTE} The step waits at most 30 seconds; a send that does not return is a failure, not a pass.` }),
+  v("PRF-110", "proof by a signer whose key can be obtained but whose signature does not verify: proofInvalid (checked and failed)", 1,
+    ["SPEC.md:1423 (8.3 proofInvalid: a proof was present but failed verification)", "SPEC.md:1436 (proofInvalid says verification ran and the proof did not hold)", "SPEC.md:1136 (7.2 item 7)"],
+    [refuseShould("proofInvalid", req({}, { mutate: [{ op: "set", path: "/proof/proofValue", value: toMultibase(new Uint8Array(64).fill(1)), afterSign: true }] }))],
+    { mutants: ["acceptUnverifiedProof", "invalidAsIndeterminate"],
+      expected_result: "unassigned", surfaced_result: { check_state: "checked-failed" },
+      human_evidence_note: `PRF-110, control for PRF-109: a did:key signer (resolves with no network) with a signature that does not verify, so the key is obtained and the check runs and fails. ${SIGNER_PAIR_NOTE}` }),
 );
 
 // ---------------------------------------------------------------- TIME (rows of fixtures/consume/freshness.json, consequential policy)
