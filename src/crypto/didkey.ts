@@ -48,6 +48,16 @@ export function ed25519Signer(seed: Uint8Array): Ed25519Signer {
   };
 }
 
+/**
+ * A signer that holds a real Ed25519 key but names an identifier of its own (for example a did:web whose host nothing serves), with the
+ * verification method `<did>#key-1`. The signature is genuine; a verifier can check it only by obtaining the key from where the identifier
+ * says it is published.
+ */
+export function ed25519SignerAs(seed: Uint8Array, did: string, fragment = "key-1"): Ed25519Signer {
+  const own = ed25519Signer(seed);
+  return { did, verificationMethod: `${did}#${fragment}`, publicKey: own.publicKey, sign: own.sign };
+}
+
 export function ed25519PublicKeyObject(raw: Uint8Array): KeyObject {
   return createPublicKey({ key: Buffer.concat([SPKI_ED25519_PREFIX, raw]), format: "der", type: "spki" });
 }

@@ -275,6 +275,11 @@ export interface SendSpec {
   sign?: SignSpec | null;
   /** Send on the HTTPS binding (only passed to adapters that declare it; vectors that need it `require` `binding:https`). */
   http?: HttpSpec;
+  /**
+   * Bounded wait: give up on this step's send after this many real milliseconds (1 to 60000). A send that does not return in time is a
+   * failure ("no answer within N ms"), never a pass and never read as a refusal. Absent: the adapter's own limit applies.
+   */
+  timeoutMs?: number;
 }
 
 export interface Expect {

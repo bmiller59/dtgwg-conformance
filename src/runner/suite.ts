@@ -292,7 +292,7 @@ export async function runSuite(opts: RunOptions): Promise<SuiteRun> {
   const excludedByTier: TierExclusion[] = [];
   const retired: Record<string, string> = {};
   const included: { id: string; source: NonNullable<Vector["source"]> }[] = [];
-  const actors = makeActors();
+  const actors = makeActors(salt);
   const quiet = minimumQuiet(caps, opts.minQuietMs);
   // The honesty check runs before any vector, independent of the selected vectors and channels (src/runner/honesty.ts).
   const probeClock = opts.suite.files.find((f) => f.file.group === "CER")?.file.clock.start ?? opts.suite.files[0]?.file.clock.start ?? "2026-11-12T10:00:00Z";
@@ -304,7 +304,7 @@ export async function runSuite(opts: RunOptions): Promise<SuiteRun> {
   const restsOnE = new Set<VectorResult>();
   for (const { file } of opts.suite.files) {
     const env: EngineEnv = {
-      caps, iutVid: iut.vid, ...(iut.didDocument === undefined ? {} : { iutDidDocument: iut.didDocument }), actors: makeActors(), tier: opts.tier,
+      caps, iutVid: iut.vid, ...(iut.didDocument === undefined ? {} : { iutDidDocument: iut.didDocument }), actors: makeActors(salt), tier: opts.tier,
       fixtureRoot: opts.fixtureRoot, defaultClockStart: file.clock.start, window, clockless, salt, quiet, ...(opts.sleep === undefined ? {} : { sleep: opts.sleep }),
     };
     for (const v of file.vectors) {

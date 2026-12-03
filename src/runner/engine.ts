@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Executes one vector against an adapter and reports whether the observed behaviour matched.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Adapter, Capabilities, SendFrom, SendResult } from "../adapter/contract.ts";
-import { ed25519Signer, seedOf } from "../crypto/didkey.ts";
+import { ed25519Signer, ed25519SignerAs, seedOf } from "../crypto/didkey.ts";
 import { resolverFromDidDocument, verifyDocumentProof } from "../crypto/proof.ts";
 import { canonicalJson } from "@openvtc/trust-tasks/runtime";
 import { isObject } from "../util/json.ts";
@@ -85,16 +86,31 @@ export async function pushedErrors(adapter: Adapter, spec: ObservePushedSpec, ct
   return [`pushed document does not satisfy the expectation (${describe}): ${r.why || `${r.matching} matched, expected ${String(spec.count)}`}`];
 }
 
-export function makeActors(): Record<string, Actor> {
+/** The did:web of the unreachable-signer actor U: `.invalid` never resolves (RFC 6761); the run salt keeps the host new on every run, so no cache can hold it. */
+export function unreachableDid(salt = ""): string {
+  return `did:web:unreachable-${createHash("sha256").update(`unreachable/${salt}`).digest("hex").slice(0, 12)}.invalid`;
+}
+
+/** Race `p` against a timer: a promise that does not settle in `ms` real milliseconds is an error, so a slow send is a failure and never a pass. */
+export function withinMs<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`no answer within ${ms} ms (inconclusive, not a pass)`)), ms); });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
+export function makeActors(salt = ""): Record<string, Actor> {
   const mk = (name: string, seed: number): Actor => {
     const signer = ed25519Signer(seedOf(seed));
     return { name, signer, vid: signer.did };
   };
   // A and X are connection identities; R, S and Q are relationship identities (a second one of A, and a third party's); W is a witness.
   // B, C, D, F, G and H are further members an essential-governance authority set may name (docs/04 section 19).
+  const u = ed25519SignerAs(seedOf(0x1f), unreachableDid(salt));
   return {
     A: mk("A", 0x0a), X: mk("X", 0x0b), R: mk("R", 0x0c), S: mk("S", 0x0d), Q: mk("Q", 0x0e), W: mk("W", 0x0f),
     B: mk("B", 0x10), C: mk("C", 0x11), D: mk("D", 0x12), F: mk("F", 0x13), G: mk("G", 0x14), H: mk("H", 0x15),
+    // U signs genuinely with a locally held key but names a did:web that cannot be resolved (`$U` in a vector is that identifier).
+    U: { name: "U", signer: u, vid: u.did },
   };
 }
 
@@ -766,7 +782,8 @@ export async function runVector(adapter: Adapter, source: Vector, env: EngineEnv
       const from = resolveFrom(send.from, ctx, send.same === "previous" ? previousFrom : send.raw !== undefined ? { kind: "none" } : { kind: "actor", vid: env.actors.A!.vid });
       const handledBefore = Number((await adapter.observe({ query: "handled" })).value);
       const useHttp = send.http !== undefined && env.caps.bindings.includes("https");
-      const result = await adapter.send({ from, bytes: built.bytes, ...(useHttp ? { http: send.http! } : {}) });
+      const sending = adapter.send({ from, bytes: built.bytes, ...(useHttp ? { http: send.http! } : {}) });
+      const result = send.timeoutMs === undefined ? await sending : await withinMs(sending, send.timeoutMs);
       const handledAfter = Number((await adapter.observe({ query: "handled" })).value);
       if (step.capture !== undefined) captureFrom(result.replies, step.capture, captures);
 
