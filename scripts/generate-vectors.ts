@@ -170,7 +170,7 @@ for (const e of proofManifest.entries) {
 }
 const signedAs = (purpose: string) => ({ as: "A", purpose });
 prf.push(
-  v("PRF-101", "payload tampered after signing", 1, ["framework 4.7", "SPEC.md:1017 (7.2 item 7)"],
+  v("PRF-101", "payload tampered after signing", 1, ["framework 4.7", "SPEC.md:1136 (7.2 item 7)"],
     [refuseShould("proofInvalid", req({}, { mutate: [{ op: "set", path: "/threadId", value: "urn:uuid:tampered", afterSign: true }] }))],
     { mutants: ["acceptUnverifiedProof"] }),
   v("PRF-102", "proofPurpose keyAgreement never authorises a signature", 1, ["framework 4.7.3"],
@@ -180,11 +180,11 @@ prf.push(
   v("PRF-104", "unknown cryptosuite is refused, never processed as unsigned", 1, ["framework 4.7.1"],
     [refuseShould("proofInvalid", req({}, { mutate: [{ op: "set", path: "/proof/cryptosuite", value: "unknown-suite-2099", afterSign: true }] }))],
     { mutants: ["acceptUnverifiedProof"] }),
-  v("PRF-105", "verification method controlled by a party other than issuer", 1, ["framework 4.7", "SPEC.md:1017 (7.2 item 7)"],
+  v("PRF-105", "verification method controlled by a party other than issuer", 1, ["framework 4.7", "SPEC.md:1136 (7.2 item 7)"],
     [refuseShould("proofInvalid", req({}, { sign: { as: "X", allowIssuerMismatch: true } }))], { mutants: ["acceptUnverifiedProof"] }),
   v("PRF-106", "proof without a recipient on a non-bearer task", 1, ["framework 4.8.2", "SPEC.md:1018 (7.2 item 8)"],
     [refuseShould("malformedRequest", req({ recipient: omit }))], { mutants: ["ignoreAudienceBinding"] }),
-  v("PRF-107", "tier 2: a request without proof is refused", 2, ["profile:attested (proof on every request)", "SPEC.md:1017 (7.2 item 7)"],
+  v("PRF-107", "tier 2: a request without proof is refused", 2, ["profile:attested (proof on every request)", "SPEC.md:1136 (7.2 item 7)"],
     [refuse("proofRequired", req({}, { sign: null }))], { mutants: ["proofOptional", "proofRequiredAsInvalid"] }),
   v("PRF-108", "tier 1: an unsigned request to a task that does not require proof is accepted", 1, ["framework 7.3 (proof only where the task requires it)"],
     [{ send: req({}, { sign: null }), expect: { disposition: "response", state: { handled: 1 } } }], { exactTier: true, skipIfOptional: ["attested"] }),
@@ -402,7 +402,7 @@ const vrcPro = file("VRC-PRO", [
      { trigger: { action: "consent", args: { exchangeId: "$id(req)", decision: "decline" } }, expect: { disposition: "error", code: "vrc/relationships/propose:declined", retryable: false, noSideEffect: true, pointer: { "/threadId": "$id(req)" }, state: { documentState: { "$id(req)": "errored" } } } }],
     { mutants: ["declineWrongCode", "declineAsResponse"] }),
   pv("VRC-PRO-011", "tier 1: an unsigned proposal is accepted (propose declares proof OPTIONAL)", 1,
-    [`${PS}:23-31 (proofRequirement request OPTIONAL)`, `${FWS}:1017 (7.2 item 7: proofRequired only where the specification requires proof)`],
+    [`${PS}:23-31 (proofRequirement request OPTIONAL)`, `${FWS}:1136 (7.2 item 7: proofRequired only where the specification requires proof)`],
     [policy("accept"), { send: prop({}, { sign: null }), expect: { disposition: "response", type: `${PRO_T}#response`, state: { handled: 1 } } }],
     { exactTier: true, skipIfOptional: ["attested"] }),
   pv("VRC-PRO-012", "tier 2: an unsigned proposal is refused proofRequired", 2,
@@ -483,7 +483,7 @@ const vrcIss = file("VRC-ISS", [
     [`${IS}:108`, "the credential and Data Integrity specification (the credential proof key is controlled by the issuer; SPEC.md 4.7.3 governs Trust Task document proofs only)"],
     [...accepted(), { send: issue({ signer: "Q" }), expect: notAccepted() }], { mutants: ["noVcProofCheck"] }),
   iv("VRC-ISS-011", "a delivery without an envelope proof is refused proofRequired even when the credential verifies", 1,
-    [`${IS}:23-31 (request proof REQUIRED)`, `${IS}:148-150 (never accept an unproofed envelope because the credential verifies)`, `${FWS}:1017 (7.2 item 7)`],
+    [`${IS}:23-31 (request proof REQUIRED)`, `${IS}:148-150 (never accept an unproofed envelope because the credential verifies)`, `${FWS}:1136 (7.2 item 7)`],
     [...accepted(), { send: issue({}, {}, { sign: null }), expect: { disposition: "error", code: "proofRequired", noSideEffect: true, state: { stored: 0 } } }], { mutants: ["proofOptional", "proofRequiredAsInvalid"] }),
   iv("VRC-ISS-012", "a delivery without issuedAt is refused (issuedAt REQUIRED)", 1,
     [`${IS}:33-35 (issuedAtRequirement REQUIRED)`, `${FWS}:1023 (7.2 item 13) and 7.3 item 17`],
@@ -512,7 +512,7 @@ const vrcIss = file("VRC-ISS", [
     ["docs/04 section 10: envelope issuer and proof under the connection DID; the relationship DID only in the VRC inner proof (profile attested)", `${FWS}:394-423 (4.8.1 precedence of in-band identity)`, `${FWS}:1016 (7.2 item 6)`],
     [...accepted(), { send: issue({}, { issuer: "$R" }), expect: { disposition: "error", code: "identityMismatch", noSideEffect: true, state: { stored: 0 } } }], { mutants: ["ignoreTransportIdentity"] }),
   iv("VRC-ISS-019", "tier 2: an envelope issued as the connection DID but proven by the relationship DID's key is refused", 2,
-    ["docs/04 section 10 (profile attested): issuer == proof signer == transport sender", `${FWS}:1017 (7.2 item 7)`, `${IS}:124-132 (the envelope proof attributes the delivery)`],
+    ["docs/04 section 10 (profile attested): issuer == proof signer == transport sender", `${FWS}:1136 (7.2 item 7)`, `${IS}:124-132 (the envelope proof attributes the delivery)`],
     [...accepted(), { send: issue({}, {}, { sign: { as: "R", allowIssuerMismatch: true } }), expect: { disposition: "error", code: "proofInvalid", noSideEffect: true, state: { stored: 0 } } }], { mutants: ["acceptUnverifiedProof"] }),
   iv("VRC-ISS-020", "a second delivery of the same credential under a new envelope id leaves one stored credential", 1,
     [`${FWS}:1062 (creating something SHOULD be refused when it exists) versus ${IS}:83-89 (receipt names the stored artifact)`, "docs/04 section 11 (digest-idempotent store)", "docs/07 O21"],
@@ -570,7 +570,7 @@ rsp.vectors.push(
 );
 id.vectors.push(
   v("ID-003", "tier 2: the issuer and the proof signer are one identity", 2,
-    [`${S}:394-423 (4.8.1 in-band identity is authoritative)`, `${S}:1017 (7.2 item 7)`, "profile:attested (pinned as one identity)"],
+    [`${S}:394-423 (4.8.1 in-band identity is authoritative)`, `${S}:1136 (7.2 item 7)`, "profile:attested (pinned as one identity)"],
     [refuse("proofInvalid", req({}, { sign: { as: "X", allowIssuerMismatch: true } })),
      { send: req({ id: "$id(req3)" }), expect: { disposition: "response", state: { handled: 1 } } }],
     { mutants: ["acceptUnverifiedProof"] }),
@@ -718,11 +718,11 @@ const wsh = file("WSH", [
     [`${D10} section 4 step 3 and 6.1`, `${D10} section 11 WSH-013`, `${S}:1020 (7.2 item 10)`],
     [refusedShare({})], { mutants: ["acceptUnsolicited"] }),
   sv("WSH-014", "a share without an envelope proof is refused proofRequired", 1,
-    [`${D10} section 1 (proof required on the request)`, `${D10} section 11 WSH-014`, `${S}:1017 (7.2 item 7)`],
+    [`${D10} section 1 (proof required on the request)`, `${D10} section 11 WSH-014`, `${S}:1136 (7.2 item 7)`],
     [...accepted(), { send: share({}, {}, { sign: null }), expect: { disposition: "error", code: "proofRequired", noSideEffect: true, state: { storedVwc: 0 } } }],
     { mutants: ["proofOptional", "proofRequiredAsInvalid"] }),
   sv("WSH-015", "an envelope proof made by a key that is not the issuer's is refused", 1,
-    [`${D10} section 6.2`, `${D10} section 11 WSH-015`, `${S}:1017 (7.2 item 7)`],
+    [`${D10} section 6.2`, `${D10} section 11 WSH-015`, `${S}:1136 (7.2 item 7)`],
     [...accepted(), { send: share({}, {}, { sign: { as: "X", allowIssuerMismatch: true } }), expect: { disposition: "error", code: ["proofInvalid", "identityMismatch"], noSideEffect: true, state: { storedVwc: 0 } } }],
     { mutants: ["acceptUnverifiedProof"] }),
   sv("WSH-016", "an unknown payload member, or a missing presentation, initiating or terminal, is malformed", 1,
@@ -1534,8 +1534,8 @@ receiptExamples.forEach((ex, i) => {
 // the document: type, proof, signature
 rc("a receipt of another MAJOR version of the type is rejected", ["SPEC.md:756 (a MAJOR mismatch is never forward-compatible)", "SPEC.md:1013 (7.2 item 3)"], { receipt: { type: "https://trusttasks.org/spec/trust-ceremony-receipt/1.0" } }, "invalid", { mutants: ["rcptNoTypeCheck"] });
 rc("a document whose type is rooted at /ceremony/ is not a receipt", ["SPEC.md:980 (a document whose type is rooted at /ceremony/ is malformed and MUST be rejected)"], { receipt: { type: "https://trusttasks.org/ceremony/conformance/receipt-linear/0.1" } }, "invalid", { mutants: ["rcptNoTypeCheck"] });
-rc("a receipt without a proof is rejected", [`${RS}:24-31 (proof REQUIRED)`, `${RS}:119 (a recorder MUST carry a proof)`, "SPEC.md:1017 (7.2 item 7: proofRequired)"], { receipt: { sign: null } }, "invalid", { mutants: ["rcptProofOptional"] });
-rc("a receipt whose signature does not verify is rejected", [`${RS}:128 (the receipt's own proof is verified against its issuer)`, "SPEC.md:1017 (7.2 item 7: proofInvalid)"], { receipt: { corrupt: true } }, "invalid", { mutants: ["rcptNoProofCheck"] });
+rc("a receipt without a proof is rejected", [`${RS}:24-31 (proof REQUIRED)`, `${RS}:119 (a recorder MUST carry a proof)`, "SPEC.md:1136 (7.2 item 7: proofRequired)"], { receipt: { sign: null } }, "invalid", { mutants: ["rcptProofOptional"] });
+rc("a receipt whose signature does not verify is rejected", [`${RS}:128 (the receipt's own proof is verified against its issuer)`, "SPEC.md:1136 (7.2 item 7: proofInvalid)"], { receipt: { corrupt: true } }, "invalid", { mutants: ["rcptNoProofCheck"] });
 rc("a receipt signed by a key that is not its issuer's is rejected", ["SPEC.md:305 (the verificationMethod MUST resolve to material controlled by the issuer)", `${RS}:128`], { receipt: { signer: "X" } }, "invalid", { mutants: ["rcptNoProofCheck"] });
 rc("a receipt whose step digest was changed after signing is rejected", [`${RS}:128`, "SPEC.md:309 (the proof is verified over the document as received)"], { hold: "none", receipt: { mutate: [{ op: "set", path: "/payload/steps/0/digestMultibase", value: OTHER_DIGEST, afterSign: true }] } }, "invalid", { mutants: ["rcptNoProofCheck"] });
 rc("a receipt from which an enumerated step was removed after signing is rejected", [`${RS}:128`, "SPEC.md:309 (the proof is verified over the document as received)"], { hold: "none", receipt: { mutate: [{ op: "remove", path: "/payload/steps/1", afterSign: true }] } }, "invalid", { mutants: ["rcptNoProofCheck"] });
