@@ -77,6 +77,9 @@ export const MUTANTS = {
   // Framework groups added with ERR-004..008, RSP-005, CTRL, NS, AUTHZ, DUP-006..008
   nonStandardCode: "reports malformedRequest under a code outside the standard and extended sets (badRequest)",
   retryableAlways: "marks every refusal retryable",
+  unretrievableAsProofInvalid: "reports a proof whose signer's key could not be obtained as proofInvalid (verification never ran)",
+  unretrievableAsPermissionDenied: "reports a proof whose signer's key could not be obtained as permissionDenied",
+  invalidAsIndeterminate: "reports a proof that was checked and failed as indeterminate",
   leakVerificationMethod: "puts the verification method it tried into a proofInvalid message",
   leakRecipientInMessage: "puts the contested recipient into a wrongRecipient message",
   tooManyDetailMembers: "emits a details object with more than 16 members",

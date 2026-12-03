@@ -320,6 +320,9 @@ const HTTP_STATUS: Record<string, number> = {
   indeterminate: 503, internalError: 500,
 };
 
+/** An issuer the reference cannot resolve: a did:web on a `.invalid` host (RFC 6761), which never resolves. */
+const isUnresolvableIssuer = (issuer: unknown): boolean => typeof issuer === "string" && /^did:web:[^:/#]*\.invalid(?:[:#]|$)/.test(issuer);
+
 /** Whether a flow part's reply is an error document (its type names the error). */
 const errorKindOf = (r: Record<string, unknown>): boolean => String(r.type ?? "").includes("/trust-task-error/");
 
@@ -2246,6 +2249,15 @@ export class ReferenceAdapter implements Adapter {
         if (this.m("mismatchRoutedToIssuer") && err.payload.code === "identityMismatch") (err as unknown as Record<string, unknown>).recipient = doc.issuer;
         if (this.m("expiredAsMalformed") && err.payload.code === "expired") err.payload.code = "malformedRequest";
         if (this.m("nonStandardCode") && err.payload.code === "malformedRequest") err.payload.code = "badRequest" as never;
+        // The reference holds no resolver for did:web, so a signer on a host that never resolves (RFC 6761 `.invalid`) is a key it cannot obtain:
+        // the proof was not checked, which SPEC.md 8.3 (:1431, :1436) calls indeterminate, never proofInvalid or permissionDenied.
+        if (err.payload.code === "proofInvalid" && isUnresolvableIssuer(doc.issuer) && !this.m("unretrievableAsProofInvalid")) {
+          err.payload.code = this.m("unretrievableAsPermissionDenied") ? "permissionDenied" : "indeterminate";
+          err.payload.message = "the proof could not be checked";
+          err.payload.retryable = !this.m("unretrievableAsPermissionDenied");
+          err.payload.details = { kind: "verificationMethod" };
+        }
+        if (this.m("invalidAsIndeterminate") && err.payload.code === "proofInvalid" && !isUnresolvableIssuer(doc.issuer)) err.payload.code = "indeterminate";
         if (this.m("proofRequiredAsInvalid") && err.payload.code === "proofRequired") err.payload.code = "proofInvalid";
         return out([this.finish(err, doc, true)]);
       }
