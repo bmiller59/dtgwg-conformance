@@ -734,6 +734,13 @@ export async function runVector(adapter: Adapter, source: Vector, env: EngineEnv
         if (got !== step.verifyProof.expect) failures.push(`${label}: ${step.verifyProof.file} is ${got}, expected ${step.verifyProof.expect}`);
         continue;
       }
+      if (step.validatePayload !== undefined) {
+        if (adapter.validatePayload === undefined) throw new Error("the adapter implements no validatePayload method");
+        const res = await adapter.validatePayload({ document: step.validatePayload.document });
+        const got = res.valid ? "valid" : "invalid";
+        if (got !== step.validatePayload.expect) failures.push(`${label}: the payload of ${String(step.validatePayload.document["type"])} is ${got}, expected ${step.validatePayload.expect}${res.reason === undefined ? "" : ` (${res.reason})`}`);
+        continue;
+      }
       if (step.verifyReceipt !== undefined) {
         if (adapter.verifyReceipt === undefined) throw new Error("the adapter implements no verifyReceipt method");
         const scenario = buildReceiptScenario(step.verifyReceipt.scenario, ctx, env.fixtureRoot);

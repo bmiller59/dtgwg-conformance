@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import type {
-  Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, DeclareGovernanceResult, EmitParams, EmitResult, GovernanceDeclaration, ObserveQuery, ObserveResult, ProofVerifyResult, ProvisionedRole, RpcResponse, SendParams, SendResult, VerifyReceiptParams, VerifyReceiptResult,
+  Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, DeclareGovernanceResult, EmitParams, EmitResult, GovernanceDeclaration, ObserveQuery, ObserveResult, ProofVerifyResult, ProvisionedRole, RpcResponse, SendParams, SendResult, ValidatePayloadParams, ValidatePayloadResult, VerifyReceiptParams, VerifyReceiptResult,
 } from "./contract.ts";
 import { isObject } from "../util/json.ts";
 
@@ -222,6 +222,9 @@ export class RpcAdapter implements Adapter {
   }
   declareGovernance(decl: GovernanceDeclaration): Promise<DeclareGovernanceResult> {
     return this.rpc("declareGovernance", decl);
+  }
+  validatePayload(params: ValidatePayloadParams): Promise<ValidatePayloadResult> {
+    return this.rpc("validatePayload", params);
   }
   verifyReceipt(params: VerifyReceiptParams): Promise<VerifyReceiptResult> {
     return this.rpc("verifyReceipt", params);

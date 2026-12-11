@@ -88,6 +88,13 @@
           "required": ["file", "expect"],
           "properties": { "file": { "type": "string" }, "expect": { "enum": ["valid", "invalid"] } }
         },
+        "validatePayload": {
+          "description": "Helper-layer step (optional capability payloadValidate): hand a whole Trust Task document to validatePayload and compare its verdict on the payload, under the payload schema of the document's type and role, with expect.",
+          "type": "object",
+          "required": ["document", "expect"],
+          "additionalProperties": false,
+          "properties": { "document": { "type": "object" }, "expect": { "enum": ["valid", "invalid"] } }
+        },
         "verifyReceipt": {
           "description": "Helper-layer step (optional capability receiptVerify): build the scenario (a fixture ceremony enactment, the receipt issued for it, what the verifier holds) and compare the verdict of verifyReceipt with expect.outcome (one verdict or a list of accepted verdicts).",
           "type": "object",
@@ -157,7 +164,7 @@
         "capture": { "type": "object", "additionalProperties": { "type": "string" } },
         "expect": { "$ref": "#/$defs/expect" }
       },
-      "oneOf": [{ "required": ["send", "expect"] }, { "required": ["verifyProof"] }, { "required": ["verifyReceipt"] }, { "required": ["trigger"] }, { "required": ["restart"] }, { "required": ["emit", "expect"] }, { "required": ["observePushed"] }, { "required": ["quorum"] }]
+      "oneOf": [{ "required": ["send", "expect"] }, { "required": ["verifyProof"] }, { "required": ["validatePayload"] }, { "required": ["verifyReceipt"] }, { "required": ["trigger"] }, { "required": ["restart"] }, { "required": ["emit", "expect"] }, { "required": ["observePushed"] }, { "required": ["quorum"] }]
     },
     "send": {
       "type": "object",

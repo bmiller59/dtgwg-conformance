@@ -96,6 +96,7 @@ export const OPTIONAL_CAPABILITIES = [
   "observe.pushed",
   "observe.received",
   "observe.retained",
+  "payloadValidate",
   "peer.connect",
   "proofVerify",
   "receiptVerify",
@@ -393,6 +394,14 @@ export interface ProofVerifyResult {
 }
 
 /**
+ * Helper layer (optional capability `payloadValidate`, vector group HCP, docs/39-hcp-schema-vectors.md): validate the payload of a whole Trust
+ * Task document against the payload schema of its type and role. The role is read from the type: `#request`, `#response`, or a bare task type
+ * URI (a one-way task, treated as a request). `valid` is the verdict on the payload only; the envelope is not judged.
+ */
+export interface ValidatePayloadParams { document: Record<string, unknown> }
+export interface ValidatePayloadResult { valid: boolean; reason?: string }
+
+/**
  * Helper layer (optional capability `receiptVerify`, vector group RCPT, docs/04 section 11.6). The verifier rules of
  * `trust-ceremony-receipt` 0.1 have no wire output, so the receipt vectors hand a verifier the receipt and what it holds and ask for its
  * verdict. The method is a pure verification: it changes no state the other vectors observe.
@@ -457,6 +466,8 @@ export interface Adapter {
   diff(snapshotId: string): Promise<{ changed: boolean; detail?: string }>;
   /** Helper layer (optional capability `proofVerify`): verify a proof on bytes as received. */
   verifyProof(params: { bytes: string }): Promise<ProofVerifyResult>;
+  /** Helper layer (optional capability `payloadValidate`): the verdict of the payload schema of a document's type and role on its payload. Absent on an adapter that does not declare the capability. */
+  validatePayload?(params: ValidatePayloadParams): Promise<ValidatePayloadResult>;
   /** Helper layer (optional capability `receiptVerify`): verify a `trust-ceremony-receipt` against what the verifier holds. Absent on an adapter that does not declare the capability. */
   verifyReceipt?(params: VerifyReceiptParams): Promise<VerifyReceiptResult>;
   /** Producer class (optional capability `emit`): emit the document of `type` through the implementation's own builders. */
@@ -471,7 +482,7 @@ export interface Adapter {
 
 export const RPC_METHODS = [
   "capabilities", "provision", "trust", "setClock", "advance", "send", "trigger",
-  "observe", "restart", "reset", "snapshot", "diff", "verifyProof", "verifyReceipt", "emit", "declareGovernance", "initiate", "connect",
+  "observe", "restart", "reset", "snapshot", "diff", "verifyProof", "verifyReceipt", "validatePayload", "emit", "declareGovernance", "initiate", "connect",
 ] as const;
 export type RpcMethod = (typeof RPC_METHODS)[number];
 

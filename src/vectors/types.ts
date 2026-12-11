@@ -427,6 +427,12 @@ export interface Step {
   verifyProof?: { file: string; expect: "valid" | "invalid" };
   /** Helper-layer step (optional capability `receiptVerify`): build the scenario and ask `verifyReceipt` for its verdict; `expect.outcome` names the accepted verdicts. */
   verifyReceipt?: { scenario: ReceiptSpec; expect: { outcome: ReceiptOutcomeName | ReceiptOutcomeName[] } };
+  /**
+   * Helper-layer step (optional capability `payloadValidate`): hand `document` (a whole Trust Task document whose `type` ends `#request` or `#response`,
+   * or is a one-way task's bare type URI) to `validatePayload` and compare its verdict on the document's payload, under the payload schema of that type
+   * and role, with `expect` (vector group HCP, docs/39-hcp-schema-vectors.md).
+   */
+  validatePayload?: { document: Record<string, unknown>; expect: "valid" | "invalid" };
   /** Restart the IUT (optional capability `restart`); durable records must survive. */
   restart?: boolean;
   expect?: Expect;
