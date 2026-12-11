@@ -51,7 +51,8 @@ describe("non-vacuity: every negative vector fails the mutants it names", () => 
     const witness = loadSuite(join(VECTORS, "witness"));
     const twoL = loadSuite(join(VECTORS, "2l"));
     const complete = loadSuite(join(VECTORS, "complete"));
-    const used = new Set([...suite.files, ...plain.files, ...emitSuite.files, ...witness.files, ...twoL.files, ...complete.files].flatMap((f) => f.file.vectors.flatMap((v) => [...(v.mutants ?? []), ...(v.advisoryMutants ?? [])])));
+    const hcp = loadSuite(join(VECTORS, "hcp"));
+    const used = new Set([...suite.files, ...plain.files, ...emitSuite.files, ...witness.files, ...twoL.files, ...complete.files, ...hcp.files].flatMap((f) => f.file.vectors.flatMap((v) => [...(v.mutants ?? []), ...(v.advisoryMutants ?? [])])));
     for (const m of Object.keys(MUTANTS)) assert.ok(used.has(m), `unused mutant ${m}`);
   });
   it("every negative vector names a mutant", () => {

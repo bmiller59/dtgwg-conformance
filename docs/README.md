@@ -117,6 +117,7 @@ Their hand-written inputs, which hold no numbers: [../results/at-a-glance.config
 | [challenges.md](challenges.md) | How an implementer challenges a vector: grounds, evidence, what results show while it is open, outcomes; owner acknowledgement of an exception. |
 | [37-vector-completeness.md](37-vector-completeness.md) | The completion vectors (`vectors/complete`): positive vectors for the latest version of each task VTI serves or the wallet has a role for, the completeness measure and its limits. |
 | [38-vector-record.md](38-vector-record.md) | The fields every vector and ceremony scenario carries (unit, mode, reach, claim ceiling and the optional surfaced-result fields), and the mode and reach vocabulary. |
+| [39-hcp-schema-vectors.md](39-hcp-schema-vectors.md) | Group HCP: the payload-schema vectors for the Human Context Protocol trust tasks, what they check, how they are extracted from the task force files, and what is not generated. |
 | [community/index.md](community/index.md) | The way in for contributors: how to contribute, the open gaps (generated), where everything sits. |
 | [16-roadmap-and-decisions.md](16-roadmap-and-decisions.md) | The roadmap: what is done and what remains, with the roadmap decisions. |
 | [maintainers/first-push-checklist.md](maintainers/first-push-checklist.md) | For maintainers: the order in which the suite is first put on a public host. |

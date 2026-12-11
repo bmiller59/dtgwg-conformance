@@ -26,7 +26,7 @@ What each folder holds, in more detail than the README's folder overview. Every 
 | `src/carriers/`, `src/crypto/`, `src/util/` | Carriers (HTTPS, DIDComm), cryptographic helpers and shared utilities. |
 | `src/coverage/`, `src/glance/`, `src/traceability/`, `src/promotion/` | Coverage matrix, the at-a-glance model, specification traceability and registry-promotion tools. |
 | `src/tfalign/` | The task-force alignment tool (`npm run tf-alignment`, [tf-alignment.md](tf-alignment.md)). |
-| `src/crosscheck/`, `src/crossed/`, `src/governance/`, `src/plain/` | The cross-check harness, the crossed replay, governance probes (`npm run governance`) and the plain-task builders. |
+| `src/crosscheck/`, `src/crossed/`, `src/governance/`, `src/plain/`, `src/hcp/` | The cross-check harness, the crossed replay, governance probes (`npm run governance`) and the plain-task builders and the HCP payload-schema tier (`src/hcp/`, docs/39). |
 | `scripts/` | The vector generators (`generate-*.ts`), `regen.ts` (runs every generator, `npm run regen`) and maintenance tools, including `community-open-gaps.ts`. |
 | `test/` | The suite's own tests (`npm test`). |
 
