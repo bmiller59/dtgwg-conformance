@@ -5,6 +5,7 @@
 import { TWO_L_MUTANTS } from "./2l-oracle.ts";
 import { CEREMONY_MUTANTS } from "./ceremony-party.ts";
 import { REISSUE_MUTANTS, SEEDED_STATE_MUTANTS } from "./seeded-state.ts";
+import { HCP_MUTANTS } from "../../hcp/validate.ts";
 import { BEHAVIOUR_MUTANTS } from "../../coverage/behaviour/index.ts";
 
 export const MUTANTS = {
@@ -322,6 +323,8 @@ export const MUTANTS = {
   wsDropsParentThreadId: "leaves parentThreadId out of its responses",
   // 2L common application profiles (vectors/2l; definitions in 2l-oracle.ts)
   ...TWO_L_MUTANTS,
+  // HCP payload schemas (group HCP, vectors/hcp; definitions in src/hcp/validate.ts)
+  ...HCP_MUTANTS,
 } as const;
 
 export type MutantId = keyof typeof MUTANTS;

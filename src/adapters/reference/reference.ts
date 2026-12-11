@@ -10,6 +10,8 @@
 import { candidatePlainTasks } from "../../coverage/candidates.ts";
 import { badResponsePayload, EMIT_FAMILIES, loadPlainTasks, type PlainTask } from "../../plain/catalog.ts";
 import { gapTasks } from "../../plain/gap.ts";
+import { hcpTaskFor } from "../../hcp/catalog.ts";
+import { payloadErrors, type HcpMutant, HCP_MUTANT_IDS } from "../../hcp/validate.ts";
 import { exampleExtended, validate as validateSchema } from "../../plain/schema.ts";
 import { SeededState, type SEEDED_STATE_MUTANTS } from "./seeded-state.ts";
 import { createHash } from "node:crypto";
@@ -44,6 +46,8 @@ import type {
   ObserveResult,
   ProofVerifyResult,
   ProvisionedRole,
+  ValidatePayloadParams,
+  ValidatePayloadResult,
   VerifyReceiptParams,
   VerifyReceiptResult,
   SendParams,
@@ -491,7 +495,7 @@ export class ReferenceAdapter implements Adapter {
       cryptosuites: ["eddsa-jcs-2022"],
       ...(this.ceremony ? { ceremony: this.ceremonyDecl() } : {}),
       ...(this.wit?.mode === undefined ? {} : { mode: this.wit.mode, ceremonyRoles: [{ ceremony: "FC-WSH", roles: ["witness"] }] }),
-      optional: [...(this.wit?.mode === undefined ? [] : ["peer.connect", "observe.received", "observe.ceremony"]), "transportIdentity", ...(this.vrc ? ["trigger.consent", "trigger.twoPhase"] : []), ...(this.vrc || this.dtg ? ["initiate", "peer.connect", "observe.received", "observe.ceremony"] : []), "restart", "fault.claimStore", ...(this.witnessServed || this.wit !== undefined ? ["witness.presentation"] : []), ...((this.witnessServed || this.wit !== undefined) && this.plainTasks.size === 0 ? ["authorised"] : []), ...(this.ceremony ? ["ceremony", ...(this.ceremonyStatus ? ["ceremony.status"] : []), "trigger.ceremonyDeadline", "trigger.ceremonyEffect", "observe.retained"] : []), "discovery.acceptanceWindow", "discovery.expiryHorizon", ...(this.plainTasks.size > 0 ? ["emit"] : []), ...(this.plainTasks.size > 0 ? ["governance.roles", "seed.defaults", "authorised"] : []), ...(this.gov !== undefined ? ["governance.declare"] : []), ...(this.dtg ? ["trigger.consentEnrol", "trigger.consentSetup", "trigger.presentationNonce", "trigger.holdCredential", "trigger.verifierTrust", "trigger.queryDecision", "observe.deferred", "observe.pushed", "trigger.makeOffer", ...(this.ceremony ? ["trigger.consentBinding"] : [])] : []), ...(this.attested ? [this.clockFree ? "clockFree" : "clock", "proofVerify", "receiptVerify", "attested"] : [this.clockFree ? "clockFree" : "clock", "proofVerify", "receiptVerify"])],
+      optional: ["payloadValidate", ...(this.wit?.mode === undefined ? [] : ["peer.connect", "observe.received", "observe.ceremony"]), "transportIdentity", ...(this.vrc ? ["trigger.consent", "trigger.twoPhase"] : []), ...(this.vrc || this.dtg ? ["initiate", "peer.connect", "observe.received", "observe.ceremony"] : []), "restart", "fault.claimStore", ...(this.witnessServed || this.wit !== undefined ? ["witness.presentation"] : []), ...((this.witnessServed || this.wit !== undefined) && this.plainTasks.size === 0 ? ["authorised"] : []), ...(this.ceremony ? ["ceremony", ...(this.ceremonyStatus ? ["ceremony.status"] : []), "trigger.ceremonyDeadline", "trigger.ceremonyEffect", "observe.retained"] : []), "discovery.acceptanceWindow", "discovery.expiryHorizon", ...(this.plainTasks.size > 0 ? ["emit"] : []), ...(this.plainTasks.size > 0 ? ["governance.roles", "seed.defaults", "authorised"] : []), ...(this.gov !== undefined ? ["governance.declare"] : []), ...(this.dtg ? ["trigger.consentEnrol", "trigger.consentSetup", "trigger.presentationNonce", "trigger.holdCredential", "trigger.verifierTrust", "trigger.queryDecision", "observe.deferred", "observe.pushed", "trigger.makeOffer", ...(this.ceremony ? ["trigger.consentBinding"] : [])] : []), ...(this.attested ? [this.clockFree ? "clockFree" : "clock", "proofVerify", "receiptVerify", "attested"] : [this.clockFree ? "clockFree" : "clock", "proofVerify", "receiptVerify"])],
       ...(this.vrc || this.dtg ? { initiates: [...this.flows.flatMap((f) => f.kinds), ...(this.vrc ? PARTY_KINDS : []), ...(this.ceremony && this.dtg ? CONSENT_KINDS : []), ...(this.dtg ? CEX_KINDS : [])], ceremonyRoles: [...this.flows.flatMap((f) => f.roles), ...(this.vrc ? PARTY_ROLES : []), ...(this.ceremony && this.dtg ? CONSENT_ROLES.map((c) => (c.ceremony === "FC-KVC" && this.consentDecisionVersions.length === 1 ? { ceremony: c.ceremony, roles: ["executor-v01"] } : c)) : []), ...(this.dtg ? CEX_ROLES : [])] } : {}),
       window: { ...this.window },
       // Arbitrary stand-in strings with no meaning: the reference has no governance. They exist so the plain-task vectors that carry a role value can run against it.
@@ -801,6 +805,25 @@ export class ReferenceAdapter implements Adapter {
     } catch {
       return { valid: false };
     }
+  }
+
+  /**
+   * Helper layer (optional capability `payloadValidate`, group HCP): the payload of a whole document of an HCP task under the pinned payload schema
+   * of its type and role (src/hcp/validate.ts). The role is read from the type: `#request`, `#response`, or a bare task type URI (a one-way task, a request).
+   * Stateless. An HCP mutant (HCP_MUTANTS) changes what the check accepts.
+   */
+  async validatePayload(params: ValidatePayloadParams): Promise<ValidatePayloadResult> {
+    const type = params.document["type"];
+    if (typeof type !== "string") return { valid: false, reason: "the document has no type" };
+    const hash = type.indexOf("#");
+    const base = hash < 0 ? type : type.slice(0, hash);
+    const frag = hash < 0 ? "request" : type.slice(hash + 1);
+    const task = hcpTaskFor(base);
+    if (task === undefined) return { valid: false, reason: `${base} is not an HCP task version this adapter holds a schema for` };
+    if (frag !== "request" && frag !== "response") return { valid: false, reason: `unknown role #${frag}` };
+    const mutant = HCP_MUTANT_IDS.find((id) => this.mutants.has(id as MutantId)) as HcpMutant | undefined;
+    const errors = payloadErrors(task, frag, params.document["payload"], mutant === undefined ? {} : { mutant });
+    return errors.length === 0 ? { valid: true } : { valid: false, reason: errors[0]! };
   }
 
   /** Helper layer (optional capability `receiptVerify`): the verifier rules of trust-ceremony-receipt 0.1 (receipt-verifier.ts). Stateless: it changes nothing a vector observes. */
