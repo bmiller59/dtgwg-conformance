@@ -77,7 +77,7 @@ describe("every vector cites a Trust Tasks artifact or is a candidate (all famil
   it("every tfRef resolves in the committed manifest at the manifest's main commit with the status it names", () => {
     // the gap vectors (vectors/gap) cite the task-force text at the snapshot commit (vectors-src/gap/tf-snapshot.json), not the manifest commit; test/gap.test.ts checks them against the snapshot
     assert.deepEqual(verifyAgainstManifest(all.filter((x) => !x.file.startsWith("gap/") && !x.file.startsWith("complete/"))), []);
-    assert.equal(manifest.main.commit, "98dda36f854ba028205923866450dbc1753c3bf6");
+    assert.equal(manifest.main.commit, "b8e0c6a4a59482b0d5fe1854144adc67f0902b95");
     assert.equal(manifest.kit.commit, manifest.main.commit, "one agreed commit: the kit pin equals the manifest's commit (scripts/check-pins.ts)");
   });
   it("the tfRef follows the source ref (a vector cannot cite one TF path and carry another)", () => {

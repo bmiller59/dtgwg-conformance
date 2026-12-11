@@ -193,7 +193,7 @@ prf.push(
 // PRF-109: the proof is genuine (eddsa-jcs-2022, made with a locally held key) but the issuer is `did:web:unreachable-<hash of the run salt>.invalid`,
 // an identifier that never resolves (RFC 6761). The identifier in the generated JSON is the literal token `$U`; the runner substitutes actor U's
 // did at run time (makeActors(salt) in src/runner/engine.ts), so the vector file stays deterministic and every run names a host no cache has seen.
-// SPEC.md lines are at task-force commit 98dda36f854ba028205923866450dbc1753c3bf6 (vectors/imported/PROVENANCE.json).
+// SPEC.md lines are at task-force commit 98dda36f854ba028205923866450dbc1753c3bf6 (SPEC.md is byte-identical at b8e0c6a4a59482b0d5fe1854144adc67f0902b95) (vectors/imported/PROVENANCE.json).
 // The vectors have no free-text description member, so the pair's explanation sits in `human_evidence_note` (where the machine-checkable part ends) and the titles.
 const SIGNER_PAIR_NOTE = "PRF-109 and PRF-110 are a pair: the same request refused at the same point, differing only in whether the signer's key could be obtained, so together they demonstrate could-not-check versus checked-and-failed. The machine-checkable part ends at the error code; whether a person reading a stored refusal can tell the two apart is a question for evidence from people.";
 prf.push(
