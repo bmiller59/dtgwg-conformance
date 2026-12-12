@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: Apache-2.0
+// The HCP row of VTI: "framework behaviour, in-process VTA over TSP/DIDComm". Never "VTI conforms".
+//
+// What runs. VTI's own VTA (its router, dispatcher, stores, the `vta-hcp` provider and its audit index) inside the Rust host of
+// src/adapters/vti-inprocess/rust, built with `--features hcp` and started with VTI_INPROCESS_TRANSPORTS=1: an embedded test mediator, a did:peer:2
+// VTA identity and the production inbound loop. Two harness actors play the parties VTI's HCP provider expects: a Context Client (an agent, a
+// did:webvh test identity over TSP, role `client`, slot C) and a Management Client (the person's app, a did:key over DIDComm, role `manager`, slot K).
+// The VTA is the provider (role `provider`, slot P). Every document is built and signed here, in TypeScript, with the suite's own proof code; the host
+// carries bytes and never signs or decides. The scenario runner relays each document an actor built to the provider (`send`), which hands it to the host to
+// carry over the actor's own carrier, and relays the answer back. What reaches an actor on the wire (the VTA's pushed consent request and revocation notice,
+// the consent nudge) is read from the actor's own mediator inbox, not from the VTA's push records.
+//
+// What it does not show: the mediator and the deployment (an in-process test mediator), the real identity layer (the agent is a test `did:webvh`
+// served from the VTA's and the mediator's resolver caches), Keyring or any wallet, and the HCP specifications themselves (every `hcp/*` task is draft).
+// The REST refusal of `hcp/*` is a plain vector against the VTA's HTTPS door (the same host, role P through `send` without a registered actor).
+//
+// Environment: VTI_INPROCESS_BIN (the built host binary; or VTI_HCP_CONTROL_URL for a host already running), VTI_ROOT (read only; only for the version
+// text: its git commit and the vta-service crate version), VTI_HCP_VERSION (overrides the version text), VTI_HOST_TIMEOUT_MS (start-up bound).
+// Adapter spec options (after `?`, joined with `&`): `role=P|C|K` (default P) and `ceremony=1` (P only: a fresh VTA per scenario, the ceremony roles, the
+// tsp and didcomm-v2 bindings).
+import { VtiInprocessAdapter } from "../vti-inprocess/adapter.ts";
+import type { InprocessConfig } from "../vti-inprocess/adapter.ts";
+import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult } from "../../adapter/contract.ts";
+import { isObject } from "../../util/json.ts";
+import type { Ctl } from "./host.ts";
+import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, entryPayload, grantRequestPayload, queryPayload, signerFor } from "./documents.ts";
+import type { Identity } from "./documents.ts";
+
+export const HCP_NAME = "verifiable-trust-infrastructure-hcp";
+export const HCP_PLATFORM = "verifiable-trust-infrastructure";
+export const HCP_ROW_LABEL = "framework behaviour, in-process VTA over TSP/DIDComm (HCP provider, harness Context Client and Management Client)";
+export const HCP_CEREMONY = "FC-HCP";
+/** The step kinds of the two actors (`Capabilities.initiates`). */
+export const CLIENT_KINDS = ["grants-request", "entries-query", "revoked-ack"] as const;
+export const MANAGER_KINDS = ["consent-decision", "entries-create", "grants-revoke"] as const;
+
+export interface HcpConfig extends InprocessConfig {
+  /** The ceremony track: a fresh VTA per `reset`, the FC-HCP roles and the tsp and didcomm-v2 bindings. */
+  hcpCeremony?: boolean;
+  ctl?: Ctl;
+}
+
+const parse = (s: string): Record<string, unknown> | undefined => { try { const v: unknown = JSON.parse(s); return isObject(v) ? v : undefined; } catch { return undefined; } };
+
+/** The provider: VTI's VTA. Behaves as the in-process row for everything but the HCP carriers (`send` for a registered actor) and `hcp.configure`. */
+export class VtiHcpProvider extends VtiInprocessAdapter {
+  private readonly hcp: HcpConfig;
+  private readonly hctl: Ctl;
+  /** The VIDs the runner connected to this provider: the harness's HCP actors, whose documents travel on their own carrier. */
+  private readonly peers = new Set<string>();
+
+  constructor(cfg: HcpConfig, hctl: Ctl) {
+    super({ ...cfg, transports: true, ...(cfg.hcpCeremony === true ? { ceremony: true } : {}) });
+    this.hcp = cfg;
+    this.hctl = hctl;
+  }
+
+  override async capabilities(): Promise<Capabilities> {
+    const c = await super.capabilities();
+    const ceremony = this.hcp.hcpCeremony === true;
+    return {
+      ...c,
+      name: HCP_NAME,
+      implementation: HCP_NAME,
+      platform: HCP_PLATFORM,
+      version: `${c.version}; ${HCP_ROW_LABEL}`,
+      bindings: [...c.bindings, ...(ceremony ? ["tsp", "didcomm-v2", "didcomm"] : [])],
+      optional: [...c.optional, ...(ceremony ? ["trigger.hcpSetup"] : [])],
+      ceremonyRoles: [...(c.ceremonyRoles ?? []), ...(ceremony ? [{ ceremony: HCP_CEREMONY, roles: ["provider"] }] : [])],
+    };
+  }
+
+  override async connect(params: ConnectParams): Promise<ConnectResult> {
+    this.peers.add(params.peer.vid);
+    return super.connect(params);
+  }
+
+  override async reset(): Promise<void> {
+    this.peers.clear();
+    await super.reset();
+  }
+
+  override async trigger(action: string, args: Record<string, unknown> = {}): Promise<{ documents: string[] }> {
+    if (action !== "hcp.configure") return super.trigger(action, args);
+    await this.hctl("hcp/configure", { managementClient: args.managementClient ?? null, contextSources: args.contextSources ?? true });
+    return { documents: [] };
+  }
+
+  override async send(params: SendParams): Promise<SendResult> {
+    if (params.from.kind !== "actor" || !this.peers.has(params.from.vid)) return super.send(params);
+    const doc = parse(params.bytes);
+    if (doc === undefined) throw new Error("hcp carrier: the document is not JSON");
+    const r = await this.hctl("hcp/send", { as: params.from.vid, doc }, 90_000);
+    const replies = isObject(r.reply) ? [JSON.stringify(r.reply)] : [];
+    return { replies, transport: { kind: "document" }, quiescentAfterMs: 0 };
+  }
+}
+
+/** One document the actor holds: what it sent, or what reached it (relayed answer or wire push). */
+interface Held { dir: "in" | "out"; doc: Record<string, unknown> }
+
+/** A harness actor of the HCP row: the Context Client (role `client`) or the Management Client (role `manager`). */
+export class HcpActor implements Adapter {
+  private identity: Identity | undefined;
+  private held: Held[] = [];
+  private providerDid = "";
+  private readonly role: "client" | "manager";
+  private readonly ctl: Ctl;
+  private readonly version: string;
+  private readonly pollSecs: number;
+  constructor(role: "client" | "manager", ctl: Ctl, version: string, pollSecs = 2) {
+    this.role = role; this.ctl = ctl; this.version = version; this.pollSecs = pollSecs;
+  }
+
+  private get kind(): "agent" | "keyring" { return this.role === "client" ? "agent" : "keyring"; }
+  private get seed(): number { return this.role === "client" ? SEEDS.client : SEEDS.manager; }
+
+  /** Register (idempotent) with the host: mediator account, resolver entries and the carrier session. */
+  private async ensure(): Promise<Identity> {
+    const r = await this.ctl("hcp/actor", { name: this.role, kind: this.kind, seed: this.seed });
+    const did = String(r.did), vm = String(r.verificationMethod);
+    if (this.identity === undefined || this.identity.did !== did) this.identity = { did, verificationMethod: vm, signer: signerFor(this.seed, did, vm) };
+    return this.identity;
+  }
+
+  async capabilities(): Promise<Capabilities> {
+    return {
+      name: `${HCP_NAME}-${this.role === "client" ? "context-client" : "management-client"}`,
+      implementation: `${HCP_NAME}-harness`,
+      platform: HCP_PLATFORM,
+      version: `harness actor (class D), ${this.role === "client" ? "TSP" : "DIDComm"} through the host; ${this.version}`,
+      tierMax: 1,
+      bindings: this.role === "client" ? ["tsp"] : ["didcomm-v2", "didcomm"],
+      supportedTypes: [],
+      initiates: this.role === "client" ? [...CLIENT_KINDS] : [...MANAGER_KINDS],
+      ceremonyRoles: [{ ceremony: HCP_CEREMONY, roles: [this.role] }],
+      optional: ["clockFree", "initiate", "peer.connect", "observe.received", "observe.ceremony", "transportIdentity"],
+      notOffered: {},
+      carriers: [],
+      cryptosuites: ["eddsa-jcs-2022"],
+      window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
+      pins: { framework: "0.6.0", error: "0.6", binding: "tsp/0.3" },
+    };
+  }
+
+  async provision(): Promise<Record<string, ProvisionedRole>> {
+    const id = await this.ensure();
+    return { peer: { vid: id.did, transportAddress: this.kind === "agent" ? "tsp" : "didcomm", keyCustody: "harness" } };
+  }
+  async trust(): Promise<void> { /* the host's resolver caches hold the identities */ }
+  async setClock(): Promise<void> { /* real clock */ }
+  async advance(): Promise<void> { /* real clock */ }
+  async snapshot(): Promise<string> { return String(this.held.length); }
+  async diff(): Promise<{ changed: boolean }> { return { changed: false }; }
+  async restart(): Promise<void> { /* nothing to restart */ }
+  async verifyProof(): Promise<{ valid: boolean }> { throw new Error("verifyProof: not offered by the HCP harness actor"); }
+  async trigger(): Promise<{ documents: string[] }> { return { documents: [] }; }
+  async reset(): Promise<void> { this.held = []; this.providerDid = ""; }
+  async connect(params: ConnectParams): Promise<ConnectResult> {
+    if (params.role === "provider") this.providerDid = params.peer.vid;
+    return { connected: true };
+  }
+
+  private remember(dir: "in" | "out", doc: Record<string, unknown>): void {
+    if (typeof doc.id === "string" && this.held.some((h) => h.dir === dir && h.doc.id === doc.id)) return;
+    this.held.push({ dir, doc });
+  }
+
+  /** Read the actor's mediator inbox (the real wire) into the held documents. */
+  private async pollWire(waitSecs: number): Promise<void> {
+    await this.ensure();
+    const r = await this.ctl("hcp/inbox", { as: this.role, waitSecs }, (waitSecs + 30) * 1000);
+    for (const d of Array.isArray(r.documents) ? r.documents : []) if (isObject(d)) this.remember("in", d);
+  }
+
+  /** Wait (bounded) until a held incoming document satisfies `pred`; the wire is polled while it does not. */
+  private async await(pred: (d: Record<string, unknown>) => boolean, totalSecs: number): Promise<Record<string, unknown> | undefined> {
+    const end = Date.now() + totalSecs * 1000;
+    for (;;) {
+      const hit = [...this.held].reverse().find((h) => h.dir === "in" && pred(h.doc));
+      if (hit !== undefined) return hit.doc;
+      if (Date.now() >= end) return undefined;
+      await this.pollWire(this.pollSecs);
+    }
+  }
+
+  private latestToken(): string | undefined {
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.grantsRequest}#response` && isObject(h.doc.payload) && typeof h.doc.payload.accessToken === "string") return h.doc.payload.accessToken;
+    return undefined;
+  }
+  private latestGrantId(): string | undefined {
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.grantsRequest}#response` && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && typeof h.doc.payload.grant.grantId === "string") return h.doc.payload.grant.grantId;
+    return undefined;
+  }
+
+  async initiate(p: InitiateParams): Promise<InitiateResult> {
+    const id = await this.ensure();
+    const a = p.args ?? {};
+    const str = (k: string): string | undefined => (typeof a[k] === "string" ? (a[k] as string) : undefined);
+    const mk = (o: Parameters<typeof buildDocument>[1]): InitiateResult => {
+      const doc = buildDocument(id.signer, o);
+      this.remember("out", doc);
+      return { threadId: doc.threadId, documents: [JSON.stringify(doc)], sent: false };
+    };
+    const t = p.thread === undefined ? {} : { threadId: p.thread };
+    switch (p.kind) {
+      case "grants-request":
+        return mk({ type: T.grantsRequest, recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE), ...t });
+      case "entries-query": {
+        const token = str("token") ?? this.latestToken();
+        if (token === undefined) throw new Error("entries-query: this client holds no access token");
+        return mk({ type: T.entriesQuery, recipient: p.to, payload: queryPayload(token, str("purpose") ?? (a.otherPurpose === true ? OTHER_PURPOSE : PURPOSE), str("query") ?? "seat"), ...t });
+      }
+      case "revoked-ack": {
+        const notice = await this.await((d) => d.type === T.grantsRevoked, 30);
+        if (notice === undefined) throw new Error("revoked-ack: no hcp/grants/revoked notice reached this client's inbox");
+        return mk({ type: `${T.grantsRevoked}#response`, recipient: p.to, payload: {}, threadId: String(notice.threadId) });
+      }
+      case "consent-decision": {
+        if (p.thread === undefined) throw new Error("consent-decision: the held request's thread is required");
+        const req = await this.await((d) => d.type === T.consentRequest && d.parentThreadId === p.thread, 30);
+        if (req === undefined || !isObject(req.payload)) throw new Error(`consent-decision: no task-consent/request for thread ${p.thread} reached this client's inbox`);
+        return mk({ type: T.consentDecision, recipient: p.to, payload: { challenge: req.payload.challenge, payloadDigest: req.payload.payloadDigest, decision: str("decision") ?? "approve" }, purpose: "assertionMethod" });
+      }
+      case "entries-create":
+        return mk({ type: T.entriesCreate, recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat"), ...t });
+      case "grants-revoke": {
+        const grantId = str("grantId") ?? this.latestGrantId();
+        if (grantId === undefined) throw new Error("grants-revoke: no grant is known to this actor");
+        return mk({ type: T.grantsRevoke, recipient: p.to, payload: { grantId }, ...t });
+      }
+      default:
+        throw new Error(`unknown step kind ${p.kind}`);
+    }
+  }
+
+  /** The runner relays the provider's answer to an actor's document here: it is recorded, nothing is sent back. */
+  async send(p: SendParams): Promise<SendResult> {
+    const d = parse(p.bytes);
+    if (d !== undefined) this.remember("in", d);
+    return { replies: [], transport: { kind: "none" }, quiescentAfterMs: 0 };
+  }
+
+  async observe(q: ObserveQuery): Promise<ObserveResult> {
+    if (q.query === "received") {
+      const want = (d: Record<string, unknown>): boolean => (q.threadId === undefined || d.threadId === q.threadId || d.parentThreadId === q.threadId) && (q.type === undefined || d.type === q.type) && (q.from === undefined || d.issuer === q.from);
+      if (q.type !== undefined && !this.held.some((h) => h.dir === "in" && want(h.doc))) await this.await(want, 20);
+      else await this.pollWire(0);
+      const docs = this.held.filter((h) => h.dir === "in" && want(h.doc)).map((h) => JSON.stringify(h.doc));
+      return { value: docs.length, documents: docs };
+    }
+    if (q.query === "ceremony") return { value: this.stateOf(String(q.threadId)) };
+    throw new Error(`observe ${q.query}: not offered by the HCP harness actor`);
+  }
+
+  /** The actor's own reading of one thread: an answer that is not an error, a next step or a notice completes it; an error ends it refused; a next step holds it. */
+  stateOf(thread: string): string {
+    const on = this.held.filter((h) => h.doc.threadId === thread);
+    if (on.length === 0) return "unknown";
+    const notice = on.find((h) => h.dir === "in" && h.doc.type === T.grantsRevoked);
+    if (notice !== undefined) return on.some((h) => h.dir === "out" && h.doc.type === `${T.grantsRevoked}#response`) ? "completed" : "open";
+    const last = [...on].reverse().find((h) => h.dir === "in");
+    if (last === undefined) return "open";
+    const ty = String(last.doc.type);
+    if (ty === T.nextStep) return "held";
+    if (ty === T.error) return "refused";
+    return "completed";
+  }
+}
+
+export async function createHcpAdapter(o: { role: string; ceremony: boolean; controlUrl: string; ctl: Ctl; version: string }): Promise<Adapter> {
+  if (o.role === "C") return new HcpActor("client", o.ctl, o.version);
+  if (o.role === "K") return new HcpActor("manager", o.ctl, o.version);
+  if (o.role !== "P") throw new Error(`unknown role ${o.role}: P, C or K`);
+  return new VtiHcpProvider({ controlUrl: o.controlUrl, version: o.version, hcpCeremony: o.ceremony }, o.ctl);
+}
