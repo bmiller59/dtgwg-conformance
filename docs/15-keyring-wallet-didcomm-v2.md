@@ -2,6 +2,8 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
+> **Historical platform.** "keyring" now means tessero-keyring ([docs/41](41-keyring-hcp-emit.md)). This page describes the earlier keyring-wallet (an archived repository; keyring-wallet `62af4d2d4`, bifold `7e14c5124`) as it was measured; its figures are dated history and are not figures for tessero-keyring.
+
 This page records what the keyring-wallet code offers for DIDComm v2 and what it could mean for this suite's harness. It was written by reading the wallet's source only. Nothing was enabled, built or run, and nothing in the wallet was changed. Paths below are inside the keyring-wallet repository and are written `keyring-wallet: <path>:<line>`. Each claim is marked **verified** (read in the code) or **inferred** (a reading of the code, not observed running).
 
 ## What it is

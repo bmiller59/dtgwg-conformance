@@ -2,6 +2,8 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
+> **Historical platform.** The keyring-wallet rows of this page are the archived keyring-wallet (`62af4d2d4`, bifold `7e14c5124`); "keyring" now means tessero-keyring ([docs/41](41-keyring-hcp-emit.md)). Dated history, not figures for tessero-keyring.
+
 The ceremony rows of [docs/27](27-kw-vti-ceremonies.md), [docs/30](30-onboarding-vetting-ceremonies.md) and [docs/32](32-rooms-ballot-ceremonies.md) ran against VTI's in-process hosts. This page records the same scenarios, and the core run, against VTI's **service containers**: the community service (`vtc`) and the agent service (`vta`) of the buildathon starter kit, images built from the pinned ref (`26d0da81`, vtc-service 0.20.0, vta-service 0.72.0), started with `docker compose` and driven only through their public doors. Every outcome here is an outcome of ceremonies run together (one pair, one carrier, one date); none is a conformance count and none is added to a PASS total.
 
 ## 1. What a live row is, and the stand-ins it needs
