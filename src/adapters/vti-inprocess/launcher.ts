@@ -9,7 +9,7 @@
 // Environment: VTI_ROOT (required), VTI_INPROCESS_BUILD (build directory, default <tmpdir>/vti-inprocess-build), VTI_INPROCESS_BIN
 // (a prebuilt host binary; skips the build), VTI_INPROCESS_TRANSPORTS=1 (push-capable host: embedded mediator, observe.pushed; no restart), VTI_INPROCESS_JOBS (cargo jobs, default 6), VTI_HOST_TIMEOUT_MS (start-up bound), VTI_INPROCESS_NO_ATTESTED=1 (the non-attested run: do not declare `attested`).
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,8 +24,9 @@ export function renderManifest(template: string, vtiRoot: string, extraFeatures:
   if (extraFeatures.length === 0) return out;
   // Extra cargo features for the service crate the host embeds (`vta-service`, `vtc-service`), for a host that must serve what a feature
   // gates (VTI_HOST_FEATURES, comma separated). The line is rewritten, not the template, so the default build is unchanged.
+  const withDefault = extraFeatures.includes("hcp") ? out.replace(/^default\s*=\s*\[\]/m, 'default = ["hcp"]') : out;
   const list = extraFeatures.map((f) => `"${f}"`).join(", ");
-  return out.replace(/^((?:vta|vtc)-service\s*=\s*\{[^}]*features\s*=\s*\[)([^\]]*)\]/m, (_m, head: string, cur: string) => `${head}${cur.trim() === "" ? "" : `${cur.trim()}, `}${list}]`);
+  return withDefault.replace(/^((?:vta|vtc)-service\s*=\s*\{[^}]*features\s*=\s*\[)([^\]]*)\]/m, (_m, head: string, cur: string) => `${head}${cur.trim() === "" ? "" : `${cur.trim()}, `}${list}]`);
 }
 
 /** The crates whose version the host must share with the VTI workspace: a second semver-incompatible copy of the mediator or the TDK splits the dependency graph. */
@@ -74,7 +75,7 @@ function build(vtiRoot: string): string {
   mkdirSync(join(dir, "src"), { recursive: true });
   writeFileSync(join(dir, "Cargo.toml"), alignPins(renderManifest(readFileSync(join(here, "rust/Cargo.toml.in"), "utf8"), vtiRoot, hostFeaturesFromEnv()), readFileSync(join(vtiRoot, "Cargo.toml"), "utf8")));
   if (!existsSync(join(dir, "Cargo.lock"))) copyFileSync(join(vtiRoot, "Cargo.lock"), join(dir, "Cargo.lock"));
-  copyFileSync(join(here, "rust/src/main.rs"), join(dir, "src/main.rs"));
+  for (const f of readdirSync(join(here, "rust/src")).filter((x) => x.endsWith(".rs"))) copyFileSync(join(here, "rust/src", f), join(dir, "src", f));
   console.error(`building the in-process host in ${dir} (the first build compiles VTI's dependency graph and takes a long time)`);
   execFileSync("nice", ["-n", "10", "cargo", "build", "-j", process.env.VTI_INPROCESS_JOBS ?? "6"], { cwd: dir, stdio: ["ignore", 2, 2], env: { ...process.env, TMPDIR: process.env.TMPDIR ?? tmpdir() } });
   return join(dir, "target/debug/vti-inprocess-host");

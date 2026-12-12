@@ -4,6 +4,9 @@
 // recorded run.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { IncomingHttpHeaders, Server } from "node:http";
 import { after, before, describe, it } from "node:test";
 import { DISCOVERY_V0_3, ISSUE_TYPE, NOT_OFFERED, NOTIFY_TYPE, PENDING_LIST_TYPE, VtiInprocessAdapter, didKeyDocument } from "../src/adapters/vti-inprocess/adapter.ts";
@@ -225,6 +228,18 @@ describe("launcher and helpers", () => {
     assert.ok(m.includes('tokio = { version = "1", features = ["full"] }'));
     assert.deepEqual(hostFeaturesFromEnv({ VTI_HOST_FEATURES: " vetting-pcs, voting ,," }), ["vetting-pcs", "voting"]);
     assert.deepEqual(hostFeaturesFromEnv({}), []);
+  });
+  it("renders the hcp host feature and the vta-service feature together (VTI_HOST_FEATURES=hcp)", () => {
+    const tpl = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../src/adapters/vti-inprocess/rust/Cargo.toml.in"), "utf8");
+    const plain = renderManifest(tpl, "/x");
+    assert.ok(plain.includes("default = []"), plain);
+    const m = renderManifest(tpl, "/x", ["hcp"]);
+    assert.ok(m.includes('default = ["hcp"]'), m);
+    assert.ok(/^vta-service = \{[^}]*features = \[[^\]]*"transport-harness", "hcp"\]/m.test(m), m);
+    assert.ok(m.includes('vta-hcp = { path = "/x/vta-hcp", optional = true }'), m);
+    assert.ok(m.includes('hcp = ["vta-service/hcp"'), m);
+    // another feature leaves the host's own default alone
+    assert.ok(renderManifest(tpl, "/x", ["voting"]).includes("default = []"));
   });
   it("aligns the TDK and test-mediator requirements with the VTI workspace", () => {
     const host = 'affinidi-tdk = "0.45"\naffinidi-messaging-test-mediator = { version = "0.52", features = ["tsp"] }\ntokio = "1"\n';
