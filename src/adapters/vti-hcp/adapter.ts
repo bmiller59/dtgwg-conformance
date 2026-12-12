@@ -108,8 +108,10 @@ export class HcpActor implements Adapter {
   private readonly ctl: Ctl;
   private readonly version: string;
   private readonly pollSecs: number;
-  constructor(role: "client" | "manager", ctl: Ctl, version: string, pollSecs = 2) {
-    this.role = role; this.ctl = ctl; this.version = version; this.pollSecs = pollSecs;
+  /** How long a step waits for a document to reach this actor's inbox before it fails. */
+  private readonly awaitSecs: number;
+  constructor(role: "client" | "manager", ctl: Ctl, version: string, pollSecs = 2, awaitSecs = 30) {
+    this.role = role; this.ctl = ctl; this.version = version; this.pollSecs = pollSecs; this.awaitSecs = awaitSecs;
   }
 
   private get kind(): "agent" | "keyring" { return this.role === "client" ? "agent" : "keyring"; }
@@ -212,13 +214,13 @@ export class HcpActor implements Adapter {
         return mk({ type: T.entriesQuery, recipient: p.to, payload: queryPayload(token, str("purpose") ?? (a.otherPurpose === true ? OTHER_PURPOSE : PURPOSE), str("query") ?? "seat"), ...t });
       }
       case "revoked-ack": {
-        const notice = await this.await((d) => d.type === T.grantsRevoked, 30);
+        const notice = await this.await((d) => d.type === T.grantsRevoked, this.awaitSecs);
         if (notice === undefined) throw new Error("revoked-ack: no hcp/grants/revoked notice reached this client's inbox");
         return mk({ type: `${T.grantsRevoked}#response`, recipient: p.to, payload: {}, threadId: String(notice.threadId) });
       }
       case "consent-decision": {
         if (p.thread === undefined) throw new Error("consent-decision: the held request's thread is required");
-        const req = await this.await((d) => d.type === T.consentRequest && d.parentThreadId === p.thread, 30);
+        const req = await this.await((d) => d.type === T.consentRequest && d.parentThreadId === p.thread, this.awaitSecs);
         if (req === undefined || !isObject(req.payload)) throw new Error(`consent-decision: no task-consent/request for thread ${p.thread} reached this client's inbox`);
         return mk({ type: T.consentDecision, recipient: p.to, payload: { challenge: req.payload.challenge, payloadDigest: req.payload.payloadDigest, decision: str("decision") ?? "approve" }, purpose: "assertionMethod" });
       }
@@ -244,7 +246,7 @@ export class HcpActor implements Adapter {
   async observe(q: ObserveQuery): Promise<ObserveResult> {
     if (q.query === "received") {
       const want = (d: Record<string, unknown>): boolean => (q.threadId === undefined || d.threadId === q.threadId || d.parentThreadId === q.threadId) && (q.type === undefined || d.type === q.type) && (q.from === undefined || d.issuer === q.from);
-      if (q.type !== undefined && !this.held.some((h) => h.dir === "in" && want(h.doc))) await this.await(want, 20);
+      if (q.type !== undefined && !this.held.some((h) => h.dir === "in" && want(h.doc))) await this.await(want, this.awaitSecs);
       else await this.pollWire(0);
       const docs = this.held.filter((h) => h.dir === "in" && want(h.doc)).map((h) => JSON.stringify(h.doc));
       return { value: docs.length, documents: docs };
@@ -259,7 +261,8 @@ export class HcpActor implements Adapter {
     if (on.length === 0) return "unknown";
     const notice = on.find((h) => h.dir === "in" && h.doc.type === T.grantsRevoked);
     if (notice !== undefined) return on.some((h) => h.dir === "out" && h.doc.type === `${T.grantsRevoked}#response`) ? "completed" : "open";
-    const last = [...on].reverse().find((h) => h.dir === "in");
+    // only an answer to the actor's own request counts: a next step, an error or a response (a consent nudge pushed on the thread is not one)
+    const last = [...on].reverse().find((h) => h.dir === "in" && (h.doc.type === T.nextStep || h.doc.type === T.error || String(h.doc.type).endsWith("#response")));
     if (last === undefined) return "open";
     const ty = String(last.doc.type);
     if (ty === T.nextStep) return "held";

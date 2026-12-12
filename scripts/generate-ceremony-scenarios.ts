@@ -13,6 +13,7 @@ import type { VectorSource } from "../src/vectors/source.ts";
 import { tfRefFor } from "../src/vectors/tfref.ts";
 import { pairFiles } from "./ceremony-pairs.ts";
 import { kvcFile, kvxFile } from "./ceremony-kv-scenarios.ts";
+import { hcpFile } from "./ceremony-hcp.ts";
 import { onboardFiles, onbFile } from "./ceremony-onboarding.ts";
 import { directoryFiles } from "./ceremony-directory.ts";
 import { personaFiles } from "./ceremony-persona.ts";
@@ -393,4 +394,5 @@ writeFileSync(join(outDir, "fc-vrc.json"), JSON.stringify(withScenarioRecord(fil
 for (const p of [...pairFiles, ...onboardFiles, ...directoryFiles, ...personaFiles, ...voteFiles, ...ballotFiles, ...roomsFiles]) writeFileSync(join(outDir, p.file), JSON.stringify(withScenarioRecord(p.data), null, 2) + "\n");
 writeFileSync(join(outDir, "fc-kvc.json"), JSON.stringify(withScenarioRecord(kvcFile(src)), null, 2) + "\n");
 writeFileSync(join(outDir, "fc-kvx.json"), JSON.stringify(withScenarioRecord(kvxFile(src)), null, 2) + "\n");
-writeFileSync(join(outDir, SCENARIO_MANIFEST), JSON.stringify({ format: SCENARIO_MANIFEST_FORMAT, files: ["fc-vrc.json", "fc-tca.json", "fc-cex.json", "fc-mat.json", "fc-wsh.json", "fc-vet.json", "fc-onb.json", ...pairFiles.map((p) => p.file), ...onboardFiles.map((p) => p.file), ...directoryFiles.map((p) => p.file), ...personaFiles.map((p) => p.file), ...voteFiles.map((p) => p.file), ...ballotFiles.map((p) => p.file), ...roomsFiles.map((p) => p.file), "fc-kvc.json", "fc-kvx.json"] }, null, 2) + "\n");
+writeFileSync(join(outDir, "fc-hcp.json"), JSON.stringify(withScenarioRecord(hcpFile), null, 2) + "\n");
+writeFileSync(join(outDir, SCENARIO_MANIFEST), JSON.stringify({ format: SCENARIO_MANIFEST_FORMAT, files: ["fc-vrc.json", "fc-tca.json", "fc-cex.json", "fc-mat.json", "fc-wsh.json", "fc-vet.json", "fc-onb.json", ...pairFiles.map((p) => p.file), ...onboardFiles.map((p) => p.file), ...directoryFiles.map((p) => p.file), ...personaFiles.map((p) => p.file), ...voteFiles.map((p) => p.file), ...ballotFiles.map((p) => p.file), ...roomsFiles.map((p) => p.file), "fc-kvc.json", "fc-kvx.json", "fc-hcp.json"] }, null, 2) + "\n");
