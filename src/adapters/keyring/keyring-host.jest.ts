@@ -19,6 +19,7 @@ import { dispatch } from "../../adapter/contract.ts";
 import { MAX_BODY_BYTES } from "../../adapter/server.ts";
 import { didKeyFromEd25519, ed25519Signer, seedOf } from "../../crypto/didkey.ts";
 import { makeEmitter } from "./emitters.ts";
+import { makeReactor } from "./reactions.ts";
 
 const KR_ROOT = process.env.KR_ROOT;
 const CORE = `${KR_ROOT}/packages/core`;
@@ -50,7 +51,9 @@ function makeAgent() {
 const agent = makeAgent();
 
 const git = (dir: string, ...a: string[]) => { try { return execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" }).trim(); } catch { return "unknown"; } };
-const emitter = makeEmitter({ core: CORE, tt: TT, agent: () => agent, did, require, credo: credoCore });
+const hostCtx = { core: CORE, tt: TT, agent: () => agent, did, require, credo: credoCore };
+const emitter = makeEmitter(hostCtx);
+const reactor = makeReactor(hostCtx);
 
 const refused = () => { throw new Error("the keyring adapter captures the documents keyring builds; it serves nothing"); };
 const adapter = {
@@ -58,8 +61,13 @@ const adapter = {
   capabilities: async () => ({ emits: await emitter.types(), commit: process.env.KR_COMMIT ?? git(KR_ROOT, "rev-parse", "--short=9", "HEAD"), ref: process.env.KR_REF ?? "unknown" }),
   provision: async (roles: string[]) => Object.fromEntries(roles.map((r) => [r, { vid: did, transportAddress: "in-process", keyCustody: "iut" }])),
   trust: async () => undefined,
-  setClock: refused, advance: refused, send: refused, trigger: refused, restart: refused,
-  observe: async (q: { query: string }) => { if (q.query === "emitReport") return { value: emitter.report() }; return refused(); },
+  setClock: refused, advance: refused, send: refused, restart: refused,
+  // `react`: run one reaction flow of keyring's own code against a scripted VTA (reactions.ts); the result is a JSON value, not a Trust Task document.
+  trigger: async (action: string, args: Record<string, unknown>) => {
+    if (action !== "react") return refused();
+    return { documents: [JSON.stringify(await reactor.run(args as never))] };
+  },
+  observe: async (q: { query: string }) => { if (q.query === "emitReport") return { value: emitter.report() }; if (q.query === "handled" || q.query === "stored") return { value: 0 }; /* this adapter holds and handles nothing */ return refused(); },
   reset: async () => undefined,
   snapshot: async () => "none",
   diff: async () => ({ changed: false }),
