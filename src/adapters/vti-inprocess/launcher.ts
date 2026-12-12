@@ -28,6 +28,24 @@ export function renderManifest(template: string, vtiRoot: string, extraFeatures:
   return out.replace(/^((?:vta|vtc)-service\s*=\s*\{[^}]*features\s*=\s*\[)([^\]]*)\]/m, (_m, head: string, cur: string) => `${head}${cur.trim() === "" ? "" : `${cur.trim()}, `}${list}]`);
 }
 
+/** The crates whose version the host must share with the VTI workspace: a second semver-incompatible copy of the mediator or the TDK splits the dependency graph. */
+const ALIGNED_CRATES = ["affinidi-tdk", "affinidi-messaging-test-mediator"];
+
+/**
+ * Rewrites the host's requirement on each aligned crate to the one the VTI workspace declares (`[workspace.dependencies]`), so one host
+ * template builds against any VTI revision. A crate the workspace does not declare keeps the template's requirement.
+ */
+export function alignPins(manifest: string, workspaceToml: string): string {
+  let out = manifest;
+  for (const name of ALIGNED_CRATES) {
+    const ws = new RegExp(`^${name}\\s*=\\s*(?:"([^"]+)"|\\{[^}]*?version\\s*=\\s*"([^"]+)")`, "m").exec(workspaceToml);
+    const version = ws?.[1] ?? ws?.[2];
+    if (version === undefined) continue;
+    out = out.replace(new RegExp(`^(${name}\\s*=\\s*)(?:"[^"]+"|\\{([^}]*?)version\\s*=\\s*"[^"]+")`, "m"), (_m, head: string, inner: string | undefined) => (inner === undefined ? `${head}"${version}"` : `${head}{${inner}version = "${version}"`));
+  }
+  return out;
+}
+
 /** Feature list from the environment (VTI_HOST_FEATURES), empty when unset. */
 export function hostFeaturesFromEnv(env: NodeJS.ProcessEnv = process.env): string[] {
   return (env.VTI_HOST_FEATURES ?? "").split(",").map((x) => x.trim()).filter((x) => x !== "");
@@ -54,7 +72,7 @@ export function versionOf(vtiRoot: string): string {
 function build(vtiRoot: string): string {
   const dir = resolve(process.env.VTI_INPROCESS_BUILD ?? join(tmpdir(), "vti-inprocess-build"));
   mkdirSync(join(dir, "src"), { recursive: true });
-  writeFileSync(join(dir, "Cargo.toml"), renderManifest(readFileSync(join(here, "rust/Cargo.toml.in"), "utf8"), vtiRoot, hostFeaturesFromEnv()));
+  writeFileSync(join(dir, "Cargo.toml"), alignPins(renderManifest(readFileSync(join(here, "rust/Cargo.toml.in"), "utf8"), vtiRoot, hostFeaturesFromEnv()), readFileSync(join(vtiRoot, "Cargo.toml"), "utf8")));
   if (!existsSync(join(dir, "Cargo.lock"))) copyFileSync(join(vtiRoot, "Cargo.lock"), join(dir, "Cargo.lock"));
   copyFileSync(join(here, "rust/src/main.rs"), join(dir, "src/main.rs"));
   console.error(`building the in-process host in ${dir} (the first build compiles VTI's dependency graph and takes a long time)`);
