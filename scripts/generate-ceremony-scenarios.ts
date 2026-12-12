@@ -128,7 +128,7 @@ const tcaBase = {
 };
 const tcaComplete: Scenario = {
   id: "FC-TCA-001", title: "a ceremony held under the executor's declared governance: k-1 approvals from the declared approver set hold, the k-th completes",
-  spec: [`${RS} (the executor asks an enrolled approver device)`, `${DS} (the decision echoes the challenge and the salted digest of the pending task)`, "SPEC.md:1414 (8.6: a held task is answered with a next step)", "docs/02-core-trust-task-criteria.md section 5.1 and docs/04 section 19 (k and the approver set are the executor's declaration, never the suite's)"],
+  spec: [`${RS} (the executor asks an enrolled approver device)`, `${DS} (the decision echoes the challenge and the salted digest of the pending task)`, "SPEC.md:1533 (8.6: a held task is answered with a next step)", "docs/02-core-trust-task-criteria.md section 5.1 and docs/04 section 19 (k and the approver set are the executor's declaration, never the suite's)"],
   ...tcaBase, steps: [...tcaSetup, approveShort, approveK],
 };
 const tcaOutsider: Scenario = {

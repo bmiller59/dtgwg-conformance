@@ -170,11 +170,11 @@ describe("O-05, O-06, O-17: probes, WSB-003 and the invalid sends", () => {
 });
 
 describe("O-07 to O-16: the Low items", () => {
-  it("no vector cites SPEC.md:1118 for item 17 (it is :1137)", () => {
+  it("no vector cites SPEC.md:1118 for item 17 (it is :1256)", () => {
     for (const dir of [...ERROR_SET_DIRS, "emit", "emit-more", "framework"]) for (const { v } of setVectors(dir)) for (const x of v["spec"] as string[]) assert.ok(!/SPEC\.md:[^"]*\b1118\b/.test(x), `${String(v["id"])}: ${x.slice(0, 80)}`);
   });
   it("the framework cite for unknown members is the 7.2 rule, not the ext clause", () => {
-    assert.ok((find("framework", "ENV-012")["spec"] as string[]).some((x) => x.startsWith("SPEC.md:1067")));
+    assert.ok((find("framework", "ENV-012")["spec"] as string[]).some((x) => x.startsWith("SPEC.md:1186")));
   });
   it("2PC-006, 2PC-007 and BND-005 assert a status on a SHOULD mapping only as httpStatusShould", () => {
     for (const id of ["2PC-006", "2PC-007", "BND-005"]) {

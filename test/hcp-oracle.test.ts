@@ -125,7 +125,9 @@ const PROBES: Record<HcpProviderMutant, (w: World) => Promise<void>> = {
 describe("the reference HCP provider: the FC-HCP scenarios", () => {
   it("every scenario ends as specified against the oracle, never a conformance count", async () => {
     const { run } = await playOracle();
-    assert.deepEqual(run.results.map((r) => `${r.id} ${r.status}`), ["FC-HCP-001 completed", "FC-HCP-002 completed", "FC-HCP-003 completed", "FC-HCP-004 ended-as-specified", "FC-HCP-005 completed", "FC-HCP-006 ended-as-specified"]);
+    assert.deepEqual(run.results.map((r) => `${r.id} ${r.status}`), ["FC-HCP-001 completed", "FC-HCP-002 completed", "FC-HCP-003 completed", "FC-HCP-004 ended-as-specified", "FC-HCP-005 completed", "FC-HCP-006 ended-as-specified",
+      // the paired scenarios need a Management Client built from the product: the oracle run has none, so they are skipped, never completed (docs/41 section 5)
+      "FC-HCP-101 skipped", "FC-HCP-102 skipped", "FC-HCP-103 skipped"]);
     for (const r of run.results) assert.equal(r.countedAsConformance, false);
   });
   for (const [id, mutants] of Object.entries(HCP_CEREMONY_WATCH)) for (const m of mutants) {
@@ -140,7 +142,7 @@ describe("the reference HCP provider: the FC-HCP scenarios", () => {
   });
   it("the generated scenario file names the mutants each scenario catches", () => {
     const file = JSON.parse(readFileSync(join(ROOT, "vectors", "ceremony-scenarios", "fc-hcp.json"), "utf8")) as { scenarios: { id: string; spec: string[] }[] };
-    for (const s of file.scenarios) {
+    for (const s of file.scenarios.filter((x) => x.id in HCP_CEREMONY_WATCH)) {
       const line = s.spec.find((x) => x.startsWith("Oracle mutants"));
       assert.ok(line !== undefined, `${s.id} names its mutants`);
       for (const m of HCP_CEREMONY_WATCH[s.id]!) assert.ok(line.includes(m), `${s.id}: ${m}`);

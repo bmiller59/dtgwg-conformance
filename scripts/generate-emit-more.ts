@@ -37,7 +37,7 @@ for (const [fam, group] of Object.entries(GROUPS)) {
       spec: [
         `payload schema of ${t.typeUri} (${PKG})`,
         `declared policy (${PKG}): isProofRequired=${p.isProofRequired}, isRecipientRequired=${p.isRecipientRequired}, isIssuedAtRequired=${p.isIssuedAtRequired}`,
-        "SPEC.md:1015, 1017 and 1137 (7.2 items 5 and 7, 7.3 item 17: a document lacking a REQUIRED recipient, proof or issuedAt is not conforming); SPEC.md 7.2 item 8 (a proof with no recipient on a non-bearer task is malformed)",
+        "SPEC.md:1134, 1136 and 1256 (7.2 items 5 and 7, 7.3 item 17: a document lacking a REQUIRED recipient, proof or issuedAt is not conforming); SPEC.md 7.2 item 8 (a proof with no recipient on a non-bearer task is malformed)",
         "Mechanics only: the suite does not check what the document asks for or whether anyone is authorised to ask (docs/02 section 5)",
       ],
       clarify: null,

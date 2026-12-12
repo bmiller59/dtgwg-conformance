@@ -202,7 +202,7 @@ function gateCore(v: Vector, caps: Capabilities, selected: Tier, ctx: GateContex
       if (!caps.optional.includes("emit")) return "missing capability optional:emit";
       if (!(caps.emits ?? []).includes(req.slice(5))) return `type not emitted: ${req.slice(5)}`;
     } else if (req === "window:declared") {
-      // a maximum age is consumer policy (SPEC.md:1014, :1023): a vector that crosses it needs the window the implementation declares or the runner is given, never the profile pin
+      // a maximum age is consumer policy (SPEC.md:1133, :1142): a vector that crosses it needs the window the implementation declares or the runner is given, never the profile pin
       if (caps.window === undefined && ctx.window === undefined) return "window not declared: the vector crosses the implementation's maximum age, which the framework text does not set";
     } else if (req.startsWith("binding:")) {
       if (!caps.bindings.includes(req.slice(8))) return `missing capability ${req}`;

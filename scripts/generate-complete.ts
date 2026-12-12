@@ -136,11 +136,11 @@ function mintIds(payload: J, schema: J, n: number): J {
 }
 function mechanicsCite(t: PlainTask, g: GapTask | undefined, strong: boolean, acceptCite: string[], gov: string[], reach: StateCode[] = [], reachCandidate = false): string[] {
   return [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
     `payload and response schemas of ${t.typeUri} (${srcText(t, g)})`,
     ...(t.responseSchema === undefined ? ["the version declares no response variant: silence is accepted", "Spec-open (class C, recorded, not filed): whether a follow-on task document sent on-thread (for example `issue` in answer to a credential-exchange `request`) is a reply under SPEC.md 4.4.1's three dispositions is not settled by the text; the vector observes such a reply and asserts neither way"] : [`response type ${t.responseTypeUri}`]),
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     strong ? "Success asserted: the specification defines the response, the task changes nothing, the request names no identifier or free text, and the vector requires optional:authorised (SPEC.md 7.2 item 10: authorisation is the deployment's, never the suite's)"
       : "Weak form: any non-envelope answer passes, and silence is an advisory (SPEC.md 7.2 closing paragraph: returning an error is a SHOULD; section 8: a MAY); the vector does not assert that the request succeeds",
     ...acceptCite,
@@ -269,7 +269,7 @@ for (const st of scope.tasks) {
         const doc = (n: string, pl: unknown): J => ({ id: `$id(${n})`, type: t.typeUri, issuer: "$A", recipient: "$iut", issuedAt: "$now+0s", payload: pl });
         const steps: Step[] = bad.map((e, i) => ({ send: { document: doc(`n${i + 1}`, e.payload) }, expect: { disposition: "error", code: [...REFUSAL_CODES, ...standingCodes(t.typeUri, t.payloadSchema, e.payload)], noSideEffect: true } }));
         add(t.family, finishV({ id: "", title: `${t.slug} ${t.version}: the invalid payload examples the specification ships are refused (${bad.length})`, tier: 1,
-          spec: ["SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; a payload that fails is rejected with malformedRequest, 8.3)", `payload.invalid-examples.json of ${t.typeUri}: ${bad.map((e) => e.note ?? "invalid example").join(" | ")} (${srcText(t, g)})`, REFUSAL_NOTE],
+          spec: ["SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; a payload that fails is rejected with malformedRequest, 8.3)", `payload.invalid-examples.json of ${t.typeUri}: ${bad.map((e) => e.note ?? "invalid example").join(" | ")} (${srcText(t, g)})`, REFUSAL_NOTE],
           clarify: null, requires: [t.typeUri], mutants: ["noPayloadValidation"], steps } as unknown as Vector, "negative"), sourceOf(t, g));
       }
       if (negMade.length === 0 && bad.length === 0) negNotGenerated.push({ typeUri: st.typeUri, kind: "negative-no-source", class: "D", note: `${t.slug} ${t.version}: no required member, closed payload, wrong-type member or shipped invalid example to build a negative from` });
@@ -280,7 +280,7 @@ for (const st of scope.tasks) {
     const canMutate = isObj(t.payloadSchema) && (Array.isArray((t.payloadSchema as J)["required"]) ? ((t.payloadSchema as J)["required"] as unknown[]).length > 0 : (t.payloadSchema as J)["additionalProperties"] === false);
     const v = { id: "", title: `${t.slug} ${t.version}: the document the implementation emits for this task conforms to its payload schema and declared policy`, tier: 1,
       spec: [`payload schema of ${t.typeUri} (${srcText(t, g)})`, `declared policy: isProofRequired=${p.isProofRequired}, isRecipientRequired=${p.isRecipientRequired}, isIssuedAtRequired=${p.isIssuedAtRequired}`,
-        "SPEC.md:996-998 (7.1 items 1-3: a conforming producer emits the top-level structure, the task's Type URI and a payload that validates against its schema)", "SPEC.md:1137 (7.3 item 17: a consequential task's specification requires issuedAt) and 7.3 items 5 and 8 (the task's declared parties and proof requirements): the declared recipient, proof and issuedAt requirements are the task's own, and a document lacking one does not conform to it",
+        "SPEC.md:1115-1117 (7.1 items 1-3: a conforming producer emits the top-level structure, the task's Type URI and a payload that validates against its schema)", "SPEC.md:1256 (7.3 item 17: a consequential task's specification requires issuedAt) and 7.3 items 5 and 8 (the task's declared parties and proof requirements): the declared recipient, proof and issuedAt requirements are the task's own, and a document lacking one does not conform to it",
         "Mechanics only: the suite does not check what the document asks for or whether anyone is authorised to ask (docs/02 section 5)"],
       clarify: null, requires: ["optional:emit", `emit:${t.typeUri}`], ...(canMutate ? { mutants: ["emitBadPayload", ...(p.isProofRequired ? ["emitNoProof"] : []), ...(p.isRecipientRequired ? ["emitNoRecipient"] : []), ...(p.isIssuedAtRequired ? ["emitNoIssuedAt"] : [])] } : {}),
       steps: [{ emit: { type: t.typeUri, args: { recipient: "$X" } }, expect: { disposition: "emitted", plainType: t.typeUri } }] } as unknown as Vector;

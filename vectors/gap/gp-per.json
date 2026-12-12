@@ -11,7 +11,7 @@
    "title": "persona/attribute/promote 1.0: the payload is validated against the task's payload schema (missing required member contextId; unknown member in a closed payload; wrong type for contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/attribute/promote/1.0 (Trust Tasks specification persona/attribute/promote 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"contextId\",\"profileId\",\"entries\",\"expectedVersion\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -138,8 +138,8 @@
    "title": "persona/attribute/promote 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/attribute/promote/1.0 (Trust Tasks specification persona/attribute/promote 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -231,7 +231,7 @@
    "title": "persona/attribute/promote 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/attribute/promote/1.0 (Trust Tasks specification persona/attribute/promote 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -297,9 +297,9 @@
    "title": "persona/attribute/promote 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/attribute/promote/1.0 (Trust Tasks specification persona/attribute/promote 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/attribute/promote/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -365,7 +365,7 @@
    "title": "persona/attribute/promote 1.0: a request missing any one required payload member is refused (contextId, profileId, entries, expectedVersion)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/attribute/promote/1.0: required [\"contextId\",\"profileId\",\"entries\",\"expectedVersion\"] (Trust Tasks specification persona/attribute/promote 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -513,7 +513,7 @@
    "title": "persona/attribute/promote 1.0: a payload that breaks a constraint of its schema is refused (contextId: shorter than minLength 1; contextId: wrong type (not string); profileId: does not match its pattern; profileId: wrong type (not string); entries: fewer than minItems 1; entries: more than maxItems 64; entries: wrong type (not array); expectedVersion: below minimum 1; expectedVersion: wrong type (not integer))",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/attribute/promote/1.0 (Trust Tasks specification persona/attribute/promote 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -867,7 +867,7 @@
    "title": "persona/attribute/put 1.0: the payload is validated against the task's payload schema (missing required member type; unknown member in a closed payload; wrong type for type)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/attribute/put/1.0 (Trust Tasks specification persona/attribute/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"type\",\"valueType\",\"value\",\"provenance\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -994,8 +994,8 @@
    "title": "persona/attribute/put 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/attribute/put/1.0 (Trust Tasks specification persona/attribute/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -1087,7 +1087,7 @@
    "title": "persona/attribute/put 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/attribute/put/1.0 (Trust Tasks specification persona/attribute/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -1153,9 +1153,9 @@
    "title": "persona/attribute/put 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/attribute/put/1.0 (Trust Tasks specification persona/attribute/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/attribute/put/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -1221,7 +1221,7 @@
    "title": "persona/attribute/put 1.0: a request missing any one required payload member is refused (type, valueType, value, provenance)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/attribute/put/1.0: required [\"type\",\"valueType\",\"value\",\"provenance\"] (Trust Tasks specification persona/attribute/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -1369,7 +1369,7 @@
    "title": "persona/attribute/put 1.0: a payload that breaks a constraint of its schema is refused (attributeId: does not match its pattern; type: longer than maxLength 128; type: shorter than minLength 1; type: does not match its pattern; type: wrong type (not string); valueType: a value outside its enum; valueType: wrong type (not string); label: longer than maxLength 128; provenance: wrong type (not object); endorsements: more than maxItems 64; sensitivity: a value outside its enum; release: a value outside its enum; expectedVersion: below minimum 0)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/attribute/put/1.0 (Trust Tasks specification persona/attribute/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -1845,7 +1845,7 @@
    "title": "persona/contact/get 1.0: the payload is validated against the task's payload schema (missing required member contextId; unknown member in a closed payload; wrong type for contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/contact/get/1.0 (Trust Tasks specification persona/contact/get 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"contextId\",\"contactId\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -1960,8 +1960,8 @@
    "title": "persona/contact/get 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/contact/get/1.0 (Trust Tasks specification persona/contact/get 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=false"
    ],
    "source": {
@@ -2045,9 +2045,9 @@
    "title": "persona/contact/get 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/contact/get/1.0 (Trust Tasks specification persona/contact/get 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/contact/get/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -2109,7 +2109,7 @@
    "title": "persona/contact/get 1.0: a request missing any one required payload member is refused (contextId, contactId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/contact/get/1.0: required [\"contextId\",\"contactId\"] (Trust Tasks specification persona/contact/get 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -2197,7 +2197,7 @@
    "title": "persona/contact/get 1.0: a payload that breaks a constraint of its schema is refused (contextId: shorter than minLength 1; contextId: wrong type (not string); contactId: does not match its pattern; contactId: wrong type (not string); rev: below minimum 1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/contact/get/1.0 (Trust Tasks specification persona/contact/get 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -2360,7 +2360,7 @@
    "title": "persona/contact/list 1.0: the payload is validated against the task's payload schema (missing required member contextId; unknown member in a closed payload; wrong type for contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/contact/list/1.0 (Trust Tasks specification persona/contact/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"contextId\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -2471,8 +2471,8 @@
    "title": "persona/contact/list 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/contact/list/1.0 (Trust Tasks specification persona/contact/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=false"
    ],
    "source": {
@@ -2554,9 +2554,9 @@
    "title": "persona/contact/list 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/contact/list/1.0 (Trust Tasks specification persona/contact/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/contact/list/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -2617,7 +2617,7 @@
    "title": "persona/contact/list 1.0: a request missing any one required payload member is refused (contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/contact/list/1.0: required [\"contextId\"] (Trust Tasks specification persona/contact/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -2680,7 +2680,7 @@
    "title": "persona/contact/list 1.0: a payload that breaks a constraint of its schema is refused (contextId: shorter than minLength 1; contextId: wrong type (not string); knownByPersona: longer than maxLength 2048; cursor: longer than maxLength 4096; limit: below minimum 1; limit: above maximum 500)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/contact/list/1.0 (Trust Tasks specification persona/contact/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -2864,7 +2864,7 @@
    "title": "persona/contact/lists/put 1.0: the payload is validated against the task's payload schema (missing required member contextId; unknown member in a closed payload; wrong type for contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/contact/lists/put/1.0 (Trust Tasks specification persona/contact/lists/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"contextId\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -2979,8 +2979,8 @@
    "title": "persona/contact/lists/put 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/contact/lists/put/1.0 (Trust Tasks specification persona/contact/lists/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -3064,7 +3064,7 @@
    "title": "persona/contact/lists/put 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/contact/lists/put/1.0 (Trust Tasks specification persona/contact/lists/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -3126,9 +3126,9 @@
    "title": "persona/contact/lists/put 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/contact/lists/put/1.0 (Trust Tasks specification persona/contact/lists/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/contact/lists/put/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -3190,7 +3190,7 @@
    "title": "persona/contact/lists/put 1.0: a request missing any one required payload member is refused (contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/contact/lists/put/1.0: required [\"contextId\"] (Trust Tasks specification persona/contact/lists/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -3255,7 +3255,7 @@
    "title": "persona/contact/lists/put 1.0: a payload that breaks a constraint of its schema is refused (contextId: shorter than minLength 1; contextId: wrong type (not string); listId: does not match its pattern; name: longer than maxLength 64; name: shorter than minLength 1; name: does not match its pattern; name: wrong type (not string); colour: does not match its pattern; removeColour: a value other than its const; order: below minimum 0; order: above maximum 1000000)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/contact/lists/put/1.0 (Trust Tasks specification persona/contact/lists/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -3566,7 +3566,7 @@
    "title": "persona/contact/lists/put 1.0: the payload examples the specification lists as invalid are refused (8)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload.invalid-examples.json of https://trusttasks.org/spec/persona/contact/lists/put/1.0: (1) A create without `name` — a list nobody can tell apart from another is not worth creating. (2) An update that changes nothing — `listId` alone names a list and no change. (3) Colour given and removed together — dependentSchemas makes `removeColour` exclude `colour`. (4) `removeColour` on a create — there is no colour to remove; a create without `colour` has none. (5) Uppercase hex colour — one way to write each colour, lowercase. (6) A name with a line break — one line, so a list name cannot render as a forged second line in a picker. (7) Negative `order`. (8) Setting membership here — add",
     "Trust Tasks specification persona/contact/lists/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package"
@@ -3809,7 +3809,7 @@
    "title": "persona/contact/put 1.0: the payload is validated against the task's payload schema (missing required member contextId; unknown member in a closed payload; wrong type for contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/contact/put/1.0 (Trust Tasks specification persona/contact/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"contextId\",\"subjectDid\",\"knownByPersona\",\"document\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -3936,8 +3936,8 @@
    "title": "persona/contact/put 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/contact/put/1.0 (Trust Tasks specification persona/contact/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -4029,7 +4029,7 @@
    "title": "persona/contact/put 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/contact/put/1.0 (Trust Tasks specification persona/contact/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -4095,9 +4095,9 @@
    "title": "persona/contact/put 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/contact/put/1.0 (Trust Tasks specification persona/contact/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/contact/put/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -4163,7 +4163,7 @@
    "title": "persona/contact/put 1.0: a request missing any one required payload member is refused (contextId, subjectDid, knownByPersona, document)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/contact/put/1.0: required [\"contextId\",\"subjectDid\",\"knownByPersona\",\"document\"] (Trust Tasks specification persona/contact/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -4311,7 +4311,7 @@
    "title": "persona/contact/put 1.0: a payload that breaks a constraint of its schema is refused (contextId: shorter than minLength 1; contextId: wrong type (not string); subjectDid: longer than maxLength 2048; subjectDid: shorter than minLength 1; subjectDid: wrong type (not string); knownByPersona: longer than maxLength 2048; knownByPersona: shorter than minLength 1; knownByPersona: wrong type (not string); document: wrong type (not object); credentialRefs: more than maxItems 256; notes: longer than maxLength 4096)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/contact/put/1.0 (Trust Tasks specification persona/contact/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -4919,7 +4919,7 @@
    "title": "persona/contact/put 1.1: the payload is validated against the task's payload schema (missing required member contextId; unknown member in a closed payload; wrong type for contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/contact/put/1.1 (Trust Tasks specification persona/contact/put 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"contextId\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -5046,8 +5046,8 @@
    "title": "persona/contact/put 1.1: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/contact/put/1.1 (Trust Tasks specification persona/contact/put 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -5139,7 +5139,7 @@
    "title": "persona/contact/put 1.1: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/contact/put/1.1 (Trust Tasks specification persona/contact/put 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -5205,9 +5205,9 @@
    "title": "persona/contact/put 1.1: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/contact/put/1.1 (Trust Tasks specification persona/contact/put 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/contact/put/1.1#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -5273,7 +5273,7 @@
    "title": "persona/contact/put 1.1: a request missing any one required payload member is refused (contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/contact/put/1.1: required [\"contextId\"] (Trust Tasks specification persona/contact/put 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -5342,7 +5342,7 @@
    "title": "persona/contact/put 1.1: a payload that breaks a constraint of its schema is refused (contextId: shorter than minLength 1; contextId: wrong type (not string); contactId: does not match its pattern; subjectDid: longer than maxLength 2048; subjectDid: shorter than minLength 1; subjectDid: wrong type (not string); knownByPersona: longer than maxLength 2048; knownByPersona: shorter than minLength 1; knownByPersona: wrong type (not string); document: wrong type (not object); credentialRefs: more than maxItems 256; petname: longer than maxLength 64; petname: shorter than minLength 1; petname: does not match its pattern; removePetname: a value other than its const; lists: fewer than minItems 1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/contact/put/1.1 (Trust Tasks specification persona/contact/put 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -6095,7 +6095,7 @@
    "title": "persona/contact/put 1.1: the payload examples the specification lists as invalid are refused (15)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload.invalid-examples.json of https://trusttasks.org/spec/persona/contact/put/1.1: (1) Both forms at once — a filing names no `contactId`; the agent keys a filing on (contextId, subjectDid, knownByPersona), and a request that also named a contact would let a caller graft one peer's disclosure onto another's record. (2) Annotating form carrying a document — an annotation never appends a revision, so a `document` beside `contactId` has no defined meaning. (3) Annotating form that changes nothing — `contactId` alone names a contact and no annotation, which the anyOf over the annotation members refuses. (4) Neither form — a filing without `document`. (5) A petname given and remo",
     "Trust Tasks specification persona/contact/put 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package"
@@ -6540,7 +6540,7 @@
    "title": "persona/correlation/analyze 1.0: the payload is validated against the task's payload schema (unknown member in a closed payload)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/correlation/analyze/1.0 (Trust Tasks specification persona/correlation/analyze 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -6610,8 +6610,8 @@
    "title": "persona/correlation/analyze 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/correlation/analyze/1.0 (Trust Tasks specification persona/correlation/analyze 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=false"
    ],
    "source": {
@@ -6694,9 +6694,9 @@
    "title": "persona/correlation/analyze 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/correlation/analyze/1.0 (Trust Tasks specification persona/correlation/analyze 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/correlation/analyze/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -6760,7 +6760,7 @@
    "title": "persona/correlation/analyze 1.0: a payload that breaks a constraint of its schema is refused (attributeId: does not match its pattern; profileId: does not match its pattern)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/correlation/analyze/1.0 (Trust Tasks specification persona/correlation/analyze 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -6853,7 +6853,7 @@
    "title": "persona/correlation/analyze 1.1: the payload is validated against the task's payload schema (unknown member in a closed payload)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/correlation/analyze/1.1 (Trust Tasks specification persona/correlation/analyze 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -6918,8 +6918,8 @@
    "title": "persona/correlation/analyze 1.1: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/correlation/analyze/1.1 (Trust Tasks specification persona/correlation/analyze 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=false"
    ],
    "source": {
@@ -6997,9 +6997,9 @@
    "title": "persona/correlation/analyze 1.1: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/correlation/analyze/1.1 (Trust Tasks specification persona/correlation/analyze 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/correlation/analyze/1.1#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -7058,7 +7058,7 @@
    "title": "persona/correlation/analyze 1.1: a payload that breaks a constraint of its schema is refused (attributeId: does not match its pattern; profileId: does not match its pattern)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/correlation/analyze/1.1 (Trust Tasks specification persona/correlation/analyze 1.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -7146,7 +7146,7 @@
    "title": "persona/facet/delete 1.0: the payload is validated against the task's payload schema (missing required member facetId; unknown member in a closed payload; wrong type for facetId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/facet/delete/1.0 (Trust Tasks specification persona/facet/delete 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"facetId\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -7262,8 +7262,8 @@
    "title": "persona/facet/delete 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/facet/delete/1.0 (Trust Tasks specification persona/facet/delete 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -7350,7 +7350,7 @@
    "title": "persona/facet/delete 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/facet/delete/1.0 (Trust Tasks specification persona/facet/delete 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -7416,9 +7416,9 @@
    "title": "persona/facet/delete 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/facet/delete/1.0 (Trust Tasks specification persona/facet/delete 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/facet/delete/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -7484,7 +7484,7 @@
    "title": "persona/facet/delete 1.0: a request missing any one required payload member is refused (facetId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/facet/delete/1.0: required [\"facetId\"] (Trust Tasks specification persona/facet/delete 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -7552,7 +7552,7 @@
    "title": "persona/facet/delete 1.0: a payload that breaks a constraint of its schema is refused (facetId: does not match its pattern; facetId: wrong type (not string); expectedVersion: below minimum 0)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/facet/delete/1.0 (Trust Tasks specification persona/facet/delete 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -7669,7 +7669,7 @@
    "title": "persona/facet/delete 1.0: the request examples in the specification are not refused for an envelope reason (1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
     "request examples in the specification of https://trusttasks.org/spec/persona/facet/delete/1.0 (Trust Tasks specification persona/facet/delete 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -7733,7 +7733,7 @@
    "title": "persona/facet/list 1.0: the payload is validated against the task's payload schema (unknown member in a closed payload)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/facet/list/1.0 (Trust Tasks specification persona/facet/list 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -7803,8 +7803,8 @@
    "title": "persona/facet/list 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/facet/list/1.0 (Trust Tasks specification persona/facet/list 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -7887,7 +7887,7 @@
    "title": "persona/facet/list 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/facet/list/1.0 (Trust Tasks specification persona/facet/list 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -7951,9 +7951,9 @@
    "title": "persona/facet/list 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/facet/list/1.0 (Trust Tasks specification persona/facet/list 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/facet/list/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -8017,7 +8017,7 @@
    "title": "persona/facet/list 1.0: a payload that breaks a constraint of its schema is refused (limit: below minimum 1; limit: above maximum 250; cursor: longer than maxLength 4096)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/facet/list/1.0 (Trust Tasks specification persona/facet/list 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -8133,7 +8133,7 @@
    "title": "persona/facet/list 1.0: the request examples in the specification are not refused for an envelope reason (1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
     "request examples in the specification of https://trusttasks.org/spec/persona/facet/list/1.0 (Trust Tasks specification persona/facet/list 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -8196,7 +8196,7 @@
    "title": "persona/facet/put 1.0: the payload is validated against the task's payload schema (missing required member name; unknown member in a closed payload; wrong type for name)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/facet/put/1.0 (Trust Tasks specification persona/facet/put 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"name\",\"colour\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -8316,8 +8316,8 @@
    "title": "persona/facet/put 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/facet/put/1.0 (Trust Tasks specification persona/facet/put 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -8406,7 +8406,7 @@
    "title": "persona/facet/put 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/facet/put/1.0 (Trust Tasks specification persona/facet/put 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -8473,9 +8473,9 @@
    "title": "persona/facet/put 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/facet/put/1.0 (Trust Tasks specification persona/facet/put 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/facet/put/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -8542,7 +8542,7 @@
    "title": "persona/facet/put 1.0: a request missing any one required payload member is refused (name, colour)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/facet/put/1.0: required [\"name\",\"colour\"] (Trust Tasks specification persona/facet/put 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -8635,7 +8635,7 @@
    "title": "persona/facet/put 1.0: a payload that breaks a constraint of its schema is refused (facetId: does not match its pattern; name: longer than maxLength 64; name: shorter than minLength 1; name: wrong type (not string); colour: a value outside its enum; colour: wrong type (not string); icon: longer than maxLength 8; icon: shorter than minLength 1; faceIds: more than maxItems 256; expectedVersion: below minimum 0)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/facet/put/1.0 (Trust Tasks specification persona/facet/put 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -9185,7 +9185,7 @@
    "title": "persona/facet/put 1.0: the request examples in the specification are not refused for an envelope reason (1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
     "request examples in the specification of https://trusttasks.org/spec/persona/facet/put/1.0 (Trust Tasks specification persona/facet/put 1.0 (status retired) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -9258,7 +9258,7 @@
    "title": "persona/local/profile/put 1.0: the payload is validated against the task's payload schema (missing required member contextId; unknown member in a closed payload; wrong type for contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/local/profile/put/1.0 (Trust Tasks specification persona/local/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"contextId\",\"name\",\"entries\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -9376,8 +9376,8 @@
    "title": "persona/local/profile/put 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/local/profile/put/1.0 (Trust Tasks specification persona/local/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -9463,7 +9463,7 @@
    "title": "persona/local/profile/put 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/local/profile/put/1.0 (Trust Tasks specification persona/local/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -9526,9 +9526,9 @@
    "title": "persona/local/profile/put 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/local/profile/put/1.0 (Trust Tasks specification persona/local/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/local/profile/put/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -9591,7 +9591,7 @@
    "title": "persona/local/profile/put 1.0: a request missing any one required payload member is refused (contextId, name, entries)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/local/profile/put/1.0: required [\"contextId\",\"name\",\"entries\"] (Trust Tasks specification persona/local/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -9705,7 +9705,7 @@
    "title": "persona/local/profile/put 1.0: a payload that breaks a constraint of its schema is refused (contextId: shorter than minLength 1; contextId: wrong type (not string); profileId: does not match its pattern; name: longer than maxLength 128; name: shorter than minLength 1; name: wrong type (not string); entries: more than maxItems 64; entries: wrong type (not array); expectedVersion: below minimum 0)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/local/profile/put/1.0 (Trust Tasks specification persona/local/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -10040,7 +10040,7 @@
    "title": "persona/profile/compose 1.0: the payload is validated against the task's payload schema (missing required member contextId; unknown member in a closed payload; wrong type for contextId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/profile/compose/1.0 (Trust Tasks specification persona/profile/compose 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"contextId\",\"name\",\"claims\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -10176,8 +10176,8 @@
    "title": "persona/profile/compose 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/profile/compose/1.0 (Trust Tasks specification persona/profile/compose 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -10275,7 +10275,7 @@
    "title": "persona/profile/compose 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/profile/compose/1.0 (Trust Tasks specification persona/profile/compose 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -10344,9 +10344,9 @@
    "title": "persona/profile/compose 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/profile/compose/1.0 (Trust Tasks specification persona/profile/compose 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/profile/compose/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -10415,7 +10415,7 @@
    "title": "persona/profile/compose 1.0: a request missing any one required payload member is refused (contextId, name, claims)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/profile/compose/1.0: required [\"contextId\",\"name\",\"claims\"] (Trust Tasks specification persona/profile/compose 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -10541,7 +10541,7 @@
    "title": "persona/profile/compose 1.0: a payload that breaks a constraint of its schema is refused (contextId: shorter than minLength 1; contextId: wrong type (not string); name: longer than maxLength 128; name: shorter than minLength 1; name: wrong type (not string); claims: fewer than minItems 1; claims: more than maxItems 64; claims: wrong type (not array); personaDid: longer than maxLength 2048; personaDid: shorter than minLength 1; label: longer than maxLength 128; label: shorter than minLength 1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/profile/compose/1.0 (Trust Tasks specification persona/profile/compose 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -11007,7 +11007,7 @@
    "title": "persona/profile/put 1.0: the payload is validated against the task's payload schema (missing required member name; unknown member in a closed payload; wrong type for name)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/profile/put/1.0 (Trust Tasks specification persona/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"name\",\"entries\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -11122,8 +11122,8 @@
    "title": "persona/profile/put 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/profile/put/1.0 (Trust Tasks specification persona/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -11207,7 +11207,7 @@
    "title": "persona/profile/put 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/profile/put/1.0 (Trust Tasks specification persona/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -11269,9 +11269,9 @@
    "title": "persona/profile/put 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/profile/put/1.0 (Trust Tasks specification persona/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/profile/put/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -11333,7 +11333,7 @@
    "title": "persona/profile/put 1.0: a request missing any one required payload member is refused (name, entries)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/profile/put/1.0: required [\"name\",\"entries\"] (Trust Tasks specification persona/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -11421,7 +11421,7 @@
    "title": "persona/profile/put 1.0: a payload that breaks a constraint of its schema is refused (profileId: does not match its pattern; name: longer than maxLength 128; name: shorter than minLength 1; name: wrong type (not string); entries: more than maxItems 256; entries: wrong type (not array); credentialRefs: more than maxItems 256; expectedVersion: below minimum 0)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/profile/put/1.0 (Trust Tasks specification persona/profile/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -12174,7 +12174,7 @@
    "title": "persona/profile/timeline 1.0: the payload is validated against the task's payload schema (missing required member profileId; unknown member in a closed payload; wrong type for profileId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/profile/timeline/1.0 (Trust Tasks specification persona/profile/timeline 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"profileId\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -12285,8 +12285,8 @@
    "title": "persona/profile/timeline 1.0: the policy the specification declares is enforced (recipient REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/profile/timeline/1.0 (Trust Tasks specification persona/profile/timeline 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=false, isRecipientRequired=true, isIssuedAtRequired=false"
    ],
    "source": {
@@ -12346,9 +12346,9 @@
    "title": "persona/profile/timeline 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/profile/timeline/1.0 (Trust Tasks specification persona/profile/timeline 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/profile/timeline/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -12409,7 +12409,7 @@
    "title": "persona/profile/timeline 1.0: a request missing any one required payload member is refused (profileId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/profile/timeline/1.0: required [\"profileId\"] (Trust Tasks specification persona/profile/timeline 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -12472,7 +12472,7 @@
    "title": "persona/profile/timeline 1.0: a payload that breaks a constraint of its schema is refused (profileId: does not match its pattern; profileId: wrong type (not string); contextId: shorter than minLength 1; cursor: longer than maxLength 4096; limit: below minimum 1; limit: above maximum 500)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/profile/timeline/1.0 (Trust Tasks specification persona/profile/timeline 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -12656,7 +12656,7 @@
    "title": "persona/world/put 1.0: the payload is validated against the task's payload schema (missing required member name; unknown member in a closed payload; wrong type for name)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/persona/world/put/1.0 (Trust Tasks specification persona/world/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"name\",\"colour\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -12771,8 +12771,8 @@
    "title": "persona/world/put 1.0: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/persona/world/put/1.0 (Trust Tasks specification persona/world/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -12856,7 +12856,7 @@
    "title": "persona/world/put 1.0: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/persona/world/put/1.0 (Trust Tasks specification persona/world/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -12918,9 +12918,9 @@
    "title": "persona/world/put 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/persona/world/put/1.0 (Trust Tasks specification persona/world/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/persona/world/put/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -12982,7 +12982,7 @@
    "title": "persona/world/put 1.0: a request missing any one required payload member is refused (name, colour)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/persona/world/put/1.0: required [\"name\",\"colour\"] (Trust Tasks specification persona/world/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -13070,7 +13070,7 @@
    "title": "persona/world/put 1.0: a payload that breaks a constraint of its schema is refused (worldId: does not match its pattern; name: longer than maxLength 64; name: shorter than minLength 1; name: wrong type (not string); colour: a value outside its enum; colour: wrong type (not string); icon: longer than maxLength 8; icon: shorter than minLength 1; faceIds: more than maxItems 256; expectedVersion: below minimum 0)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/persona/world/put/1.0 (Trust Tasks specification persona/world/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -13615,7 +13615,7 @@
    "title": "persona/world/put 1.0: the request examples in the specification are not refused for an envelope reason (1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
     "request examples in the specification of https://trusttasks.org/spec/persona/world/put/1.0 (Trust Tasks specification persona/world/put 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"

@@ -11,7 +11,7 @@
    "title": "chat/direct/message 0.1: the payload is validated against the task's payload schema (missing required member messageId; unknown member in a closed payload; wrong type for messageId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/chat/direct/message/0.1 (Trust Tasks specification chat/direct/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from payload.schema.json bundled by the gap snapshot (the pinned package predates this version)): required [\"messageId\",\"revision\",\"kind\",\"body\",\"writtenAt\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -137,8 +137,8 @@
    "title": "chat/direct/message 0.1: the policy the specification declares is enforced (recipient REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/chat/direct/message/0.1 (Trust Tasks specification chat/direct/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from payload.schema.json bundled by the gap snapshot (the pinned package predates this version)), SPEC policy isProofRequired=false, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -201,7 +201,7 @@
    "title": "chat/direct/message 0.1: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/chat/direct/message/0.1 (Trust Tasks specification chat/direct/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from payload.schema.json bundled by the gap snapshot (the pinned package predates this version)), SPEC policy isProofRequired=false, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -265,9 +265,9 @@
    "title": "chat/direct/message 0.1: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/chat/direct/message/0.1 (Trust Tasks specification chat/direct/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from payload.schema.json bundled by the gap snapshot (the pinned package predates this version))",
     "the version declares no response variant: silence is accepted",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -328,7 +328,7 @@
    "title": "chat/direct/message 0.1: a request missing any one required payload member is refused (messageId, revision, kind, body, writtenAt)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/chat/direct/message/0.1: required [\"messageId\",\"revision\",\"kind\",\"body\",\"writtenAt\"] (Trust Tasks specification chat/direct/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from payload.schema.json bundled by the gap snapshot (the pinned package predates this version))"
    ],
@@ -504,7 +504,7 @@
    "title": "chat/direct/message 0.1: a payload that breaks a constraint of its schema is refused (messageId: does not match its pattern; messageId: wrong type (not string); revision: below minimum 1; revision: wrong type (not integer); kind: longer than maxLength 64; kind: shorter than minLength 1; kind: does not match its pattern; kind: wrong type (not string); body: wrong type (not string); writtenAt: does not match its pattern; writtenAt: wrong type (not string); editedAt: does not match its pattern)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/chat/direct/message/0.1 (Trust Tasks specification chat/direct/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from payload.schema.json bundled by the gap snapshot (the pinned package predates this version))"
    ],
@@ -882,7 +882,7 @@
    "title": "chat/direct/message 0.1: the payload examples the specification lists as invalid are refused (11)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload.invalid-examples.json of https://trusttasks.org/spec/chat/direct/message/0.1: (1) Revision 1 MUST NOT carry `editedAt`: a first revision was never edited. (2) Revision 1 MUST NOT have an empty `body`: only a rewrite can withdraw. (3) Every revision after the first MUST carry `editedAt`. (4) A reaction MUST name its target in `inReplyTo`. (5) A rewrite of a reaction MUST still name its target in `inReplyTo`, even when it withdraws the reaction. (6) `messageId` is exactly 43 base64url characters (32 random bytes). (7) Unknown member: a direct message carries no rooms library members such as `title`. (8) `inReplyTo` names a message by `messageId` alone; there is no host `v",
     "Trust Tasks specification chat/direct/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from payload.schema.json bundled by the gap snapshot (the pinned package predates this version)"
@@ -1242,7 +1242,7 @@
    "title": "chat/message 0.1: the payload is validated against the task's payload schema (missing required member conversationId; unknown member in a closed payload; wrong type for conversationId)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
     "payload schema of https://trusttasks.org/spec/chat/message/0.1 (Trust Tasks specification chat/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"conversationId\",\"direction\",\"sentAt\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
@@ -1359,8 +1359,8 @@
    "title": "chat/message 0.1: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
     "declared policy: https://trusttasks.org/spec/chat/message/0.1 (Trust Tasks specification chat/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -1445,7 +1445,7 @@
    "title": "chat/message 0.1: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
+    "SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)",
     "declared policy: https://trusttasks.org/spec/chat/message/0.1 (Trust Tasks specification chat/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=true"
    ],
    "source": {
@@ -1507,9 +1507,9 @@
    "title": "chat/message 0.1: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
     "payload and response schemas of https://trusttasks.org/spec/chat/message/0.1 (Trust Tasks specification chat/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "the version declares no response variant: silence is accepted",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
@@ -1568,7 +1568,7 @@
    "title": "chat/message 0.1: a request missing any one required payload member is refused (conversationId, direction, sentAt)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema of https://trusttasks.org/spec/chat/message/0.1: required [\"conversationId\",\"direction\",\"sentAt\"] (Trust Tasks specification chat/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -1681,7 +1681,7 @@
    "title": "chat/message 0.1: a payload that breaks a constraint of its schema is refused (conversationId: shorter than minLength 1; conversationId: wrong type (not string); direction: a value outside its enum; direction: wrong type (not string); platform: shorter than minLength 1; replyToId: shorter than minLength 1; sentAt: wrong type (not string))",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload schema constraints of https://trusttasks.org/spec/chat/message/0.1 (Trust Tasks specification chat/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
@@ -1899,7 +1899,7 @@
    "title": "chat/message 0.1: the payload examples the specification lists as invalid are refused (8)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload.invalid-examples.json of https://trusttasks.org/spec/chat/message/0.1: (1) Empty payload omits required member(s): conversationId, direction, sentAt. (2) Unknown top-level member is rejected (additionalProperties: false). (3) `direction` must be one of the enum values (inbound | outbound). (4) `conversationId` has the wrong type (expected string). (5) `prev` is missing its required `digest` (an unverifiable chain link is rejected). (6) An attachment reference omits the required `mediaType`. (7) A mention omits the required opaque `participant` handle. (8) A mention carries an unknown member (additionalProperties: false) — e.g. a raw address leaking in.",
     "Trust Tasks specification chat/message 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package"

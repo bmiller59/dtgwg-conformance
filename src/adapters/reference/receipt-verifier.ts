@@ -123,7 +123,7 @@ export function verifyReceipt(params: VerifyReceiptParams, nowMs: number, mutant
     const errs = validateReceiptPayload(doc.payload);
     if (errs.length > 0) return invalid(`payload schema: ${errs[0]}`);
   }
-  // OPEN: a receipt that names its own enactment as its parent breaks the producer rule of SPEC.md:658; the verifier rules do not say what to do with it.
+  // OPEN: a receipt that names its own enactment as its parent breaks the producer rule of SPEC.md:659; the verifier rules do not say what to do with it.
   if (payload0(doc).parentEnactment !== undefined && payload0(doc).parentEnactment === payload0(doc).enactment) return invalid("parentEnactment is the receipt's own enactment");
   if (doc.proof === undefined) {
     if (!m("rcptProofOptional")) return invalid("proofRequired: the receipt carries no proof");
