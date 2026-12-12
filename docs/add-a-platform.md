@@ -20,7 +20,7 @@ nice -n 10 npm run suite -- --adapter 'stdio:node --experimental-strip-types --d
 | `http:<url>` | Your adapter is already a running server. One JSON-RPC request per HTTP `POST`. |
 | `module:<path>` | Your adapter is a TypeScript module in this repository exporting `createAdapter()`. |
 
-Real adapters to learn from are in `src/adapters/`: `vti/` (a live service over HTTPS, as a module), `vti-inprocess/` and `keyring-wallet/` (a platform's code hosted by a launcher, over stdio). A TypeScript adapter can use the server helper in `src/adapter/server.ts` (`serveStdio`, `serveHttp`), as the example does.
+Real adapters to learn from are in `src/adapters/`: `vti/` (a live service over HTTPS, as a module), `vti-inprocess/` and `keyring/` (a platform's code hosted by a launcher, over stdio; `keyring/` hosts tessero-keyring's own code under its jest and captures what it emits; the older `keyring-wallet/` is historical). A TypeScript adapter can use the server helper in `src/adapter/server.ts` (`serveStdio`, `serveHttp`), as the example does.
 
 ## 3. Implement the methods
 

@@ -62,7 +62,7 @@ The suite's scope is layers 2 and 3. Layer 1 is relied on, not tested; layer 4 i
 - **A ranking.** Each result is one surface of one platform at one commit, measured alone. Rows are never added together or compared as a league table.
 - **A verdict on the specifications.** Where the draft text is open, the suite records a question for the task force and does not assert an answer.
 
-The order of authority is the specifications, then VTI, then keyring-wallet, then truststackers. The specification text wins over every implementation. The three platforms are described in [platforms.md](platforms.md): VTI is the Verifiable Trust Infrastructure services (OpenVTI), keyring-wallet is a mobile wallet, and truststackers is a peer-to-peer trust stack.
+The order of authority is the specifications, then VTI, then keyring, then truststackers. The specification text wins over every implementation. The three platforms are described in [platforms.md](platforms.md): VTI is the Verifiable Trust Infrastructure services (OpenVTI), keyring is tessero-keyring, a mobile app measured as the Human Context Protocol Management Client and approver (the earlier keyring-wallet is an archived repository whose runs are kept as history), and truststackers is a peer-to-peer trust stack.
 
 ## Where we are
 
@@ -183,7 +183,7 @@ Nothing is filed or sent from this repository on anyone's behalf.
 | `vectors/` | The test vectors (JSON, generated; never edit by hand). `vectors/ceremony-scenarios/` holds the ceremony scenarios; `vectors/imported/` holds task-force fixtures copied unchanged (`vectors/imported/hcp/` the HCP task specifications); `vectors/hcp/` holds group HCP. |
 | `vectors-src/`, `scripts/` | Hand-written generator inputs and the vector id ledger; the generators (`scripts/generate-*.ts`) and maintenance tools. |
 | `schema/` | JSON Schema for the vector and scenario formats. |
-| `src/adapters/` | The adapters: `reference/` (the stand-in and its mutants), `example-server/` (start here for a new adapter), `vti/`, `vti-inprocess/`, `vti-live/`, `vti-emit/`, `vti-ballot/`, `keyring-wallet/`, `keyring-wallet-didcomm/`, `keyring-wallet-vta-wire/` and `witness-server/`. |
+| `src/adapters/` | The adapters: `reference/` (the stand-in and its mutants), `example-server/` (start here for a new adapter), `vti/`, `vti-inprocess/`, `vti-live/`, `vti-emit/`, `vti-ballot/`, `keyring/` (tessero-keyring: the documents its own code builds, producer class), and, historical, `keyring-wallet/`, `keyring-wallet-didcomm/`, `keyring-wallet-vta-wire/` and `witness-server/`. |
 | `src/` (the rest) | `src/adapter/` (the adapter contract), `src/runner/` (the runner, `npm run suite`), `src/ceremony/` (the ceremony runner, `npm run ceremony`), `src/vectors/` (loading and validating vectors), `src/carriers/`, `src/crypto/`, `src/util/`, `src/coverage/`, `src/glance/`, `src/traceability/`, `src/promotion/`, `src/tfalign/`, `src/crosscheck/`, `src/crossed/`, `src/governance/`, `src/plain/`, `src/hcp/` (the HCP payload-schema tier, [docs/39](docs/39-hcp-schema-vectors.md)) ([repository layout](docs/repository-layout.md) says what each holds). |
 | `test/` | The suite's own tests (`npm test`). |
 | `exceptions/` | Recorded differences, each with a reason, an owner and an expiry date. |

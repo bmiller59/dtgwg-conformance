@@ -17,7 +17,7 @@ There is no need to read everything. Start from what you want to know:
 | What the suite tests and what is advisory | [01 layer model](01-layer-model.md) (sections 1 to 3), [02 core criteria](02-core-trust-task-criteria.md), [04](04-suite-design.md) sections 2, 8, 10 and 18 |
 | What results may claim about interoperability | [14](14-interoperability-tracking.md), then [12](12-interoperability-interworking-meta-layer.md) part 2 |
 | How to write an adapter | [add-a-platform](add-a-platform.md), [04 section 4](04-suite-design.md#4-adapter-contract-built-typescript-types-client-and-example-server), then [CONTRIBUTING](../CONTRIBUTING.md) |
-| A specific platform | Dated results are published separately and are not part of this repository; background [05](05-reference-implementations.md) (VTI, keyring-wallet) and [06](06-truststackers-conformance-plan.md) (truststackers) |
+| A specific platform | Dated results are published separately and are not part of this repository; background [05](05-reference-implementations.md) (VTI, and the archived keyring-wallet), [40](40-keyring-hcp-emit.md) (keyring, tessero-keyring) and [06](06-truststackers-conformance-plan.md) (truststackers) |
 | Why something was decided | [decisions](decisions/README.md) (by topic), then [21](21-vector-group-rationale.md) for a vector group and [06 section 12](06-truststackers-conformance-plan.md#12-design-rationale-and-alternatives-rejected) for the truststackers plan |
 | How results and vector ids are cited, versioned and retired | [04 section 20](04-suite-design.md#20-releases-run-provenance-and-vector-ids-built) (run.json, semver, test-id policy), [CHANGELOG](../CHANGELOG.md) |
 | How to dispute a vector | [challenges.md](challenges.md) (the challenge process, owner acknowledgement of an exception) |
@@ -68,10 +68,10 @@ There is no need to read everything. Start from what you want to know:
 
 | Document | Purpose |
 |---|---|
-| [05-reference-implementations.md](05-reference-implementations.md) | VTI and keyring-wallet as the models to emulate: model behaviour, caveats and measured differences, cross-implementation gotchas, measurement setup and findings outside the vector results. Best-effort, with confidence marks and commit provenance. |
+| [05-reference-implementations.md](05-reference-implementations.md) | VTI and keyring-wallet (archived; historical) as the models to emulate: model behaviour, caveats and measured differences, cross-implementation gotchas, measurement setup and findings outside the vector results. Best-effort, with confidence marks and commit provenance. |
 | [06-truststackers-conformance-plan.md](06-truststackers-conformance-plan.md) | Plan for a truststackers conformance adapter: architecture, attestation design, gap table, phases, risks, gates. |
-| [15-keyring-wallet-didcomm-v2.md](15-keyring-wallet-didcomm-v2.md) | The keyring-wallet developer option for DIDComm v2 and what it could unlock for the harness. |
-| [18-keyring-wallet-over-didcomm.md](18-keyring-wallet-over-didcomm.md) | The keyring-wallet adapter over real DIDComm (Credo agent): design, the stand-in versus DIDComm comparison, findings, experimental DIDComm v2. |
+| [15-keyring-wallet-didcomm-v2.md](15-keyring-wallet-didcomm-v2.md) | Historical (archived keyring-wallet): the developer option for DIDComm v2 and what it could unlock for the harness. |
+| [18-keyring-wallet-over-didcomm.md](18-keyring-wallet-over-didcomm.md) | Historical (archived keyring-wallet): the adapter over real DIDComm (Credo agent): design, the stand-in versus DIDComm comparison, findings, experimental DIDComm v2. |
 
 Documents 05 and 06 describe named implementations from a reading of their source code and should be reviewed by the respective maintainers before being shared beyond this project.
 
@@ -118,6 +118,7 @@ Their hand-written inputs, which hold no numbers: [../results/at-a-glance.config
 | [37-vector-completeness.md](37-vector-completeness.md) | The completion vectors (`vectors/complete`): positive vectors for the latest version of each task VTI serves or the wallet has a role for, the completeness measure and its limits. |
 | [38-vector-record.md](38-vector-record.md) | The fields every vector and ceremony scenario carries (unit, mode, reach, claim ceiling and the optional surfaced-result fields), and the mode and reach vocabulary. |
 | [39-hcp-schema-vectors.md](39-hcp-schema-vectors.md) | Group HCP: the payload-schema vectors for the Human Context Protocol trust tasks, what they check, how they are extracted from the task force files, and what is not generated. |
+| [40-keyring-hcp-emit.md](40-keyring-hcp-emit.md) | The keyring adapter (tessero-keyring): group EM-HCP (one emit vector per HCP task version), how the host captures the documents keyring's own code builds, the reach split (emitted, role absent, not built yet) and what it does and does not show. |
 | [community/index.md](community/index.md) | The way in for contributors: how to contribute, the open gaps (generated), where everything sits. |
 | [16-roadmap-and-decisions.md](16-roadmap-and-decisions.md) | The roadmap: what is done and what remains, with the roadmap decisions. |
 | [maintainers/first-push-checklist.md](maintainers/first-push-checklist.md) | For maintainers: the order in which the suite is first put on a public host. |
