@@ -24,11 +24,10 @@ describe("alignment figures in tracked pages match the recomputed values", () =>
   });
   test("decision D951 quotes the current figures", () => {
     const d = readFileSync(join(SUITE_ROOT, "docs/decisions/02-specs-tiers-and-channels.md"), "utf8");
-    const m = /([\d,]+) of the ([\d,]+) invalid examples are used \(([\d.]+)%; ([\d.]+)% of the ([\d,]+) request entries\), ([\d,]+) \(([\d.]+)%\) without the alignment set; none of the ([\d,]+) response entries counts as used/.exec(d);
+    const m = /([\d,]+) of the ([\d,]+) invalid examples are used \(([\d.]+)%; ([\d.]+)% of the ([\d,]+) request entries\), ([\d,]+) \(([\d.]+)%\) without the alignment set; ([\d,]+) of the ([\d,]+) response entries count as used/.exec(d);
     assert.ok(m !== null, "D951 states the alignment figures in the expected form");
-    assert.deepEqual([n(m[1]!), n(m[2]!), `${m[3]}%`, `${m[4]}%`, n(m[5]!), n(m[6]!), `${m[7]}%`, n(m[8]!)],
-      [inv.exact, inv.total, pct(inv.exact, inv.total), pct(inv.exactRequestEntries, inv.requestEntries), inv.requestEntries, inv.exactWithoutAlignmentSet, pct(inv.exactWithoutAlignmentSet, inv.total), inv.responseEntries]);
-    assert.equal(inv.exactResponseEntries, 0, "D951 says no response entry counts as used");
+    assert.deepEqual([n(m[1]!), n(m[2]!), `${m[3]}%`, `${m[4]}%`, n(m[5]!), n(m[6]!), `${m[7]}%`, n(m[8]!), n(m[9]!)],
+      [inv.exact, inv.total, pct(inv.exact, inv.total), pct(inv.exactRequestEntries, inv.requestEntries), inv.requestEntries, inv.exactWithoutAlignmentSet, pct(inv.exactWithoutAlignmentSet, inv.total), inv.exactResponseEntries, inv.responseEntries]);
   });
   test("every 'N of <total>' invalid-example figure in a tracked page is a current count", (t) => {
     let files: string[] = [];

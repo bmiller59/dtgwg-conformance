@@ -37,18 +37,18 @@ Used = a suite vector carries a payload equal to the example, as a document of t
 
 | Item | Count | Of | Share |
 |---|---|---|---|
-| Invalid examples used (all sets) | 4255 | 6945 | 61.3% |
-|   of those, without the advisory alignment set | 3451 | 6945 | 49.7% |
+| Invalid examples used (all sets) | 4775 | 6945 | 68.8% |
+|   of those, without the advisory alignment set | 3971 | 6945 | 57.2% |
 |   of those, in a step that expects a refusal | 4248 | 6945 | 61.2% |
-| Request entries (not marked `variant: response`) used | 4255 | 5609 | 75.9% |
-| Response entries (`variant: response`) used in a response | 0 | 1336 | 0.0% |
-| Response entries whose payload equals a request a vector sends (a coincidence such as `{}`; not counted as used) | 43 | 1336 | 3.2% |
-| Invalid examples named only | 955 | 6945 | 13.8% |
-| Invalid examples not mapped | 1735 | 6945 | 25.0% |
-| Request examples used | 546 | 2371 | 23.0% |
-| Tasks with a vector step | 1418 | 1805 | 78.6% |
+| Request entries (not marked `variant: response`) used | 4578 | 5609 | 81.6% |
+| Response entries (`variant: response`) used in a response | 197 | 1336 | 14.7% |
+| Response entries whose payload equals a request a vector sends (a coincidence such as `{}`; not counted as used) | 44 | 1336 | 3.3% |
+| Invalid examples named only | 958 | 6945 | 13.8% |
+| Invalid examples not mapped | 1212 | 6945 | 17.5% |
+| Request examples used | 616 | 2371 | 26.0% |
+| Tasks with a vector step | 1472 | 1805 | 81.6% |
 | Tasks named only in text | 1 | 1805 | 0.1% |
-| Tasks with no vector at all | 386 | 1805 | 21.4% |
+| Tasks with no vector at all | 332 | 1805 | 18.4% |
 | Fixture files imported unchanged | 41 | 44 | 93.2% |
 | Fixture files used by a vector | 35 | 44 | 79.5% |
 | Ceremony definitions with a scenario | 3 | 3 | 100.0% |
@@ -56,14 +56,14 @@ Used = a suite vector carries a payload equal to the example, as a document of t
 Why invalid examples were not matched:
 
 - taskRetired: 14
-- taskNotInSuite: 1673
+- taskNotInSuite: 1150
 - taskInSuiteNoVectorFromExamples: 50
-- taskVectorFromExamplesButThisOneNotMatched: 953
+- taskVectorFromExamplesButThisOneNotMatched: 956
 
 ## Citations
 
-- Trust Tasks files the vectors cite: 1436; no longer in the checkout: 0; only on a pull request or branch (cited at that head, so not missing): 3
-- Vectors whose recorded text hash was re-checked: 9087; unchanged: 9087; files whose text changed: 0
+- Trust Tasks files the vectors cite: 1598; no longer in the checkout: 0; only on a pull request or branch (cited at that head, so not missing): 3
+- Vectors whose recorded text hash was re-checked: 9368; unchanged: 9368; files whose text changed: 0
 - Imported fixture files no longer in the checkout: 0; changed since import: 0; checkout fixtures not imported: 3
 - ceremonies/mutual-attestation/0.1/ceremony.json: 3 scenarios cite it; quoted checksum current
 - ceremonies/vetting/identity-vetting/0.1/ceremony.json: 7 scenarios cite it; quoted checksum current
