@@ -61,6 +61,8 @@ Counted from `vectors/hcp/hcp.json` and `vectors/hcp/not-generated.json` (the te
 
 `src/adapters/reference/reference.ts` implements `validatePayload` over the vendored schemas (formats asserted). Its mutants, defined in `src/hcp/validate.ts`, each break one thing: `hcpNoValidation`, `hcpRejectAll`, `hcpOpenPayload` (ignores `additionalProperties: false`), `hcpIgnoreRequired`, `hcpLooseValues` (ignores patterns, lengths, bounds, enumerations, constants and `format`) and `hcpWrongRole` (checks responses under the request schema). The generator computes, for each vector, the mutants that make a step give the wrong verdict and names exactly those, so a vector never names a mutant it does not catch.
 
+The stateful HCP provider role (grant, query, revoke, notice) has its own reference oracle, `src/adapters/reference/hcp-provider.ts`; see docs/40.
+
 ## Refreshing
 
 `node --experimental-strip-types scripts/import-hcp.ts <task-force clone> [revision]` re-copies the files from a revision (read with `git show`; the clone is not modified), then `node --experimental-strip-types scripts/generate-vectors.ts` and `node --experimental-strip-types scripts/id-ledger.ts` regenerate the vectors and the id ledger.
