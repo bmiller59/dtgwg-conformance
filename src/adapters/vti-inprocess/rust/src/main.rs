@@ -13,6 +13,12 @@
 //   POST /ctl/enforce           {on}: turn the VTA's policy enforcement (`config.policy.enforcement`, off by default) on or off (ceremony track, docs/26; added after the prebuilt hosts)
 //   POST /ctl/trust-verifier    {vid | clear}: the holder's trusted verifiers (deployment configuration)
 //   POST /ctl/policy            {enforcement?, approverSets?}: the deployment's policy configuration (`policy.enforcement`, `policy.approver_sets`), the config a VTA reads at boot and a real operator sets in its config file; the policy rules themselves are written over the wire with `policy/upsert`
+//   POST /ctl/hcp/actor         (cargo feature `hcp`, transports mode) {name, kind: agent|keyring, seed}: a carrier identity with a mediator account and a session (agent over TSP, keyring over DIDComm)
+//   POST /ctl/hcp/configure     {managementClient?, contextSources?}: the deployment's HCP configuration
+//   POST /ctl/hcp/send          {as, doc, replyTimeoutSecs?}: carry a signed document unchanged and return the reply
+//   POST /ctl/hcp/inbox         {as, waitSecs?}: the documents pushed to the actor so far
+//   POST /ctl/hcp/clock         {advanceSecs}: move the operation budget's manual clock
+//   POST /ctl/hcp/state         the grants held and the revoked notices queued (read only)
 //   POST /ctl/shutdown
 // Nothing in VTI is changed; every handler the harness reaches is VTI's own.
 use axum::{Json, Router, extract::State, routing::post};
@@ -92,6 +98,8 @@ async fn mint_env() -> Env {
         .await
         .expect("spawn the test mediator");
     let mediator_did = mediator.did().to_string();
+    #[cfg(feature = "hcp")]
+    hcp::set_mediator_url(mediator.endpoint().to_string());
     let didcomm = vta_service::operations::did_peer::mediator_did_didcomm_service(&mediator_did, vec![], vec![]);
     let tsp = PeerService {
         type_: "TSPTransport".into(),
@@ -116,14 +124,21 @@ async fn serve(dir: &std::path::Path, env: Option<&Env>) -> Served {
 async fn serve_inner(dir: std::path::PathBuf, identity: Option<VtaTransportIdentity>) -> Served {
     let dir = dir.as_path();
     let env = identity.as_ref();
-    let (router, ctx) = build_test_app_with(TestAppOptions {
+    #[allow(unused_mut)]
+    let mut opts = TestAppOptions {
         provisionable_vta: true,
         data_dir: Some(dir.to_path_buf()),
         preseed_did_docs: push_probe_preseed(),
         vta_transport: env.cloned(),
         ..Default::default()
-    })
-    .await;
+    };
+    // HCP carrier: the demo's manual operation-budget clock and one operation per second per subject (hcp_demo.rs).
+    #[cfg(feature = "hcp")]
+    if env.is_some() {
+        opts.operation_rate_limit_per_subject_per_sec = Some(1);
+        opts.operation_budget_clock = Some(hcp::clock().clone());
+    }
+    let (router, ctx) = build_test_app_with(opts).await;
     let messaging = match env {
         None => None,
         Some(id) => {
@@ -153,6 +168,9 @@ async fn serve_inner(dir: std::path::PathBuf, identity: Option<VtaTransportIdent
             });
             // The deployment's holder identity (see `configure_holder`).
             configure_holder(&ctx).await;
+            // The `[messaging]` section a deployed VTA on this mediator has (MockVta::configure_messaging).
+            #[cfg(feature = "hcp")]
+            hcp::configure_messaging(&ctx, id).await;
             Some(Messaging { cancel, loop_handle: Some(loop_handle), atm })
         }
     };
@@ -209,6 +227,8 @@ struct Host {
     vta: Option<Served>,
     dir: std::path::PathBuf,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
+    #[cfg(feature = "hcp")]
+    hcp: hcp::Hcp,
 }
 type Shared = Arc<Mutex<Host>>;
 
@@ -325,6 +345,8 @@ fn fresh_dir() -> std::path::PathBuf {
 
 async fn reset(State(h): State<Shared>) -> Json<Value> {
     let mut g = h.lock().await;
+    #[cfg(feature = "hcp")]
+    g.hcp.close().await;
     if let Some(old) = g.vta.take() {
         old.stop().await;
     }
@@ -339,6 +361,8 @@ async fn reset(State(h): State<Shared>) -> Json<Value> {
 /// so what the new instance sees is what reached the disk (the shape of VTI's own restart test, vta-service tests/it/idempotency_trust_task.rs).
 async fn restart(State(h): State<Shared>) -> Json<Value> {
     let mut g = h.lock().await;
+    #[cfg(feature = "hcp")]
+    g.hcp.close().await;
     if let Some(old) = g.vta.take() {
         old.stop().await;
     }
@@ -440,8 +464,16 @@ async fn main() {
     }
     let dir = fresh_dir();
     let env = if transports_mode() { Some(mint_env().await) } else { None };
-    let host: Shared = Arc::new(Mutex::new(Host { vta: Some(serve(&dir, env.as_ref()).await), env, dir, stop: Some(tx) }));
-    let app = Router::new()
+    let host: Shared = Arc::new(Mutex::new(Host {
+        vta: Some(serve(&dir, env.as_ref()).await),
+        env,
+        dir,
+        stop: Some(tx),
+        #[cfg(feature = "hcp")]
+        hcp: hcp::Hcp::default(),
+    }));
+    #[allow(unused_mut)]
+    let mut app = Router::new()
         .route("/ctl/info", post(info))
         .route("/ctl/token", post(token))
         .route("/ctl/verify", post(verify))
@@ -453,12 +485,24 @@ async fn main() {
         .route("/ctl/trust-verifier", post(trust_verifier))
         .route("/ctl/policy", post(policy))
         .route("/ctl/enforce", post(enforce))
-        .route("/ctl/shutdown", post(shutdown))
-        .with_state(host.clone());
+        .route("/ctl/shutdown", post(shutdown));
+    #[cfg(feature = "hcp")]
+    {
+        app = app
+            .route("/ctl/hcp/actor", post(hcp::actor))
+            .route("/ctl/hcp/configure", post(hcp::configure))
+            .route("/ctl/hcp/send", post(hcp::send))
+            .route("/ctl/hcp/inbox", post(hcp::inbox))
+            .route("/ctl/hcp/clock", post(hcp::clock_advance))
+            .route("/ctl/hcp/state", post(hcp::state));
+    }
+    let app = app.with_state(host.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind control port");
     println!("{}", json!({"control": format!("http://{}", listener.local_addr().expect("addr"))}));
     axum::serve(listener, app).with_graceful_shutdown(async move { let _ = rx.await; }).await.expect("serve");
     let mut g = host.lock().await;
+    #[cfg(feature = "hcp")]
+    g.hcp.close().await;
     if let Some(v) = g.vta.take() {
         v.stop().await;
     }
@@ -467,3 +511,6 @@ async fn main() {
     }
     let _ = std::fs::remove_dir_all(&g.dir);
 }
+
+#[cfg(feature = "hcp")]
+mod hcp;
