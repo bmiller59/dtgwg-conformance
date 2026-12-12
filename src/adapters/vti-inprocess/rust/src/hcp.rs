@@ -320,6 +320,11 @@ pub async fn inbox(State(h): State<Shared>, Json(req): Json<Value>) -> Json<Valu
         Err(e) => return bad(e),
     };
     let wait = req["waitSecs"].as_u64().unwrap_or(0).min(30);
+    // The VTA's push engine delivers queued pushes (the revocation notice, the consent request) from its sweep loop, which a server runs on a timer and this host does not: run one sweep before reading, as VTI's own push probe does.
+    let st = { let g = h.lock().await; g.vta.as_ref().map(|v| v.ctx().state.clone()) };
+    if let Some(st) = st {
+        let _ = vta_service::messaging::push::sweep(&st).await;
+    }
     let mut buf = a.received.lock().await;
     let deadline = tokio::time::Instant::now() + Duration::from_secs(wait);
     let mut received = 0;

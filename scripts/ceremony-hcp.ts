@@ -36,7 +36,7 @@ const setup = [
 ];
 const request = step({ id: "request", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", capture: "g" } },
   expect: [{ at: "C", thread: "g", received: { type: NEXT, count: 1 } }, { at: "C", thread: "g", ceremony: "held" }] });
-const approve = (decision: "approve" | "decline"): ScenarioStep => step({ id: decision, source: sDecision, do: { initiate: { by: "K", to: "P", kind: "consent-decision", thread: "g", args: { decision } } },
+const approve = (decision: "approve" | "deny"): ScenarioStep => step({ id: decision, source: sDecision, do: { initiate: { by: "K", to: "P", kind: "consent-decision", thread: "g", args: { decision } } },
   expect: [{ at: "K", thread: "g", received: { type: CREQ, count: 1 } }] });
 const resubmit = step({ id: "resubmit", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", thread: "g" } },
   expect: [{ at: "C", thread: "g", received: { type: `${GR}#response`, count: 1 } }, { at: "C", thread: "g", ceremony: "completed" }] });
@@ -92,7 +92,7 @@ const sc006: Scenario = {
   id: "FC-HCP-006", title: "the person declines: the resubmission on the thread is refused with permissionDenied and no grant is issued",
   spec: [`${G}:304-318 (the person declined, the hold expired or a later resubmission on an ended thread: permissionDenied)`, `${G}:190-203 (a held request is resubmitted on its thread)`, VTI_NOTE],
   source: sGrant, ...base, ...reads("C"),
-  steps: [...setup, request, approve("decline"), step({ id: "resubmit-after-decline", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", thread: "g" } },
+  steps: [...setup, request, approve("deny"), step({ id: "resubmit-after-decline", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", thread: "g" } },
     expect: [{ at: "C", thread: "g", received: { type: ERR, code: "permissionDenied", count: 1 } }] })],
   allowedTerminals: ["refused"],
   completion: { thread: "g", assert: [{ at: "C", thread: "g", ceremony: "refused" }, { at: "C", thread: "g", received: { type: `${GR}#response`, count: 0 } }] },
