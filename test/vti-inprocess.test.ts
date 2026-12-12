@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import type { IncomingHttpHeaders, Server } from "node:http";
 import { after, before, describe, it } from "node:test";
 import { DISCOVERY_V0_3, ISSUE_TYPE, NOT_OFFERED, NOTIFY_TYPE, PENDING_LIST_TYPE, VtiInprocessAdapter, didKeyDocument } from "../src/adapters/vti-inprocess/adapter.ts";
-import { hostFeaturesFromEnv, renderManifest } from "../src/adapters/vti-inprocess/launcher.ts";
+import { alignPins, hostFeaturesFromEnv, renderManifest } from "../src/adapters/vti-inprocess/launcher.ts";
 import { gateReason } from "../src/runner/suite.ts";
 import { loadSuite } from "../src/vectors/load.ts";
 import { VECTORS } from "./helpers.ts";
@@ -225,6 +225,13 @@ describe("launcher and helpers", () => {
     assert.ok(m.includes('tokio = { version = "1", features = ["full"] }'));
     assert.deepEqual(hostFeaturesFromEnv({ VTI_HOST_FEATURES: " vetting-pcs, voting ,," }), ["vetting-pcs", "voting"]);
     assert.deepEqual(hostFeaturesFromEnv({}), []);
+  });
+  it("aligns the TDK and test-mediator requirements with the VTI workspace", () => {
+    const host = 'affinidi-tdk = "0.45"\naffinidi-messaging-test-mediator = { version = "0.52", features = ["tsp"] }\ntokio = "1"\n';
+    const ws = 'axum = "0.8"\naffinidi-tdk = "0.53"\naffinidi-messaging-test-mediator = { version = "0.60", features = ["tsp"] }\n';
+    assert.equal(alignPins(host, ws), 'affinidi-tdk = "0.53"\naffinidi-messaging-test-mediator = { version = "0.60", features = ["tsp"] }\ntokio = "1"\n');
+    assert.equal(alignPins(host, 'tokio = "1"\n'), host, "a crate the workspace does not declare keeps the template's requirement");
+    assert.equal(alignPins(host, 'affinidi-tdk = { version = "0.9", default-features = false }\n'), host.replace('"0.45"', '"0.9"'));
   });
   it("derives a did:key document", () => {
     const d = didKeyDocument(VTA_DID);
