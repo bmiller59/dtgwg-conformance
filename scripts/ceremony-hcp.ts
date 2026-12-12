@@ -45,6 +45,8 @@ const createEntry = step({ id: "create-entry", source: sCreate, do: { initiate: 
   expect: [{ at: "K", thread: "e", received: { type: `${EC}#response`, count: 1 } }] });
 const revoke = step({ id: "revoke", source: sRevoke, do: { initiate: { by: "K", to: "P", kind: "grants-revoke", capture: "r", args: { grantId: { $received: { at: "C", type: `${GR}#response`, thread: "g", member: "grant.grantId" } } } } },
   expect: [{ at: "K", thread: "r", received: { type: `${RV}#response`, count: 1 } }, { at: "K", thread: "r", ceremony: "completed" }] });
+const queryEntries = step({ id: "query", source: sQuery, do: { initiate: { by: "C", to: "P", kind: "entries-query", capture: "q" } },
+  expect: [{ at: "C", thread: "q", received: { type: `${EQ}#response`, count: 1 } }] });
 const reads = (...r: string[]) => ({ reads: r });
 
 const sc001: Scenario = {
@@ -58,8 +60,7 @@ const sc002: Scenario = {
   id: "FC-HCP-002", title: "under the grant's token the Context Client queries the person's entries and gets an entries response (the Management Client wrote one entry first)",
   spec: [`${Q}:182-191 (the request carries the access token; the proof binds the sender)`, `${Q}:221-233 (the response discloses the matching entries under the grant)`, VTI_NOTE],
   source: sQuery, ...base, ...reads("C"),
-  steps: [...granted, createEntry, step({ id: "query", source: sQuery, do: { initiate: { by: "C", to: "P", kind: "entries-query", capture: "q" } },
-    expect: [{ at: "C", thread: "q", received: { type: `${EQ}#response`, count: 1 } }] })],
+  steps: [...granted, createEntry, queryEntries],
   allowedTerminals: ["completed"],
   completion: { thread: "q", assert: [{ at: "C", thread: "q", ceremony: "completed" }, { at: "C", thread: "q", received: { type: ERR, count: 0 } }] },
 };
@@ -81,9 +82,9 @@ const sc004: Scenario = {
 };
 const sc005: Scenario = {
   id: "FC-HCP-005", title: "the revocation reaches the Context Client as an hcp/grants/revoked notice on its own carrier and the client acknowledges it; the acknowledgement is not answered",
-  spec: [`${N}:124-153 (the provider sends the notice to the client: noticeId, grantId, revokedAt)`, `${N}:211-230 (the client acknowledges with the response; the acknowledgement carries nothing)`, `${N}:78-84 (the client needs no authority of its own to acknowledge)`, VTI_NOTE],
+  spec: [`${N}:124-153 (the provider sends the notice to the client: noticeId, grantId, revokedAt)`, `${N}:211-230 (the client acknowledges with the response; the acknowledgement carries nothing)`, `${N}:78-84 (the client needs no authority of its own to acknowledge)`, "Not spec text: VTI owes the notice only when the client was disclosed an entry, so the scenario writes one and queries it before the revocation", VTI_NOTE],
   source: sNotice, ...base, ...reads("C"),
-  steps: [...granted, revoke, step({ id: "acknowledge", source: sNotice, do: { initiate: { by: "C", to: "P", kind: "revoked-ack", capture: "n" } },
+  steps: [...granted, createEntry, queryEntries, revoke, step({ id: "acknowledge", source: sNotice, do: { initiate: { by: "C", to: "P", kind: "revoked-ack", capture: "n" } },
     expect: [{ at: "C", thread: "n", received: { type: RN, count: 1 } }] })],
   allowedTerminals: ["completed"],
   completion: { thread: "n", assert: [{ at: "C", thread: "n", ceremony: "completed" }] },

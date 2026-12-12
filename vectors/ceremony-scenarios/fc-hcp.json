@@ -1188,6 +1188,7 @@
         "TF specs/hcp/grants/revoked/0.1/spec.md:124-153 (the provider sends the notice to the client: noticeId, grantId, revokedAt)",
         "TF specs/hcp/grants/revoked/0.1/spec.md:211-230 (the client acknowledges with the response; the acknowledgement carries nothing)",
         "TF specs/hcp/grants/revoked/0.1/spec.md:78-84 (the client needs no authority of its own to acknowledge)",
+        "Not spec text: VTI owes the notice only when the client was disclosed an entry, so the scenario writes one and queries it before the revocation",
         "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless"
       ],
       "source": {
@@ -1390,6 +1391,85 @@
               "at": "C",
               "thread": "g",
               "ceremony": "completed"
+            }
+          ]
+        },
+        {
+          "id": "create-entry",
+          "source": {
+            "slug": "hcp/entries/create",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/entries/create/0.1/spec.md",
+            "pinnedDigest": "sha256:f8c1f73e05b15507494784fb24ba2b0b12028fa75ab3ac4a6828a48441fcfd07",
+            "tfRef": {
+              "repoPath": "specs/hcp/entries/create/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:702e30a263618bd0290ba96e8c49395af0ce26fe0c046093aa7230f4b1d366c0",
+            "schemaHash": "sha256:b63f031bb94425426e22cae8ceba1aaf55d896ad68dd64f7ec61a33bd32ff7a7"
+          },
+          "do": {
+            "initiate": {
+              "by": "K",
+              "to": "P",
+              "kind": "entries-create",
+              "capture": "e",
+              "args": {
+                "value": "Prefers a window seat"
+              }
+            }
+          },
+          "expect": [
+            {
+              "at": "K",
+              "thread": "e",
+              "received": {
+                "type": "https://trusttasks.org/spec/hcp/entries/create/0.1#response",
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "query",
+          "source": {
+            "slug": "hcp/entries/query",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/entries/query/0.1/spec.md",
+            "pinnedDigest": "sha256:24b0405a450377017ade6a13860cbcb94109ffaebbe1abdb5846853236aea441",
+            "tfRef": {
+              "repoPath": "specs/hcp/entries/query/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:3c425f273071155f484b028115dc130c453845a09b9a8fb08002ab8c95e51205",
+            "schemaHash": "sha256:97bdf59d48541457407fe3eb48e080c4d5fdb706e12210b09881f33fb3fa9513"
+          },
+          "do": {
+            "initiate": {
+              "by": "C",
+              "to": "P",
+              "kind": "entries-query",
+              "capture": "q"
+            }
+          },
+          "expect": [
+            {
+              "at": "C",
+              "thread": "q",
+              "received": {
+                "type": "https://trusttasks.org/spec/hcp/entries/query/0.1#response",
+                "count": 1
+              }
             }
           ]
         },
