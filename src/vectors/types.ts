@@ -5,7 +5,7 @@ import type { VectorSource } from "./source.ts";
 
 export const FORMAT = "tt-conformance-vectors/0.1";
 
-export const DISPOSITIONS = ["response", "error", "next-step", "silence", "duplicate", "any-refusal", "answered", "emitted"] as const;
+export const DISPOSITIONS = ["response", "error", "next-step", "silence", "duplicate", "any-refusal", "answered", "emitted", "reacted"] as const;
 export type Disposition = (typeof DISPOSITIONS)[number];
 
 export const MUTATION_OPS = ["set", "remove", "reorder", "bom", "truncate"] as const;
