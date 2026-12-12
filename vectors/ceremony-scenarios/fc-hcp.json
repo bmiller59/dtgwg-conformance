@@ -15,7 +15,8 @@
       "spec": [
         "TF specs/hcp/grants/request/0.1/spec.md:190-203 (a request awaiting the person is held and answered with trust-task-next-step, resubmit; the resubmission on the thread gets the outcome)",
         "TF specs/hcp/grants/request/0.1/spec.md:240-247 (the response carries the grant and the access token)",
-        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless"
+        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
+        "Oracle mutants that end this scenario failed (reference HCP provider, docs/40): grantWithoutHold, holdAsError"
       ],
       "source": {
         "slug": "hcp/grants/request",
@@ -254,7 +255,8 @@
       "spec": [
         "TF specs/hcp/entries/query/0.1/spec.md:182-191 (the request carries the access token; the proof binds the sender)",
         "TF specs/hcp/entries/query/0.1/spec.md:221-233 (the response discloses the matching entries under the grant)",
-        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless"
+        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
+        "Oracle mutants that end this scenario failed (reference HCP provider, docs/40): grantWithoutHold, holdAsError"
       ],
       "source": {
         "slug": "hcp/entries/query",
@@ -572,7 +574,8 @@
       "spec": [
         "TF specs/hcp/grants/revoke/0.1/spec.md:89-95 (the Management Client ends a grant of the person's; the proof establishes who sent it)",
         "TF specs/hcp/grants/revoke/0.1/spec.md:151-168 (the response to a revocation)",
-        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless"
+        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
+        "Oracle mutants that end this scenario failed (reference HCP provider, docs/40): grantWithoutHold, holdAsError"
       ],
       "source": {
         "slug": "hcp/grants/revoke",
@@ -864,7 +867,8 @@
       "spec": [
         "TF specs/hcp/entries/query/0.1/spec.md:300-319 (a query under a revoked grant is refused with hcp:invalidToken, retryable false; pending HCP confirmation, question 2)",
         "TF specs/hcp/entries/query/0.1/spec.md:320-336 (the error mapping)",
-        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless"
+        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
+        "Oracle mutants that end this scenario failed (reference HCP provider, docs/40): grantWithoutHold, holdAsError, revokedTokenStillWorks"
       ],
       "source": {
         "slug": "hcp/entries/query",
@@ -1188,8 +1192,9 @@
         "TF specs/hcp/grants/revoked/0.1/spec.md:124-153 (the provider sends the notice to the client: noticeId, grantId, revokedAt)",
         "TF specs/hcp/grants/revoked/0.1/spec.md:211-230 (the client acknowledges with the response; the acknowledgement carries nothing)",
         "TF specs/hcp/grants/revoked/0.1/spec.md:78-84 (the client needs no authority of its own to acknowledge)",
-        "Not spec text: VTI owes the notice only when the client was disclosed an entry, so the scenario writes one and queries it before the revocation",
-        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless"
+        "TF specs/hcp/grants/revoked/0.1/spec.md:248 and TF specs/hcp/grants/revoke/0.1/spec.md:190 (the notice is owed only if the client holds entries disclosed under the grant, so the scenario writes one and queries it before the revocation; the client's endpoint is its VID))",
+        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
+        "Oracle mutants that end this scenario failed (reference HCP provider, docs/40): grantWithoutHold, holdAsError, noNotice"
       ],
       "source": {
         "slug": "hcp/grants/revoked",
@@ -1590,7 +1595,8 @@
       "spec": [
         "TF specs/hcp/grants/request/0.1/spec.md:304-318 (the person declined, the hold expired or a later resubmission on an ended thread: permissionDenied)",
         "TF specs/hcp/grants/request/0.1/spec.md:190-203 (a held request is resubmitted on its thread)",
-        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless"
+        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
+        "Oracle mutants that end this scenario failed (reference HCP provider, docs/40): grantWithoutHold, holdAsError, declinedStillGrants, declineAsNextStep"
       ],
       "source": {
         "slug": "hcp/grants/request",

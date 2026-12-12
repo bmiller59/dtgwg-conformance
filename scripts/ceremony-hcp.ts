@@ -8,6 +8,7 @@ import type { Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scena
 import { SCENARIO_FORMAT } from "../src/ceremony/scenario.ts";
 import { src } from "./ceremony-pairs.ts";
 import { hcpSource } from "../src/hcp/source.ts";
+import { HCP_CEREMONY_WATCH } from "../src/adapters/reference/hcp-provider.ts";
 
 const S = "https://trusttasks.org/spec/";
 const GR = `${S}hcp/grants/request/0.1`, EQ = `${S}hcp/entries/query/0.1`, EC = `${S}hcp/entries/create/0.1`, RV = `${S}hcp/grants/revoke/0.1`, RN = `${S}hcp/grants/revoked/0.1`;
@@ -17,6 +18,8 @@ const PROFILE = "ceremony-scenarios";
 const sGrant = hcpSource("hcp/grants/request", "0.1", PROFILE), sQuery = hcpSource("hcp/entries/query", "0.1", PROFILE), sCreate = hcpSource("hcp/entries/create", "0.1", PROFILE), sRevoke = hcpSource("hcp/grants/revoke", "0.1", PROFILE), sNotice = hcpSource("hcp/grants/revoked", "0.1", PROFILE);
 const sDecision = src("task-consent/decision", "0.2");
 const step = (s: ScenarioStep): ScenarioStep => s;
+/** The citation line naming the mutants of the reference HCP provider (docs/40, src/adapters/reference/hcp-provider.ts) that end the scenario `failed`; test/hcp-oracle.test.ts runs every pair. */
+const watched = (id: string): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/40): ${(HCP_CEREMONY_WATCH[id] ?? []).join(", ")}`;
 
 const REQ = ["optional:initiate", "optional:peer.connect", "optional:observe.received", "optional:observe.ceremony"];
 const base = {
@@ -51,14 +54,14 @@ const reads = (...r: string[]) => ({ reads: r });
 
 const sc001: Scenario = {
   id: "FC-HCP-001", title: "a Context Client's grant request is held for the person; after the Management Client approves it, the resubmission on the same thread gets the grant and an access token",
-  spec: [`${G}:190-203 (a request awaiting the person is held and answered with trust-task-next-step, resubmit; the resubmission on the thread gets the outcome)`, `${G}:240-247 (the response carries the grant and the access token)`, VTI_NOTE],
+  spec: [`${G}:190-203 (a request awaiting the person is held and answered with trust-task-next-step, resubmit; the resubmission on the thread gets the outcome)`, `${G}:240-247 (the response carries the grant and the access token)`, VTI_NOTE, watched("FC-HCP-001")],
   source: sGrant, ...base, ...reads("C"),
   steps: granted, allowedTerminals: ["completed"],
   completion: { thread: "g", assert: [{ at: "C", thread: "g", ceremony: "completed" }, { at: "C", thread: "g", received: { type: `${GR}#response`, count: 1 } }] },
 };
 const sc002: Scenario = {
   id: "FC-HCP-002", title: "under the grant's token the Context Client queries the person's entries and gets an entries response (the Management Client wrote one entry first)",
-  spec: [`${Q}:182-191 (the request carries the access token; the proof binds the sender)`, `${Q}:221-233 (the response discloses the matching entries under the grant)`, VTI_NOTE],
+  spec: [`${Q}:182-191 (the request carries the access token; the proof binds the sender)`, `${Q}:221-233 (the response discloses the matching entries under the grant)`, VTI_NOTE, watched("FC-HCP-002")],
   source: sQuery, ...base, ...reads("C"),
   steps: [...granted, createEntry, queryEntries],
   allowedTerminals: ["completed"],
@@ -66,14 +69,14 @@ const sc002: Scenario = {
 };
 const sc003: Scenario = {
   id: "FC-HCP-003", title: "the Management Client revokes the grant: the provider answers the revocation",
-  spec: [`${R}:89-95 (the Management Client ends a grant of the person's; the proof establishes who sent it)`, `${R}:151-168 (the response to a revocation)`, VTI_NOTE],
+  spec: [`${R}:89-95 (the Management Client ends a grant of the person's; the proof establishes who sent it)`, `${R}:151-168 (the response to a revocation)`, VTI_NOTE, watched("FC-HCP-003")],
   source: sRevoke, ...base, ...reads("K"),
   steps: [...granted, revoke], allowedTerminals: ["completed"],
   completion: { thread: "r", assert: [{ at: "K", thread: "r", ceremony: "completed" }, { at: "K", thread: "r", received: { type: ERR, count: 0 } }] },
 };
 const sc004: Scenario = {
   id: "FC-HCP-004", title: "after the grant is revoked, the Context Client's query under the old token is refused with hcp:invalidToken",
-  spec: [`${Q}:300-319 (a query under a revoked grant is refused with hcp:invalidToken, retryable false; pending HCP confirmation, question 2)`, `${Q}:320-336 (the error mapping)`, VTI_NOTE],
+  spec: [`${Q}:300-319 (a query under a revoked grant is refused with hcp:invalidToken, retryable false; pending HCP confirmation, question 2)`, `${Q}:320-336 (the error mapping)`, VTI_NOTE, watched("FC-HCP-004")],
   source: sQuery, ...base, ...reads("C"),
   steps: [...granted, revoke, step({ id: "query-after-revoke", source: sQuery, do: { initiate: { by: "C", to: "P", kind: "entries-query", capture: "q" } },
     expect: [{ at: "C", thread: "q", received: { type: ERR, code: "hcp:invalidToken", count: 1 } }] })],
@@ -82,7 +85,7 @@ const sc004: Scenario = {
 };
 const sc005: Scenario = {
   id: "FC-HCP-005", title: "the revocation reaches the Context Client as an hcp/grants/revoked notice on its own carrier and the client acknowledges it; the acknowledgement is not answered",
-  spec: [`${N}:124-153 (the provider sends the notice to the client: noticeId, grantId, revokedAt)`, `${N}:211-230 (the client acknowledges with the response; the acknowledgement carries nothing)`, `${N}:78-84 (the client needs no authority of its own to acknowledge)`, "Not spec text: VTI owes the notice only when the client was disclosed an entry, so the scenario writes one and queries it before the revocation", VTI_NOTE],
+  spec: [`${N}:124-153 (the provider sends the notice to the client: noticeId, grantId, revokedAt)`, `${N}:211-230 (the client acknowledges with the response; the acknowledgement carries nothing)`, `${N}:78-84 (the client needs no authority of its own to acknowledge)`, `${N}:248 and ${R}:190 (the notice is owed only if the client holds entries disclosed under the grant, so the scenario writes one and queries it before the revocation; the client's endpoint is its VID))`, VTI_NOTE, watched("FC-HCP-005")],
   source: sNotice, ...base, ...reads("C"),
   steps: [...granted, createEntry, queryEntries, revoke, step({ id: "acknowledge", source: sNotice, do: { initiate: { by: "C", to: "P", kind: "revoked-ack", capture: "n" } },
     expect: [{ at: "C", thread: "n", received: { type: RN, count: 1 } }] })],
@@ -91,7 +94,7 @@ const sc005: Scenario = {
 };
 const sc006: Scenario = {
   id: "FC-HCP-006", title: "the person declines: the resubmission on the thread is refused with permissionDenied and no grant is issued",
-  spec: [`${G}:304-318 (the person declined, the hold expired or a later resubmission on an ended thread: permissionDenied)`, `${G}:190-203 (a held request is resubmitted on its thread)`, VTI_NOTE],
+  spec: [`${G}:304-318 (the person declined, the hold expired or a later resubmission on an ended thread: permissionDenied)`, `${G}:190-203 (a held request is resubmitted on its thread)`, VTI_NOTE, watched("FC-HCP-006")],
   source: sGrant, ...base, ...reads("C"),
   steps: [...setup, request, approve("deny"), step({ id: "resubmit-after-decline", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", thread: "g" } },
     expect: [{ at: "C", thread: "g", received: { type: ERR, code: "permissionDenied", count: 1 } }] })],
