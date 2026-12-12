@@ -1,0 +1,1227 @@
+{
+  "format": "tt-conformance-vectors/0.1",
+  "group": "RX-HCP",
+  "family": "react",
+  "clock": {
+    "start": "2026-11-12T10:00:00Z"
+  },
+  "vectors": [
+    {
+      "id": "RX-HCP-001",
+      "title": "a revoke the provider answers is reported as revoked, and the task is sent once",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:151-168 (the response to a revocation is the empty response: the grant is revoked)",
+        "SPEC.md 8.4 (a party that receives an error response MUST NOT retry the original document when retryable is false; an identical resend is the only retry)"
+      ],
+      "clarify": null,
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "revoke",
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "result": {}
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": true,
+              "/sent": [
+                "hcp/grants/revoke/0.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-002",
+      "title": "a revoke the provider refuses with permissionDenied is not reported as revoked, and the same document is not sent again",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:177 (not authorized, and an unknown grantId, is permissionDenied)",
+        "specs/hcp/grants/revoke/0.1/spec.md:185 (a revocation of an unknown grantId is refused with permissionDenied)",
+        "SPEC.md 8.3 (standard error codes: malformedRequest, unsupportedVersion and permissionDenied default to retryable false)",
+        "SPEC.md 8.4 (a party that receives an error response MUST NOT retry the original document when retryable is false; an identical resend is the only retry)"
+      ],
+      "clarify": null,
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "revoke",
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "refuse": "permissionDenied"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/refused": "permissionDenied",
+              "/sent": [
+                "hcp/grants/revoke/0.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-003",
+      "title": "a revoke the provider refuses with malformedRequest is not reported as revoked, and the same document is not sent again",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:175 (an invalid request is malformedRequest)",
+        "SPEC.md 8.3 (standard error codes: malformedRequest, unsupportedVersion and permissionDenied default to retryable false)",
+        "SPEC.md 8.4 (a party that receives an error response MUST NOT retry the original document when retryable is false; an identical resend is the only retry)"
+      ],
+      "clarify": null,
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "revoke",
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "refuse": "malformedRequest"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/refused": "malformedRequest",
+              "/sent": [
+                "hcp/grants/revoke/0.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-004",
+      "title": "a revoke that gets no answer at all is not reported as revoked",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:151-168 (only the response means the grant is revoked)",
+        "Not spec text: what a Management Client does when the provider is unreachable is the product's choice"
+      ],
+      "clarify": "no specification text says how a Management Client reads a missing answer or a refusal; the Errors tables fix only what a provider sends. The reaction is the product's choice, recorded as observed, not as a rule",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "revoke",
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "unreachable": true
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/unreachable": true
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-005",
+      "title": "a call keeps a refusal's code, an unreachable provider and a provider that took the task and gave no answer apart: refusal",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/list/0.1/spec.md:244 (not authorized is permissionDenied)",
+        "Not spec text: how the three ways a task can fail are told apart in the product is its choice"
+      ],
+      "clarify": "no specification text says how a Management Client reads a missing answer or a refusal; the Errors tables fix only what a provider sends. The reaction is the product's choice, recorded as observed, not as a rule",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/list",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/list/0.1/spec.md",
+        "pinnedDigest": "sha256:4464788c869e4f54ed5e07e3f7dcff5cb10a5c3097a4eeaf738d6cfc9e730281",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/list/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:8c361b4fdf08a8ae9b41875aded8bbd244f84fd97838ec9ed39e0683383bd8ca",
+        "schemaHash": "sha256:86c58035f85fb8d1afc8f81554936a3752beb9e465d44f35313455dd1f1615ae"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "call",
+              "args": {
+                "type": "hcp/grants/list/0.1",
+                "payload": {}
+              },
+              "script": {
+                "answers": {
+                  "hcp/grants/list/0.1": {
+                    "refuse": "permissionDenied"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/refused": "permissionDenied"
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-006",
+      "title": "a call keeps a refusal's code, an unreachable provider and a provider that took the task and gave no answer apart: unreachable",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/list/0.1/spec.md:244 (the provider's errors are error responses; a missing answer is not one)",
+        "Not spec text: how the three ways a task can fail are told apart in the product is its choice"
+      ],
+      "clarify": "no specification text says how a Management Client reads a missing answer or a refusal; the Errors tables fix only what a provider sends. The reaction is the product's choice, recorded as observed, not as a rule",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/list",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/list/0.1/spec.md",
+        "pinnedDigest": "sha256:4464788c869e4f54ed5e07e3f7dcff5cb10a5c3097a4eeaf738d6cfc9e730281",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/list/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:8c361b4fdf08a8ae9b41875aded8bbd244f84fd97838ec9ed39e0683383bd8ca",
+        "schemaHash": "sha256:86c58035f85fb8d1afc8f81554936a3752beb9e465d44f35313455dd1f1615ae"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "call",
+              "args": {
+                "type": "hcp/grants/list/0.1",
+                "payload": {}
+              },
+              "script": {
+                "answers": {
+                  "hcp/grants/list/0.1": {
+                    "unreachable": true
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/unreachable": true
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-007",
+      "title": "a call keeps a refusal's code, an unreachable provider and a provider that took the task and gave no answer apart: no answer",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/list/0.1/spec.md:244 (the provider's errors are error responses; a missing answer is not one)",
+        "Not spec text: how the three ways a task can fail are told apart in the product is its choice"
+      ],
+      "clarify": "no specification text says how a Management Client reads a missing answer or a refusal; the Errors tables fix only what a provider sends. The reaction is the product's choice, recorded as observed, not as a rule",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/list",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/list/0.1/spec.md",
+        "pinnedDigest": "sha256:4464788c869e4f54ed5e07e3f7dcff5cb10a5c3097a4eeaf738d6cfc9e730281",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/list/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:8c361b4fdf08a8ae9b41875aded8bbd244f84fd97838ec9ed39e0683383bd8ca",
+        "schemaHash": "sha256:86c58035f85fb8d1afc8f81554936a3752beb9e465d44f35313455dd1f1615ae"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "call",
+              "args": {
+                "type": "hcp/grants/list/0.1",
+                "payload": {}
+              },
+              "script": {
+                "answers": {
+                  "hcp/grants/list/0.1": {
+                    "noAnswer": true
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/unreachable": true,
+              "/outcome/noAnswer": true
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-008",
+      "title": "reconcile, a grant never seen issued: a permissionDenied on the revoke is read as no such grant, and the record is dropped",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:185 (a revocation of an unknown grantId is refused with permissionDenied)",
+        "specs/hcp/grants/revoke/0.1/spec.md:200 (a grantId the provider does not know, or one the caller is not entitled to see, gets the same permissionDenied with the same fixed message)",
+        "Not spec text: treating that refusal as 'nothing to revoke' is the product's reconcile rule: the text makes the two causes indistinguishable and does not say which to assume"
+      ],
+      "clarify": "the text fixes the provider's refusal (one permissionDenied, one message, whether the grant is unknown or not the caller's) and says nothing of how a client that must tidy up its own records reads it; keyring reads it as 'no such grant' only for a grantId never seen issued",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "reconcile",
+              "args": {
+                "seenIssued": false,
+                "approval": "denied"
+              },
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "refuse": "permissionDenied"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/outcome": "absent",
+              "/outcome/recordRemoved": true,
+              "/sent": [
+                "hcp/grants/revoke/0.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-009",
+      "title": "reconcile, a grant seen issued: a permissionDenied on the revoke keeps the record",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:177 (not authorized, which includes a caller that is not the Management Client, is permissionDenied)",
+        "Not spec text: keeping the record, because the grant may be live and the refusal may mean the client is no longer recognised, is the product's reconcile rule"
+      ],
+      "clarify": "the text does not say what a client does with a refusal for a grant it knows exists; keeping the record (the grant may be live) is the cautious reading and is the product's choice",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "reconcile",
+              "args": {
+                "seenIssued": true,
+                "approval": "denied"
+              },
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "refuse": "permissionDenied"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/outcome": "kept",
+              "/outcome/refused": "permissionDenied",
+              "/outcome/recordRemoved": false,
+              "/sent": [
+                "hcp/grants/revoke/0.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-010",
+      "title": "reconcile: a revoke the provider answers removes the record as revoked",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:151-168 (the response means the grant is revoked)",
+        "SPEC.md 8.4 (a party that receives an error response MUST NOT retry the original document when retryable is false; an identical resend is the only retry)"
+      ],
+      "clarify": null,
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "reconcile",
+              "args": {
+                "seenIssued": true,
+                "approval": "denied"
+              },
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "result": {}
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/outcome": "revoked",
+              "/outcome/recordRemoved": true,
+              "/sent": [
+                "hcp/grants/revoke/0.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-011",
+      "title": "reconcile: a revoke with no answer keeps the record for the next reconcile",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:151-168 (only the response means the grant is revoked)",
+        "Not spec text: keeping the record when the provider cannot be reached is the product's choice"
+      ],
+      "clarify": "no specification text says how a Management Client reads a missing answer or a refusal; the Errors tables fix only what a provider sends. The reaction is the product's choice, recorded as observed, not as a rule",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "reconcile",
+              "args": {
+                "seenIssued": true,
+                "approval": "denied"
+              },
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "unreachable": true
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/outcome": "kept",
+              "/outcome/unreachable": true,
+              "/outcome/recordRemoved": false
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-012",
+      "title": "reconcile: a revoke refused with malformedRequest keeps the record and is not sent again",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:175 (an invalid request is malformedRequest)",
+        "SPEC.md 8.3 (standard error codes: malformedRequest, unsupportedVersion and permissionDenied default to retryable false)",
+        "SPEC.md 8.4 (a party that receives an error response MUST NOT retry the original document when retryable is false; an identical resend is the only retry)",
+        "Not spec text: keeping the record is the product's choice; not resending the same document is SPEC.md 8.4"
+      ],
+      "clarify": "the record is kept after a refusal that is not 'no such grant'; the text requires only that the refused document is not resent (checked by `sent`), and says nothing of the record",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "reconcile",
+              "args": {
+                "seenIssued": false,
+                "approval": "denied"
+              },
+              "script": {
+                "answers": {
+                  "hcp/grants/revoke/0.1": {
+                    "refuse": "malformedRequest"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/outcome": "kept",
+              "/outcome/refused": "malformedRequest",
+              "/outcome/recordRemoved": false,
+              "/sent": [
+                "hcp/grants/revoke/0.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-013",
+      "title": "entries/get: a permissionDenied is reported as not available, never as gone",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/entries/get/0.3/spec.md:313 (an entry that does not exist, is outside the caller's scope or is not active is one permissionDenied with one fixed message: the provider cannot say which)",
+        "Not spec text: how a Management Client words that is the product's choice; the text says only that the answer cannot tell the causes apart"
+      ],
+      "clarify": "the text fixes the provider's one message and says nothing of the client's reading; 'not available' (no claim about why) is consistent with it, 'gone' would claim more than the answer says",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/entries/get",
+        "version": "0.3",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/entries/get/0.3/spec.md",
+        "pinnedDigest": "sha256:85feb64d05099ff6008a8a3c9a9e1847c7c45aa92848b44c190ce28d7158d18e",
+        "tfRef": {
+          "repoPath": "specs/hcp/entries/get/0.3/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:497d3eb8d1d538365be4c606335f43a2bed756e8aac7f28799f777c71112e885",
+        "schemaHash": "sha256:612196963776343660652e3f414db67613d3c2b5aca08ff86ef3ed0a6034d535"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "mgmt",
+              "args": {
+                "method": "get"
+              },
+              "script": {
+                "answers": {
+                  "hcp/entries/get/0.3": {
+                    "refuse": "permissionDenied"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/kind": "notAvailable",
+              "/sent": [
+                "hcp/entries/get/0.3"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-014",
+      "title": "entries/revise: hcp:versionConflict is reported as a version conflict and the revision is not sent again",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/entries/revise/0.3/spec.md:389 (expectedVersion is not the current version: hcp:versionConflict, retryable false, nothing changed)",
+        "SPEC.md 8.4 (a party that receives an error response MUST NOT retry the original document when retryable is false; an identical resend is the only retry)",
+        "Not spec text: the name the product gives the outcome is its own; not resending is the text"
+      ],
+      "clarify": "the text requires the refused revision not to be resent (checked by `sent`); the distinct outcome the product reports (so the caller can re-read and try again, which the text allows as a new document) is its choice",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/entries/revise",
+        "version": "0.3",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/entries/revise/0.3/spec.md",
+        "pinnedDigest": "sha256:14b49680c2b7655b8eff33bb3049a8df9cbc49f06b7961321da14114ed12ae1b",
+        "tfRef": {
+          "repoPath": "specs/hcp/entries/revise/0.3/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:47bcf87e9234c11355416f923f3a5d5f1e69d2642c0a5bfb060f1d888756b3ee",
+        "schemaHash": "sha256:13098f51a17380f55e6a055b1e4730c60fdcef2e1676bb608845ebba3fa0ca9c"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "mgmt",
+              "args": {
+                "method": "revise"
+              },
+              "script": {
+                "answers": {
+                  "hcp/entries/revise/0.3": {
+                    "refuse": "hcp:versionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/kind": "versionConflict",
+              "/sent": [
+                "hcp/entries/revise/0.3"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-015",
+      "title": "entries/revise: malformedRequest is reported as an error with its code and the revision is not sent again",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/entries/revise/0.3/spec.md:385 (an invalid request is malformedRequest)",
+        "SPEC.md 8.3 (standard error codes: malformedRequest, unsupportedVersion and permissionDenied default to retryable false)",
+        "SPEC.md 8.4 (a party that receives an error response MUST NOT retry the original document when retryable is false; an identical resend is the only retry)"
+      ],
+      "clarify": null,
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/entries/revise",
+        "version": "0.3",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/entries/revise/0.3/spec.md",
+        "pinnedDigest": "sha256:14b49680c2b7655b8eff33bb3049a8df9cbc49f06b7961321da14114ed12ae1b",
+        "tfRef": {
+          "repoPath": "specs/hcp/entries/revise/0.3/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:47bcf87e9234c11355416f923f3a5d5f1e69d2642c0a5bfb060f1d888756b3ee",
+        "schemaHash": "sha256:13098f51a17380f55e6a055b1e4730c60fdcef2e1676bb608845ebba3fa0ca9c"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "mgmt",
+              "args": {
+                "method": "revise"
+              },
+              "script": {
+                "answers": {
+                  "hcp/entries/revise/0.3": {
+                    "refuse": "malformedRequest"
+                  }
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/kind": "error",
+              "/outcome/code": "malformedRequest",
+              "/sent": [
+                "hcp/entries/revise/0.3"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-016",
+      "title": "discovery lists entries/get 0.3: it is the version sent",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/entries/get/0.3/spec.md (:74 and :329: a Management Client's request, which carries no token, may omit purpose)",
+        "SPEC.md 10 (discovery states which task versions a party serves)",
+        "Not spec text: preferring the newest listed version is the product's ladder; the text does not rank versions a provider serves side by side"
+      ],
+      "clarify": "the text says what discovery states and does not say which of several listed versions a client asks for; asking the newest is the product's ladder",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/entries/get",
+        "version": "0.3",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/entries/get/0.3/spec.md",
+        "pinnedDigest": "sha256:85feb64d05099ff6008a8a3c9a9e1847c7c45aa92848b44c190ce28d7158d18e",
+        "tfRef": {
+          "repoPath": "specs/hcp/entries/get/0.3/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:497d3eb8d1d538365be4c606335f43a2bed756e8aac7f28799f777c71112e885",
+        "schemaHash": "sha256:612196963776343660652e3f414db67613d3c2b5aca08ff86ef3ed0a6034d535"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "mgmt",
+              "args": {
+                "method": "get"
+              },
+              "script": {
+                "discovery": "newest",
+                "otherwise": {
+                  "refuse": "permissionDenied"
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/sent": [
+                "hcp/entries/get/0.3"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-017",
+      "title": "discovery lists only entries/get 0.2: it is the version sent, and nothing the provider did not list",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/entries/get/0.2/spec.md (the 0.2 request)",
+        "SPEC.md 10 (discovery states which task versions a party serves)",
+        "Not spec text: restricting what a client sends to what discovery lists is the product's gate; the text does not require it"
+      ],
+      "clarify": "the text says what discovery states and does not require a client to send only what is listed; the product does (it falls back down its ladder to the version the provider lists)",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/entries/get",
+        "version": "0.2",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/entries/get/0.2/spec.md",
+        "pinnedDigest": "sha256:314d759b4fae5884f14453f48ff3031bf0f698faa0785606430d692ea4a22fd4",
+        "tfRef": {
+          "repoPath": "specs/hcp/entries/get/0.2/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:ff738d520a4268a472a7c23489136f0cf827429a12b5768d46ae9af283b7abe7",
+        "schemaHash": "sha256:e394bb3e79ade8314bc44f9ae0fd17599da54297669308cb26bd5682ace70b2e"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "mgmt",
+              "args": {
+                "method": "get"
+              },
+              "script": {
+                "discovery": "older",
+                "otherwise": {
+                  "refuse": "permissionDenied"
+                }
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/sent": [
+                "hcp/entries/get/0.2"
+              ]
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-018",
+      "title": "discovery lists no grants/list: the task is reported as unsupported and is never sent",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/list/0.1/spec.md:250 (a version the provider does not serve is unsupportedVersion)",
+        "SPEC.md 10 (discovery states which task versions a party serves)",
+        "Not spec text: not sending a task the provider did not list is the product's gate; the text lets a client try and read unsupportedVersion"
+      ],
+      "clarify": "the text lets a client send and read unsupportedVersion; sending nothing when discovery does not list the task is the product's gate",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/list",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/list/0.1/spec.md",
+        "pinnedDigest": "sha256:4464788c869e4f54ed5e07e3f7dcff5cb10a5c3097a4eeaf738d6cfc9e730281",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/list/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:8c361b4fdf08a8ae9b41875aded8bbd244f84fd97838ec9ed39e0683383bd8ca",
+        "schemaHash": "sha256:86c58035f85fb8d1afc8f81554936a3752beb9e465d44f35313455dd1f1615ae"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "mgmt",
+              "args": {
+                "method": "listGrants"
+              },
+              "script": {
+                "discovery": "none"
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/kind": "unsupported",
+              "/sent": []
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "RX-HCP-019",
+      "title": "discovery cannot be read: the task is reported as unsupported and is never sent",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/list/0.1/spec.md:250 (a version the provider does not serve is unsupportedVersion)",
+        "Not spec text: treating an unreadable discovery answer as 'not listed' is the product's choice"
+      ],
+      "clarify": "the text does not say what a client does when discovery cannot be read; the product treats it as 'not listed' and sends nothing",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-12",
+      "clarifyQuestions": [],
+      "requires": [
+        "optional:react.vta"
+      ],
+      "source": {
+        "slug": "hcp/grants/list",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/list/0.1/spec.md",
+        "pinnedDigest": "sha256:4464788c869e4f54ed5e07e3f7dcff5cb10a5c3097a4eeaf738d6cfc9e730281",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/list/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:8c361b4fdf08a8ae9b41875aded8bbd244f84fd97838ec9ed39e0683383bd8ca",
+        "schemaHash": "sha256:86c58035f85fb8d1afc8f81554936a3752beb9e465d44f35313455dd1f1615ae"
+      },
+      "steps": [
+        {
+          "trigger": {
+            "action": "react",
+            "args": {
+              "scenario": "mgmt",
+              "args": {
+                "method": "listGrants"
+              },
+              "script": {
+                "discovery": "unreadable"
+              }
+            }
+          },
+          "expect": {
+            "disposition": "reacted",
+            "pointer": {
+              "/outcome/ok": false,
+              "/outcome/kind": "unsupported",
+              "/sent": []
+            }
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    }
+  ]
+}

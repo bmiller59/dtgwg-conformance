@@ -76,23 +76,14 @@ export interface Env {
 
 const b64url = (b: Uint8Array) => Buffer.from(b).toString("base64url");
 
-export function makeEmitter(ctx: EmitCtx) {
+/**
+ * The capture session and client both the emit flows and the reaction flows use (reactions.ts): a real `VtaClient` (keyring's own builder and signer)
+ * on a session that keeps the signed document and then refuses the send. `vta` is the VTA DID the documents are addressed to.
+ */
+export function makeKit(ctx: EmitCtx, vta: string = VTA) {
   const req = ctx.require;
   const { VtaClient } = req(`${ctx.tt}/module/VtaClient`);
   const { VtiRefusal } = req(`${ctx.tt}/module/vtiAgent`);
-  const hcpRoot = `${ctx.core}/src/modules/connected-agents/hcp`;
-  const { hcpVtaPort } = req(`${hcpRoot}/vtaPort`);
-  const { setHcpEnabled } = req(`${hcpRoot}/hcpFlag`);
-  const { setAgentConnectEnabled } = req(`${ctx.core}/src/modules/connected-agents/agentConnectFlag`);
-  const { hcpManagementPort } = req(`${hcpRoot}/memories/managementPort`);
-  const { revokeHcpGrant } = req(`${hcpRoot}/revoke`);
-  const { readHcpAudit } = req(`${hcpRoot}/whatItSaw/audit`);
-  const { readHcpSummary } = req(`${hcpRoot}/whatItSaw/summary`);
-  const { addHcpMemory } = req(`${hcpRoot}/newMemory`);
-  const { setHcpAnswers } = req(`${hcpRoot}/answersOn/directive`);
-  const sha256 = (b: Uint8Array): Uint8Array => new Uint8Array(createHash("sha256").update(b).digest());
-
-  class Captured extends Error {}
   const refuse = (code = "unsupportedVersion") => new VtiRefusal(code, "capture: not served");
 
   /** The session: keeps the signed document, then refuses the send (nothing is delivered, no answer is awaited). */
@@ -111,14 +102,32 @@ export function makeEmitter(ctx: EmitCtx) {
     };
   }
   function makeClient(docs: Doc[], answer?: (body: Doc, attempt: number) => never) {
-    const client = new VtaClient(ctx.agent(), VTA, { getManager: async () => undefined, setManager: async () => undefined }, {});
+    const client = new VtaClient(ctx.agent(), vta, { getManager: async () => undefined, setManager: async () => undefined }, {});
     client.mediator = { did: "did:web:mediator.example", wsEndpoint: "wss://mediator.example/ws", httpEndpoint: "https://mediator.example" };
     client.session = makeSession(docs, answer);
     client.identity = { did: ctx.did };
-    client.carriageByPeer.set(VTA, "didcomm");
+    client.carriageByPeer.set(vta, "didcomm");
     client.replyThreading = "threaded";
     return client;
   }
+  return { VtaClient, VtiRefusal, refuse, makeSession, makeClient, vta };
+}
+
+export function makeEmitter(ctx: EmitCtx) {
+  const req = ctx.require;
+  const hcpRoot = `${ctx.core}/src/modules/connected-agents/hcp`;
+  const { hcpVtaPort } = req(`${hcpRoot}/vtaPort`);
+  const { setHcpEnabled } = req(`${hcpRoot}/hcpFlag`);
+  const { setAgentConnectEnabled } = req(`${ctx.core}/src/modules/connected-agents/agentConnectFlag`);
+  const { hcpManagementPort } = req(`${hcpRoot}/memories/managementPort`);
+  const { revokeHcpGrant } = req(`${hcpRoot}/revoke`);
+  const { readHcpAudit } = req(`${hcpRoot}/whatItSaw/audit`);
+  const { readHcpSummary } = req(`${hcpRoot}/whatItSaw/summary`);
+  const { addHcpMemory } = req(`${hcpRoot}/newMemory`);
+  const { setHcpAnswers } = req(`${hcpRoot}/answersOn/directive`);
+  const sha256 = (b: Uint8Array): Uint8Array => new Uint8Array(createHash("sha256").update(b).digest());
+
+  const { refuse, makeClient } = makeKit(ctx);
 
   // ---- the scripted VTA: an answer only where a flow needs one to go on; every other task is refused (`malformedRequest`: it is a refusal, not a version problem)
   /** A minimal export document (the shape of the specification's own example, no entries), used as the scripted VTA's export and as the person's import. */

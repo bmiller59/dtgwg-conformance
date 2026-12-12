@@ -90,7 +90,7 @@ export function keyringCapabilities(b: KeyringBuild): Capabilities {
     supportedTypes: [],
     carriers: [],
     cryptosuites: [],
-    optional: ["emit", "clockFree"],
+    optional: ["emit", "clockFree", "react.vta"],
     emits: [...emitted].sort(),
     governance: { essential: KEYRING_ESSENTIAL },
     notOffered: {

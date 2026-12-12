@@ -17,6 +17,7 @@ import { deriveImplementedBy } from "../src/vectors/implemented-by.ts";
 import { tfRefFor } from "../src/vectors/tfref.ts";
 import { applyClarifyMeta, loadClarifyMeta } from "../src/vectors/clarify.ts";
 import { buildHcp } from "../src/hcp/build.ts";
+import { buildHcpReact } from "../src/hcp/build-react.ts";
 import { buildHcpRest } from "../src/hcp/rest.ts";
 import { buildHcpEmit } from "../src/hcp/build-emit.ts";
 
@@ -1789,11 +1790,15 @@ writeFileSync(join(out, "hcp", "manifest.json"), JSON.stringify({ format: "tt-co
 writeFileSync(join(out, "hcp", "not-generated.json"), JSON.stringify(hcp.notGenerated, null, 2) + "\n");
 // Group EM-HCP (the producer class for the same task versions) is its own suite directory too, vectors/hcp-emit, built by src/hcp/build-emit.ts.
 const hcpEmit = buildHcpEmit();
-applyClarifyMeta([hcpEmit.file], loadClarifyMeta(resolve(here, "..")));
-applyRecord([hcpEmit.file]);
+// Group RX-HCP (the reaction class, docs/41 section 4) shares the directory: its own file, built by src/hcp/build-react.ts.
+const hcpReact = buildHcpReact();
+applyClarifyMeta([hcpEmit.file, hcpReact.file], loadClarifyMeta(resolve(here, "..")));
+applyRecord([hcpEmit.file, hcpReact.file]);
 mkdirSync(join(out, "hcp-emit"), { recursive: true });
 writeFileSync(join(out, "hcp-emit", "em-hcp.json"), JSON.stringify(hcpEmit.file, null, 2) + "\n");
-writeFileSync(join(out, "hcp-emit", "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: ["em-hcp.json"] }, null, 2) + "\n");
+writeFileSync(join(out, "hcp-emit", "rx-hcp.json"), JSON.stringify(hcpReact.file, null, 2) + "\n");
+writeFileSync(join(out, "hcp-emit", "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: ["em-hcp.json", "rx-hcp.json"] }, null, 2) + "\n");
+console.log(`group RX-HCP: ${hcpReact.count} reaction vectors`);
 console.log(`group EM-HCP: ${hcpEmit.count} vectors (one per HCP task version)`);
 console.log(`group HCP: ${hcp.counts.vectors} vectors (${hcp.counts.steps} checks) for ${hcp.counts.taskVersions} task versions`);
 console.log(`wrote ${Object.values(files).reduce((a, f) => a + f.vectors.length, 0)} vectors in ${Object.keys(files).length} files`);

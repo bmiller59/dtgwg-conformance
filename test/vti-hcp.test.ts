@@ -17,14 +17,16 @@ const MANAGER = ed25519Signer(seedOf(SEEDS.manager)).did;
 const files = hcpFiles;
 
 describe("the HCP row: the FC-HCP scenarios against the reference HCP provider", () => {
-  it("there are six scenarios, each with the provider, the Context Client and the Management Client", () => {
-    assert.deepEqual(files[0]!.scenarios.map((s) => s.id), ["FC-HCP-001", "FC-HCP-002", "FC-HCP-003", "FC-HCP-004", "FC-HCP-005", "FC-HCP-006"]);
+  it("there are six harness scenarios and three paired keyring ones (docs/41 section 5), each with the provider, the Context Client and the Management Client", () => {
+    assert.deepEqual(files[0]!.scenarios.map((s) => s.id), ["FC-HCP-001", "FC-HCP-002", "FC-HCP-003", "FC-HCP-004", "FC-HCP-005", "FC-HCP-006", "FC-HCP-101", "FC-HCP-102", "FC-HCP-103"]);
     for (const s of files[0]!.scenarios) assert.deepEqual(Object.keys(s.participants), ["P", "C", "K"]);
   });
   it("every scenario ends as specified against the oracle: completed, or refused where the scenario names the refusal", async () => {
     const { run } = await playOracle();
     assert.deepEqual(run.results.map((r) => `${r.id} ${r.status}${r.reason === "" ? "" : ` ${r.reason}`}`), [
       "FC-HCP-001 completed", "FC-HCP-002 completed", "FC-HCP-003 completed", "FC-HCP-004 ended-as-specified", "FC-HCP-005 completed", "FC-HCP-006 ended-as-specified",
+      // the paired scenarios need a Management Client whose documents are built by the product (`initiate.productDocuments`): and the reference provider does not offer hcp/grants/list (docs/41 section 5)
+      ...["101", "102", "103"].map((n) => `FC-HCP-${n} skipped P (reference-hcp-provider) does not offer https://trusttasks.org/spec/hcp/grants/list/0.1`),
     ]);
     for (const r of run.results) assert.equal(r.countedAsConformance, false);
   });

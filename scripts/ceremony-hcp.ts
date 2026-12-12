@@ -11,12 +11,14 @@ import { hcpSource } from "../src/hcp/source.ts";
 import { HCP_CEREMONY_WATCH } from "../src/adapters/reference/hcp-provider.ts";
 
 const S = "https://trusttasks.org/spec/";
+const GL = `${S}hcp/grants/list/0.1`;
 const GR = `${S}hcp/grants/request/0.1`, EQ = `${S}hcp/entries/query/0.1`, EC = `${S}hcp/entries/create/0.1`, RV = `${S}hcp/grants/revoke/0.1`, RN = `${S}hcp/grants/revoked/0.1`;
 const NEXT = `${S}trust-task-next-step/0.1`, ERR = `${S}trust-task-error/0.6`, CREQ = `${S}task-consent/request/0.1`;
 const G = "TF specs/hcp/grants/request/0.1/spec.md", Q = "TF specs/hcp/entries/query/0.1/spec.md", R = "TF specs/hcp/grants/revoke/0.1/spec.md", N = "TF specs/hcp/grants/revoked/0.1/spec.md";
 const PROFILE = "ceremony-scenarios";
 const sGrant = hcpSource("hcp/grants/request", "0.1", PROFILE), sQuery = hcpSource("hcp/entries/query", "0.1", PROFILE), sCreate = hcpSource("hcp/entries/create", "0.1", PROFILE), sRevoke = hcpSource("hcp/grants/revoke", "0.1", PROFILE), sNotice = hcpSource("hcp/grants/revoked", "0.1", PROFILE);
 const sDecision = src("task-consent/decision", "0.2");
+const sList = hcpSource("hcp/grants/list", "0.1", PROFILE);
 const step = (s: ScenarioStep): ScenarioStep => s;
 /** The citation line naming the mutants of the reference HCP provider (docs/40, src/adapters/reference/hcp-provider.ts) that end the scenario `failed`; test/hcp-oracle.test.ts runs every pair. */
 const watched = (id: string): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/40): ${(HCP_CEREMONY_WATCH[id] ?? []).join(", ")}`;
@@ -101,8 +103,43 @@ const sc006: Scenario = {
   allowedTerminals: ["refused"],
   completion: { thread: "g", assert: [{ at: "C", thread: "g", ceremony: "refused" }, { at: "C", thread: "g", received: { type: `${GR}#response`, count: 0 } }] },
 };
+
+// ---- the paired keyring row (docs/41 section 5): the same choreography, with the Management Client (slot K) being keyring's own code: every document it sends is
+// built and signed by keyring and carried by the runner to the in-process VTA. Evidence kind complete-ceremony, "logic over a runner-carried DIDComm relay".
+const KEYRING_NOTE = "Not spec text, the paired row (class D): the Management Client's documents are built and signed by tessero-keyring's own code in its jest host and relayed by the runner to the in-process VTA over the host's DIDComm session; keyring has no Credo agent here, so no wire of its own is exercised. The ceremony state of a keyring step is keyring's own reading of the VTA's answer";
+const baseK = {
+  ...base,
+  participants: { ...base.participants, P: { role: "provider", requires: ["optional:trigger.hcpSetup", GR, EQ, EC, RV, GL] }, K: { role: "manager", requires: [...REQ, "optional:initiate.productDocuments"] } },
+};
+const listGrants = step({ id: "list-grants", source: sList, do: { initiate: { by: "K", to: "P", kind: "grants-list", capture: "l" } },
+  expect: [{ at: "K", thread: "l", received: { type: `${GL}#response`, count: 1 } }, { at: "K", thread: "l", ceremony: "completed" }] });
+const revokeByKeyring = { ...revoke, id: "revoke" };
+const scK1: Scenario = {
+  id: "FC-HCP-101", title: "keyring's own code approves the person's consent request for a Context Client's grant: the decision it builds is accepted and the resubmission gets the grant",
+  spec: [`${G}:190-203 (a request awaiting the person is held and answered with trust-task-next-step, resubmit; the resubmission on the thread gets the outcome)`, `${G}:240-247 (the response carries the grant and the access token)`, VTI_NOTE, KEYRING_NOTE],
+  source: sDecision, ...baseK, ...reads("C"),
+  steps: granted, allowedTerminals: ["completed"],
+  completion: { thread: "g", assert: [{ at: "C", thread: "g", ceremony: "completed" }, { at: "C", thread: "g", received: { type: `${GR}#response`, count: 1 } }] },
+};
+const scK2: Scenario = {
+  id: "FC-HCP-102", title: "keyring's own code lists the person's grants after approving one: the VTA answers the list and keyring reads the answer as a list",
+  spec: ["TF specs/hcp/grants/list/0.1/spec.md:110-116 (the list is the Management Client's: its proof establishes which client sent it)", "TF specs/hcp/grants/list/0.1/spec.md:244 (not authorized is permissionDenied)", VTI_NOTE, KEYRING_NOTE],
+  source: sList, ...baseK, ...reads("K"),
+  steps: [...granted, listGrants], allowedTerminals: ["completed"],
+  completion: { thread: "l", assert: [{ at: "K", thread: "l", ceremony: "completed" }, { at: "K", thread: "l", received: { type: ERR, count: 0 } }] },
+};
+const scK3: Scenario = {
+  id: "FC-HCP-103", title: "keyring's own code revokes the grant: the VTA answers the revocation, keyring reads it as revoked, and the old token is refused with hcp:invalidToken",
+  spec: [`${R}:89-95 (the Management Client ends a grant of the person's; the proof establishes who sent it)`, `${R}:151-168 (the response to a revocation)`, `${Q}:300-319 (a query under a revoked grant is refused with hcp:invalidToken, retryable false; pending HCP confirmation, question 2)`, VTI_NOTE, KEYRING_NOTE],
+  source: sRevoke, ...baseK, ...reads("C"),
+  steps: [...granted, revokeByKeyring, step({ id: "query-after-revoke", source: sQuery, do: { initiate: { by: "C", to: "P", kind: "entries-query", capture: "q" } },
+    expect: [{ at: "C", thread: "q", received: { type: ERR, code: "hcp:invalidToken", count: 1 } }] })],
+  allowedTerminals: ["refused"],
+  completion: { thread: "q", assert: [{ at: "C", thread: "q", ceremony: "refused" }, { at: "K", thread: "r", ceremony: "completed" }] },
+};
+
 export const hcpFile: ScenarioFile = {
   format: SCENARIO_FORMAT, group: "FC-HCP", family: "ceremony-scenarios", evidence: "complete-ceremony",
   ceremony: { name: "HCP: grant, query, revoke and notice (Context Client, Management Client, provider)", channel: "proposed", choreography: "docs/40-hcp-ceremonies.md: a Context Client asks for a grant and is held; the person's Management Client approves; the client queries under the token; the Management Client revokes; the old token is refused; the provider notifies the client. Mirrors steps 2 to 6 of examples/hcp-demo-ts/SCENARIO.md (dtgwg-trust-tasks-tf)" },
-  scenarios: [sc001, sc002, sc003, sc004, sc005, sc006],
+  scenarios: [sc001, sc002, sc003, sc004, sc005, sc006, scK1, scK2, scK3],
 };

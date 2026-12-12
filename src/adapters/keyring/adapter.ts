@@ -33,7 +33,10 @@ export class KeyringAdapter implements Adapter {
   async setClock(): Promise<void> { this.refused(); }
   async advance(): Promise<void> { this.refused(); }
   async send(_p: SendParams): Promise<SendResult> { return this.refused(); }
-  async trigger(): Promise<{ documents: string[] }> { return this.refused(); }
+  async trigger(action: string, args: Record<string, unknown>): Promise<{ documents: string[] }> {
+    if (action !== "react") return this.refused();
+    return this.upstream.trigger(action, args);
+  }
   async observe(q: ObserveQuery): Promise<ObserveResult> { return this.upstream.observe(q); }
   async restart(): Promise<void> { this.refused(); }
   async reset(): Promise<void> {}

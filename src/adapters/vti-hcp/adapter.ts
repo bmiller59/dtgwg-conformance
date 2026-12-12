@@ -101,15 +101,15 @@ interface Held { dir: "in" | "out"; doc: Record<string, unknown> }
 
 /** A harness actor of the HCP row: the Context Client (role `client`) or the Management Client (role `manager`). */
 export class HcpActor implements Adapter {
-  private identity: Identity | undefined;
-  private held: Held[] = [];
-  private providerDid = "";
-  private readonly role: "client" | "manager";
-  private readonly ctl: Ctl;
-  private readonly version: string;
+  protected identity: Identity | undefined;
+  protected held: Held[] = [];
+  protected providerDid = "";
+  protected readonly role: "client" | "manager";
+  protected readonly ctl: Ctl;
+  protected readonly version: string;
   private readonly pollSecs: number;
   /** How long a step waits for a document to reach this actor's inbox before it fails. */
-  private readonly awaitSecs: number;
+  protected readonly awaitSecs: number;
   constructor(role: "client" | "manager", ctl: Ctl, version: string, pollSecs = 2, awaitSecs = 30) {
     this.role = role; this.ctl = ctl; this.version = version; this.pollSecs = pollSecs; this.awaitSecs = awaitSecs;
   }
@@ -118,7 +118,7 @@ export class HcpActor implements Adapter {
   private get seed(): number { return this.role === "client" ? SEEDS.client : SEEDS.manager; }
 
   /** Register (idempotent) with the host: mediator account, resolver entries and the carrier session. */
-  private async ensure(): Promise<Identity> {
+  protected async ensure(): Promise<Identity> {
     const r = await this.ctl("hcp/actor", { name: this.role, kind: this.kind, seed: this.seed });
     const did = String(r.did), vm = String(r.verificationMethod);
     if (this.identity === undefined || this.identity.did !== did) this.identity = { did, verificationMethod: vm, signer: signerFor(this.seed, did, vm) };
@@ -163,20 +163,20 @@ export class HcpActor implements Adapter {
     return { connected: true };
   }
 
-  private remember(dir: "in" | "out", doc: Record<string, unknown>): void {
+  protected remember(dir: "in" | "out", doc: Record<string, unknown>): void {
     if (typeof doc.id === "string" && this.held.some((h) => h.dir === dir && h.doc.id === doc.id)) return;
     this.held.push({ dir, doc });
   }
 
   /** Read the actor's mediator inbox (the real wire) into the held documents. */
-  private async pollWire(waitSecs: number): Promise<void> {
+  protected async pollWire(waitSecs: number): Promise<void> {
     await this.ensure();
     const r = await this.ctl("hcp/inbox", { as: this.role, waitSecs }, (waitSecs + 30) * 1000);
     for (const d of Array.isArray(r.documents) ? r.documents : []) if (isObject(d)) this.remember("in", d);
   }
 
   /** Wait (bounded) until a held incoming document satisfies `pred`; the wire is polled while it does not. */
-  private async await(pred: (d: Record<string, unknown>) => boolean, totalSecs: number): Promise<Record<string, unknown> | undefined> {
+  protected async await(pred: (d: Record<string, unknown>) => boolean, totalSecs: number): Promise<Record<string, unknown> | undefined> {
     const end = Date.now() + totalSecs * 1000;
     for (;;) {
       const hit = [...this.held].reverse().find((h) => h.dir === "in" && pred(h.doc));
@@ -186,11 +186,11 @@ export class HcpActor implements Adapter {
     }
   }
 
-  private latestToken(): string | undefined {
+  protected latestToken(): string | undefined {
     for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.grantsRequest}#response` && isObject(h.doc.payload) && typeof h.doc.payload.accessToken === "string") return h.doc.payload.accessToken;
     return undefined;
   }
-  private latestGrantId(): string | undefined {
+  protected latestGrantId(): string | undefined {
     for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.grantsRequest}#response` && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && typeof h.doc.payload.grant.grantId === "string") return h.doc.payload.grant.grantId;
     return undefined;
   }

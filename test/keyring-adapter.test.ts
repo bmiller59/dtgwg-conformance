@@ -109,14 +109,14 @@ describe("HCP producer class: the emit check", () => {
 describe("group EM-HCP (vectors/hcp-emit)", () => {
   const dir0 = join(VECTORS, "hcp-emit");
   const suite = loadSuite(dir0);
-  const vectors = suite.files.flatMap((f) => f.file.vectors);
+  const vectors = suite.files.filter((f) => f.file.group === "EM-HCP").flatMap((f) => f.file.vectors);
   it("is exactly what scripts/generate-vectors.ts produces", () => {
     const { dir, cleanup } = tempDir();
     try {
       mkdirSync(join(dir, "o"));
       const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", join(ROOT, "scripts", "generate-vectors.ts"), join(dir, "o")], { cwd: ROOT, encoding: "utf8" });
       assert.equal(r.status, 0, r.stderr);
-      for (const rel of ["manifest.json", "em-hcp.json"]) assert.equal(readFileSync(join(dir, "o", "hcp-emit", rel), "utf8"), readFileSync(join(dir0, rel), "utf8"), rel);
+      for (const rel of ["manifest.json", "em-hcp.json", "rx-hcp.json"]) assert.equal(readFileSync(join(dir, "o", "hcp-emit", rel), "utf8"), readFileSync(join(dir0, rel), "utf8"), rel);
     } finally {
       cleanup();
     }

@@ -30,7 +30,7 @@ export const ERROR_PREFIX = "https://trusttasks.org/spec/trust-task-error/";
 export const NEXT_STEP_PREFIX = "https://trusttasks.org/spec/trust-task-next-step/";
 
 /** Trigger actions that return a JSON value in `documents[0]` (captured by the step) instead of Trust Task documents. */
-export const HELPER_ACTIONS: ReadonlySet<string> = new Set(["consentBinding", "presentationNonce", "enrolExecutor", "holdCredential", "verifierTrust", "makeOffer", "witnessPresentation"]);
+export const HELPER_ACTIONS: ReadonlySet<string> = new Set(["consentBinding", "presentationNonce", "enrolExecutor", "holdCredential", "verifierTrust", "makeOffer", "witnessPresentation", "react"]);
 
 /**
  * Pushed-document observation (docs/20): poll `observe {query: "pushed"}` for up to `withinMs` real milliseconds. Positive: pass as soon as a
@@ -490,6 +490,12 @@ function checkExpect(
         const task = ex.plainType === undefined ? undefined : loadTask(ex.plainType);
         if (task === undefined) errs.push(`answered: the pinned @openvtc/trust-tasks has no ${String(ex.plainType)}`);
         else errs.push(...answeredErrors(task, replies, { should: extra.should, note: extra.note ?? extra.should, ...(ex.success === true ? { success: true } : {}), ...(ex.acceptCodes === undefined ? {} : { acceptCodes: ex.acceptCodes }), ...(ex.followOn === undefined ? {} : { followOn: ex.followOn }) }));
+        break;
+      }
+      case "reacted": {
+        // Reaction class (docs/41 section 4): the `react` trigger drove the implementation's own client code against a scripted provider and returned
+        // one JSON value, `{ scenario, outcome, sent }`; only its pointer and match assertions (checked below) say what the code did.
+        if (replies.length !== 1 || first === undefined) errs.push(`reacted: expected one reaction result, got ${replies.length}`);
         break;
       }
       case "any-refusal":
