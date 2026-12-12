@@ -17,6 +17,8 @@ import { rebaseVector, realWaitMs } from "./clock.ts";
 import { buildReceiptScenario } from "./receipt.ts";
 import { PROFILE_WINDOW } from "./window.ts";
 import { answeredErrors, emittedErrors } from "../plain/check.ts";
+import { hcpTaskFor } from "../hcp/catalog.ts";
+import { hcpEmittedErrors } from "../hcp/emit.ts";
 import { loadTask } from "../plain/catalog.ts";
 import type { AcceptanceWindow } from "../adapter/contract.ts";
 import type { Actor, BuildContext, BuiltSend } from "./build.ts";
@@ -778,7 +780,12 @@ export async function runVector(adapter: Adapter, source: Vector, env: EngineEnv
         const res = await adapter.emit({ type: step.emit.type, args });
         for (const n of res.standIn ?? []) advisories.push(`${label}: ${n}`);
         const task = loadTask(step.emit.type);
-        if (task === undefined) failures.push(`${label}: the pinned @openvtc/trust-tasks has no ${step.emit.type}`);
+        const hcpTask = task === undefined ? hcpTaskFor(step.emit.type) : undefined;
+        if (hcpTask !== undefined) {
+          // an HCP task version (vectors/imported/hcp): not in the pinned package, checked against its vendored schema and front-matter policy
+          if (res.documents.length === 0) failures.push(`${label}: nothing was emitted for ${step.emit.type}`);
+          else for (const e of hcpEmittedErrors(hcpTask, step.emit.type, res.documents, { should: (m: string) => void (strict ? failures : advisories).push(`${label}: ${m}`), ...(typeof args.recipient === "string" ? { recipient: args.recipient } : {}) })) failures.push(`${label}: ${e}`);
+        } else if (task === undefined) failures.push(`${label}: neither the pinned @openvtc/trust-tasks nor the vendored HCP specifications have ${step.emit.type}`);
         else if (res.documents.length === 0) failures.push(`${label}: nothing was emitted for ${step.emit.type}`);
         else for (const e of emittedErrors(task, step.emit.type, res.documents, { should: (m: string) => void (strict ? failures : advisories).push(`${label}: ${m}`), ...(typeof args.recipient === "string" ? { recipient: args.recipient } : {}) })) failures.push(`${label}: ${e}`);
         stepFirstReplies[i] = res.documents[0];
