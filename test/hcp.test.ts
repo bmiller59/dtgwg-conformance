@@ -17,7 +17,8 @@ import { FIXTURES, ROOT, VECTORS, tempDir } from "./helpers.ts";
 
 const HCP = join(VECTORS, "hcp");
 const suite = loadSuite(HCP);
-const vectors = suite.files.flatMap((f) => f.file.vectors);
+// the schema tier (hcp.json); the REST refusal (hcp-rest.json, group HCP-REST) is tested in test/vti-hcp.test.ts
+const vectors = suite.files.filter((f) => f.file.group === "HCP").flatMap((f) => f.file.vectors);
 const tasks = loadHcpTasks();
 const today = "2026-11-15";
 const verdicts = vectors.flatMap((v) => v.steps.map((s) => ({ v, role: String(s.validatePayload!.document["type"]).endsWith("#response") ? "response" : "request", expect: s.validatePayload!.expect })));
@@ -119,20 +120,20 @@ describe("group HCP: the vectors", () => {
       mkdirSync(join(dir, "o"));
       const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", join(ROOT, "scripts", "generate-vectors.ts"), join(dir, "o")], { cwd: ROOT, encoding: "utf8" });
       assert.equal(r.status, 0, r.stderr);
-      for (const rel of ["hcp.json", "manifest.json", "not-generated.json"]) assert.equal(readFileSync(join(dir, "o", "hcp", rel), "utf8"), readFileSync(join(HCP, rel), "utf8"), rel);
+      for (const rel of ["hcp.json", "hcp-rest.json", "manifest.json", "not-generated.json"]) assert.equal(readFileSync(join(dir, "o", "hcp", rel), "utf8"), readFileSync(join(HCP, rel), "utf8"), rel);
     } finally {
       cleanup();
     }
   });
   it("is a separate suite: family hcp, group HCP, registry channel, tier 1, no send step", () => {
-    assert.equal(suite.files.length, 1);
+    assert.deepEqual(suite.files.map((f) => f.file.group), ["HCP", "HCP-REST"]);
     for (const v of vectors) {
       assert.equal(v.source?.channel, "registry", v.id);
       assert.equal(v.tier, 1, v.id);
       assert.ok(v.steps.every((s) => s.validatePayload !== undefined && s.send === undefined), v.id);
       assert.deepEqual(v.requires, ["optional:payloadValidate"], v.id);
     }
-    assert.equal(suite.files[0]!.file.family, "hcp");
+    assert.ok(suite.files.every((f) => f.file.family === "hcp"));
   });
   it("the checks are the schema-refused invalid examples plus the extracted valid examples, counted from the sources", () => {
     let refusedOrFormat = 0, accepted = 0, valid = 0;
@@ -159,8 +160,12 @@ describe("group HCP: the vectors", () => {
   });
   it("the reference oracle passes every vector", async () => {
     const run = await runSuite({ adapter: new ReferenceAdapter(), suite, tier: 1, today, fixtureRoot: FIXTURES });
-    assert.deepEqual(run.results.filter((r) => r.status !== "PASS" && r.status !== "CLARIFY"), []);
-    assert.equal(run.results.filter((r) => r.status === "PASS").length + run.results.filter((r) => r.status === "CLARIFY").length, vectors.length);
+    // HCP-REST-001 (the REST refusal) has no oracle: the reference serves no hcp/* type, so it is a SKIP (reach), never a pass
+    const rest = run.results.filter((r) => r.id.startsWith("HCP-REST-"));
+    assert.deepEqual(rest.map((r) => r.status), ["SKIP"]);
+    const schema = run.results.filter((r) => !r.id.startsWith("HCP-REST-"));
+    assert.deepEqual(schema.filter((r) => r.status !== "PASS" && r.status !== "CLARIFY"), []);
+    assert.equal(schema.length, vectors.length);
   });
   it("an adapter that does not declare payloadValidate skips every vector, never passes it", async () => {
     const a = new ReferenceAdapter();

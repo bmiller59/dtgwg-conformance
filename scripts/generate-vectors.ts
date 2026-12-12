@@ -17,6 +17,7 @@ import { deriveImplementedBy } from "../src/vectors/implemented-by.ts";
 import { tfRefFor } from "../src/vectors/tfref.ts";
 import { applyClarifyMeta, loadClarifyMeta } from "../src/vectors/clarify.ts";
 import { buildHcp } from "../src/hcp/build.ts";
+import { buildHcpRest } from "../src/hcp/rest.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -1765,8 +1766,9 @@ const manifest: Manifest = { format: "tt-conformance-manifest/0.1", files: Objec
 // Group HCP (the Human Context Protocol payload-schema tier) is its own suite directory, vectors/hcp, with its own manifest, like vectors/plain: it
 // is built by src/hcp/build.ts from the vendored task specifications (vectors/imported/hcp, provenance in its PROVENANCE.json) and is not part of the core manifest.
 const hcp = buildHcp();
-applyClarifyMeta([hcp.file], loadClarifyMeta(resolve(here, "..")));
-applyRecord([hcp.file]);
+const hcpRest = buildHcpRest();
+applyClarifyMeta([hcp.file, hcpRest], loadClarifyMeta(resolve(here, "..")));
+applyRecord([hcp.file, hcpRest]);
 const out = resolve(root, process.argv[2] ?? "vectors");
 mkdirSync(join(out, "framework"), { recursive: true });
 mkdirSync(join(out, "ceremony-vrc"), { recursive: true });
@@ -1781,7 +1783,8 @@ for (const [name, f] of Object.entries(files)) writeFileSync(join(out, name), JS
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 mkdirSync(join(out, "hcp"), { recursive: true });
 writeFileSync(join(out, "hcp", "hcp.json"), JSON.stringify(hcp.file, null, 2) + "\n");
-writeFileSync(join(out, "hcp", "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: ["hcp.json"] }, null, 2) + "\n");
+writeFileSync(join(out, "hcp", "hcp-rest.json"), JSON.stringify(hcpRest, null, 2) + "\n");
+writeFileSync(join(out, "hcp", "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: ["hcp.json", "hcp-rest.json"] }, null, 2) + "\n");
 writeFileSync(join(out, "hcp", "not-generated.json"), JSON.stringify(hcp.notGenerated, null, 2) + "\n");
 console.log(`group HCP: ${hcp.counts.vectors} vectors (${hcp.counts.steps} checks) for ${hcp.counts.taskVersions} task versions`);
 console.log(`wrote ${Object.values(files).reduce((a, f) => a + f.vectors.length, 0)} vectors in ${Object.keys(files).length} files`);
