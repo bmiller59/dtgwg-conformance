@@ -27,9 +27,9 @@ describe("every vector cites a Trust Tasks artifact or is a candidate (all famil
     // the ceremony scenarios (vectors/ceremony-scenarios, docs/25 to 27) are found for the drift and tfRef checks, but are not vectors: 165 scenarios and their step sources (a step that sends two kinds counts each)
     const scenarios = all.filter((x) => x.file.startsWith("ceremony-scenarios/"));
     // 618 to 623 and 455 to 458: FC-STU-006 and 007 (approve-request 0.6 inline delivery, a bound step-up held as a next step), two scenarios and three step sources
-    // 623 to 656 and 458 to 485: FC-HCP-001 to 006 (docs/40), six scenarios and their step sources (005 writes and queries an entry before the revocation)
-    assert.equal(scenarios.length, 656);
-    assert.equal(scenarios.filter((x) => x.step === true).length, 485);
+    // 656 to 671: FC-HCP-101 to 103 (docs/41 section 5), three paired keyring scenarios and their step sources; 623 to 656 and 458 to 485: FC-HCP-001 to 006 (docs/40), six scenarios and their step sources (005 writes and queries an entry before the revocation)
+    assert.equal(scenarios.length, 671);
+    assert.equal(scenarios.filter((x) => x.step === true).length, 497);
     // the seeded-state probe (vectors/probe, docs/22) is advisory and counted apart too
     const probe = loadSuite(join(ROOT, "vectors", "probe")).files.reduce((n, f) => n + f.file.vectors.length, 0);
     // the gap families (vectors/gap, tested in test/gap.test.ts) are counted apart as well

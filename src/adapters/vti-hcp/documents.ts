@@ -11,6 +11,7 @@ export const T = {
   grantsRequest: `${S}hcp/grants/request/0.1`,
   grantsRevoke: `${S}hcp/grants/revoke/0.1`,
   grantsRevoked: `${S}hcp/grants/revoked/0.1`,
+  grantsList: `${S}hcp/grants/list/0.1`,
   entriesCreate: `${S}hcp/entries/create/0.1`,
   entriesQuery: `${S}hcp/entries/query/0.1`,
   consentRequest: `${S}task-consent/request/0.1`,
