@@ -47,6 +47,10 @@ Trust tasks have a sender (client side: builds and signs the document) and a rec
 
 The figures for every surface are generated locally by `npm run regen` (STATUS.md, results/README.md) and are not published ([D959](decisions/06-runs-and-results.md#d959)); dated results are published separately and are not part of this repository. Every SKIP is classified; a "not reached" SKIP is a limit of the suite's test setup, not of the platform ([glossary](03-glossary.md#status-codes-and-plain-words)).
 
+### User-perceived degree
+
+The degrees of [12](12-interoperability-interworking-meta-layer.md) (technical, syntactic, semantic, organizational) are joined by a fifth, user-perceived, suggested in [discussion 1367](https://github.com/trustoverip/dtgwg-trust-tasks-tf/discussions/1367). It is marked "not measured: assessed by evidence, not vectors": neither the pair matrix nor the ledger carries a figure for it, and a pair is never said to agree on it from vectors alone. Evidence for it would come from people who use the result and would be recorded as evidence, not as a vector verdict.
+
 ## 3. Conformance-implied evidence today: the pair matrix
 
 ../results/interop/pair-matrix.md (and `pair-matrix.json`) is computed by `scripts/interop-matrix.ts` from the final `results.json` of each surface (Tier 1), per pair and per conformance group. The groups are the finest grain the results carry; a group covers one task or one framework rule, and a finer per-task, per-version mapping is a later extension. The figures are in the generated pair matrix; this page states none.
