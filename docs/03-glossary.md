@@ -44,6 +44,8 @@ A SKIP is never a failure and never a pass. Only "not reached" counts against re
 
 **Candidate (project; channel).** Behaviour with no home in the Trust Tasks repository yet, implemented by one or a few platforms. Advisory and not an endorsement. Not to be confused with the registry maturity status "candidate", which no Trust Tasks specification has today. See *channel*.
 
+**Capability (as a behaviour contract; project, proposed).** In discussion 914 of the task-force repository, a behaviour contract (numbered requirements, test vectors, and a table of the task families and versions it binds) is called a capability, not a module, because the registry already uses "module" for generated code. This is a different use from the two this repository already has: an adapter's optional capability (a name in `OPTIONAL_CAPABILITIES` that a vector may `requires`) and the capability matrix (below). A behaviour-contract capability may be tested through vectors that require optional adapter capabilities, but the two are not the same thing and nothing here is renamed. See [discussion 914](https://github.com/trustoverip/dtgwg-trust-tasks-tf/discussions/914).
+
 **Capability matrix (project).** The table the runner writes for each run (`conformance-matrix.md` and `.json`): per vector group and adapter, the statuses. It is the reporting unit of the suite.
 
 **Carried protocol / protocol family.** Terms of the framework for a protocol whose messages a Trust Task carries, and for a group of related task specifications.
