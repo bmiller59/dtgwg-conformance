@@ -11,7 +11,7 @@ Paste-ready text (in a code fence, ordered by priority):
 ```
 TASK FORCE QUESTIONS: a proposed "second layer" (2L) of common profiles above the core
 
-Context. We are drafting capability-gated profiles 2L-1..2L-5 (access and approval; holder, device and push; notification and delivery; assurance; community lifecycle), each a list of slug@version, advertised through trust-task-discovery. task-consent stays the core approval primitive. A standing principle: governance (role names, who may grant what, admission, retention) is the deployer's or community's choice; profiles define mechanics and declaration points only, and conformance never asserts a governance value. Evidence below is from the VTI reference implementation, the keyring-wallet (KW) holder app and Truststackers (TS), read at kit origin/main 0dbc98f1c. Statements marked "(our inference)" are ours, not the specs'.
+Context. We are drafting capability-gated profiles 2L-1..2L-5 (access and approval; holder, device and push; notification and delivery; assurance; community lifecycle), each a list of slug@version, advertised through trust-task-discovery. task-consent stays the core approval primitive. A standing principle: governance (role names, who may grant what, admission, retention) is the deployer's or community's choice; profiles define mechanics and declaration points only, and conformance never asserts a governance value. Evidence below is from the VTI reference implementation and the keyring-wallet (KW) holder app, read at kit origin/main 0dbc98f1c. Statements marked "(our inference)" are ours, not the specs'.
 
 PRIORITY 1. Credential status and revocation (a gap, no generic task)
 
@@ -64,11 +64,11 @@ Q15. task-consent/request: an open issue (#1219) reports that minApprovals above
 
 PRIORITY 6. Other members, evidence and placement
 
-Q16. Notifications: notifications/notify and relay 0.1 (draft) are served by VTI only (VTA and VTC); we found no KW or TS use. Inbox list and dismiss exist only as VTI-named slugs (vta/notifications/*, vtc/notifications/*). Is a generic inbox slug wanted, and is there a second implementation planned?
+Q16. Notifications: notifications/notify and relay 0.1 (draft) are served by VTI only (VTA and VTC); we found no KW use. Inbox list and dismiss exist only as VTI-named slugs (vta/notifications/*, vtc/notifications/*). Is a generic inbox slug wanted, and is there a second implementation planned?
 Q17. Audit: audit/list 0.2 and audit/verify 0.1 (draft) have VTI evidence only. Same question: second implementation?
 Q18. Push: who serves push/register 0.2 (0.1 retired)? VTI does not (its mobile core is a client). Which role does a push gateway have in the specs, and is bindings/push the intended carriage for push/wake and provision?
 Q19. Vetting: vetting/request, session, attestation, decline 0.1 (draft) are produced and consumed by KW as applicant and vetter; VTI defines types but has no handler. Is there a second implementation, or should these stay family-level?
-Q20. Policy: policy/evaluate has versions 0.1 to 0.4 (TS maps to 0.3). Should a profile include policy/evaluate only, leaving upsert, list, get and delete out because policy content is governance?
+Q20. Policy: policy/evaluate has versions 0.1 to 0.4. Should a profile include policy/evaluate only, leaving upsert, list, get and delete out because policy content is governance?
 Q21. Directory: vtc/directory/query 0.1 and entries/list 0.2 are community-shaped. Is a generic card query wanted? (A generic form is our inference.)
 
 PRIORITY 7. Core boundary

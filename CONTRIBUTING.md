@@ -59,7 +59,7 @@ A `stdio:node --experimental-strip-types ...` adapter prints Node's "Type Stripp
 | keyring-wallet behind a stand-in carrier | `stdio:node --experimental-strip-types src/adapters/keyring-wallet/launcher.ts` | `KW_ROOT` (keyring-wallet checkout, default `../keyring-wallet`); `KW_JEST_CACHE`, `KW_HOST_TIMEOUT_MS` |
 | keyring-wallet over real DIDComm | `stdio:node --experimental-strip-types src/adapters/keyring-wallet-didcomm/launcher.ts` | `KW_ROOT`, `KW_JEST_CACHE`, `KW_HOST_TIMEOUT_MS`, `KW_HOST_MAX_MS`; `DIDCOMM_ROOT` (a directory whose `node_modules` holds Credo); `KW_DIDCOMM_VERSION` (`v1` default, or `v2`); `KW_DIDCOMM_PORT`, `CARRIER_PORT` |
 | keyring-wallet witness server over DIDComm | `stdio:node --experimental-strip-types src/adapters/witness-server/index.ts` with `--vectors vectors/witness` | `WITNESS_INVITATION_FILE` or `WITNESS_INVITATION_URL`; `DIDCOMM_ROOT`; `DIDCOMM_VERSION` (`v1` default, or `v2`); `CARRIER_PORT`, `WITNESS_REPLY_WAIT_MS` |
-| truststackers (original) | none: the original upstream has no trust-task boundary the suite can reach | none |
+| truststackers (original) | none: the suite has no adapter for the original upstream and cannot reach it | none |
 | Your own adapter | `stdio:<command>`, `http:<url>` or `module:<path>` | yours; start from `src/adapters/example-server/` and [docs/04 section 4](docs/04-suite-design.md#4-adapter-contract-built-typescript-types-client-and-example-server) |
 
 ### Wallet shared-connect developer switch (upstream issue 962)

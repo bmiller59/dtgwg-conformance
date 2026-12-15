@@ -30,7 +30,7 @@ What exists (all under this folder, runnable):
 | keyring-wallet witness server over DIDComm (`vectors/witness`) | `src/adapters/witness-server/` | Results: results/platforms/keyring-wallet.md. |
 | Task-force fixtures reused as oracle (`fixtures/proof`, `fixtures/consume`) | `vectors/imported/` | Copied unchanged with a SHA-256 per file. The source revision is not recorded (see `vectors/imported/PROVENANCE.json`). |
 
-**Third implementation: truststackers.** The suite has no adapter for it: the original repository has no Trust Task boundary the suite can reach (results/platforms/truststackers-original.md). The plan in [docs/06](06-truststackers-conformance-plan.md) describes the work that would be needed. The remaining engineering work and the one plainly open question (who contacts the task force) are in [docs/07](07-status-and-open-questions.md) section 4.
+**Third implementation: truststackers.** The suite has no adapter for it: the original repository is not reachable by the suite (results/platforms/truststackers-original.md). The one plainly open question (who contacts the task force) is in [docs/07](07-status-and-open-questions.md) section 4.
 
 Not built:
 

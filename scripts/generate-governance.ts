@@ -50,7 +50,7 @@ const probes: Omit<GovProbe, "probe">[] = [
       "docs/17 section 4: the harness declares an authority rule over nonce roles and compares each outcome with it only",
       NO_GOV,
     ],
-    source: src("acl/grant", "0.3", GRANT, PROPOSED), evidence: ["V3", "T6"],
+    source: src("acl/grant", "0.3", GRANT, PROPOSED), evidence: ["V3"],
   },
   {
     id: "GOV-D-004", kind: "differential", scenario: "consent-values", declares: ["roles", "consent"], requires: [EVALUATE],

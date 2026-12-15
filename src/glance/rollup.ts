@@ -342,7 +342,7 @@ export const COMPONENTS: ComponentCfg[] = [
   { id: "vti-client", name: "VTI client builders (sending side)", kind: "platform", surfaces: [{ subject: "vti", surface: "vti-emit" }], advisory: ["vti-upstream-emit", "vti-upstream-gap-emit", "vti-up-emit"] },
   { id: "kw", name: "keyring-wallet (wallet logic, stand-in carrier)", kind: "platform", surfaces: [{ subject: "keyring-wallet", surface: "keyring-wallet-shim" }], advisory: ["kw-upstream-shim", "kw-upstream-gap-shim", "kw-up-shim"], runMap: { platform: "keyring-wallet", surfaces: ["shim-gating"] }, sourceScan: { kw: true } },
   { id: "kw-witness", name: "keyring-wallet witness server (real DIDComm)", kind: "platform", surfaces: [{ subject: "keyring-wallet", surface: "keyring-wallet-witness" }], advisory: [] },
-  { id: "ts-original", name: "truststackers (original)", kind: "not-reachable", surfaces: [], advisory: [], note: "not reachable by the suite: no trust-task boundary upstream" },
+  { id: "ts-original", name: "truststackers (original)", kind: "not-reachable", surfaces: [], advisory: [], note: "not reachable by the suite: no adapter, no coverage figure" },
   { id: "reference", name: "Reference adapter (the suite checking itself, not a platform)", kind: "self-check", surfaces: [{ subject: "reference", surface: "reference" }], advisory: ["reference", "reference-gap", "reference-gap-advisory"], runMap: { notPlatform: "-promote-b\\d+-gating-reference$" } },
 ];
 

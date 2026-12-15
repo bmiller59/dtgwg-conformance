@@ -41,7 +41,7 @@ Derived from evidence that does not depend on results, in this order:
 | Receives any trust task | receive | presence of any receive item | adds the framework rule groups |
 | Source scan (code names it) | either | `results/coverage/matrix.json` `vti.served` (`vta`/`vtc`), `kw.referenced`/`kw.serves` | **comparison only**, printed as "source names N tasks outside the declared scope" (see 3.3); not in the denominator, because the scans are at newer commits than the measured builds (VTI main `71d524572` vs measured `26d0da81`; KW `969963df` vs measured `62af4d2d4`) |
 
-Normalisation (decision D245): each declared Type URI is mapped to its slug's **focus** version (the latest non-retired version). A slug whose latest is retired follows `supersededBy` to its successor's focus version. An item is **at latest** if one declared version is the focus version. Otherwise it is **behind**: in scope, not attempted at the latest version. That is the platform's version lag (D240, D248 class `platform`). Declared types with no task-force spec (truststackers' `urn:p2pts:*` ceremony types, `conformance/widget`) are listed apart as "outside the registry" and never counted.
+Normalisation (decision D245): each declared Type URI is mapped to its slug's **focus** version (the latest non-retired version). A slug whose latest is retired follows `supersededBy` to its successor's focus version. An item is **at latest** if one declared version is the focus version. Otherwise it is **behind**: in scope, not attempted at the latest version. That is the platform's version lag (D240, D248 class `platform`). Declared types with no task-force spec (for example `conformance/widget`) are listed apart as "outside the registry" and never counted.
 
 The reference adapter (the oracle) has as its scope every focus item the suite holds a check for, in either role.
 
@@ -259,7 +259,7 @@ Filled (keyring-wallet, real data):
 └───────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The truststackers card is one line: "Not reachable by the suite: no trust-task boundary upstream; no figure."
+The truststackers card is one line: "Not reachable by the suite: no adapter; no figure."
 
 ### 4.3 Expandable detail
 
