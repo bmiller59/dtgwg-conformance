@@ -8,7 +8,7 @@ Tags: (V) verified in a file or result when the underlying notes were written; (
 
 Sources: the coverage review for VTI and keyring-wallet (sections 5-6) and the ACL pairing note ([acl-understanding-pairing.md](acl-understanding-pairing.md)) summarised in [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md); the approval-spec review; the recorded decisions (see docs/16); suite docs [02-core-trust-task-criteria.md](../02-core-trust-task-criteria.md) and [04-suite-design.md](../04-suite-design.md).
 
-Pins. Kit (a local clone of the TF's registry repository): `origin/main` 0dbc98f1c (2026-11-14), the last locally cached state, not fetched (V; the working tree is on a feature branch, so versions were read with `git ls-tree origin/main`). Every spec in the registry is `draft` or `retired`; there is no `published` status (V, approval-spec review). VTI (verifiable-trust-infrastructure) 55327b668. keyring-wallet (KW) 62af4d2d, bifold HEAD 7e14c5124.
+Pins. Kit (a local clone of the TF's registry repository): `origin/main` 0dbc98f1c (2026-11-14), the last locally cached state, not fetched (V; the working tree is on a feature branch, so versions were read with `git ls-tree origin/main`). Every spec in the registry is `draft` or `retired`; there is no `published` status (V, approval-spec review). VTI (verifiable-trust-infrastructure) 55327b668. keyring-wallet (KW) 62af4d2d, bifold HEAD 7e14c5124. Truststackers (TS) code is under `p2p-trust-stack/packages`.
 
 ## 1. Standing principle (binds every profile below)
 
@@ -25,7 +25,7 @@ Out of scope: rooms and messaging (the recorded decision [RD5](../decisions/05-a
 Core as in docs/02 (V): 3b framework slugs (`trust-task-error`, `trust-task-next-step`, `trust-task-discovery`, optional `trust-task-control`, `trust-ceremony-receipt`); proposed 3b-DTG (`credential-exchange/{offer,request,issue,present}` and `task-consent/{request,decision}`; a scope proposal, not a published list); the VRC ceremony as ceremony-level 3c. 2L sits above these and names no reserved namespace. It reuses the mechanism docs/02 proposes for 3b-DTG: list `slug@version`, carry its own versioning. `task-consent/*` stays in 3b-DTG as the single approval primitive (the recorded decision); 2L-1 members add to it and never redefine it.
 
 Selection rule used (the coverage review, 5.2, plus docs/02):
-1. Recurrence gate: the task or cluster recurs on at least two platforms among KW (holder client) and VTI (server), or in the kit's cross-family fan-in (note 07, 1.3 as cited in the coverage review), and is not tied to one protocol design.
+1. Recurrence gate: the task or cluster recurs on at least two platforms among KW (holder client), VTI (server), Truststackers (TS), or in the kit's cross-family fan-in (note 07, 1.3 as cited in the coverage review), and is not tied to one protocol design.
 2. Neutrality gate (G1 of docs/02): the profile's mechanics can be written without fixing a role set, authority model or governance value. Where a member names a domain noun (community, member, VMC), the profile says so and keeps the governance part as declaration points. (inferred: docs/02's two gates are G1 neutrality and G2 framework coupling and are written for core membership; here G1 is applied as a profile test and G2 is not required, because 2L is not framework core.)
 Where a candidate has evidence from one platform only, the profile marks the member optional and records it as a gap (sections 5 to 9).
 
@@ -66,7 +66,7 @@ Part B, access control entries (ACL):
 - `acl/grant@0.3`, `acl/revoke@0.3`, `acl/change-role@0.3`, `acl/update@0.3`, `acl/show@0.3`, `acl/list@0.4`, `acl/swap-key@0.1`. The kit has 20 acl spec versions over these 7 slugs (V, ACL pairing proposal; the earlier brief said 14).
 
 Part C, policy and approval:
-- `policy/evaluate@0.4` (latest; draft). Which evaluate version VTI serves was not verified. Pin to be settled (see section 10).
+- `policy/evaluate@0.4` (latest; draft). Which evaluate version VTI serves was not verified; TS maps to `policy/evaluate/0.3` (`p2p-trust-stack/packages/core/src/services/trust-tasks/type-uris.ts:177`, V). Pin to be settled (see section 10).
 - `auth/step-up/start@0.2`, `auth/step-up/approve-request@0.5`, `auth/step-up/approve-response@0.7`, `auth/step-up/policy@0.2` (draft; approve-response has seven versions, VTI serves 0.7 and sends approve-request 0.5, V). Framing agreed in the approval-spec review: session elevation over the core approval primitive, using the same "approver's own DID" proof rule as `task-consent/decision@0.2` ("a delegated key is `notAnApprover`", V). The label "assurance elevation" was suggested; it collides with the profile name 2L-4 "Assurance", and the TF's own survey calls this "session elevation" (V, `docs/alignment/2026-10-20-trust-task-overlap-survey.md:337`). Flagged as an open question.
 - Referenced, not members: `task-consent/request@0.1`, `task-consent/decision@0.2`, `task-consent/granted@0.1` (core 3b-DTG; `granted` is advisory, "the grant lookup at re-submit is the real gate", V).
 
@@ -115,6 +115,7 @@ Must SKIP when undeclared (reason `governance-undeclared`): role-accepted, role-
 ### 5.7 Evidence of implementations
 - VTI: auth and acl served by VTA and VTC (`vta-service/src/trust_tasks/mod.rs` dispatch table; `vtc-service/src/trust_tasks/mod.rs` `DISPATCHED_URIS`; acl `vta-service/src/operations/acl_v0_2.rs`); step-up `vta-service/.../step_up.rs` (approve-response 0.7 served, approve-request 0.5 sent); task-consent `consent_request.rs` (send only), `task_consent::handle_decision` 0.2; policy `policy/{list 0.3,get,upsert 0.3,delete}`, VTC adds `activate`, `test`. All V per the coverage review.
 - KW: `bifold/packages/core/src/modules/trust-tasks/module/`: `VtaClient.ts` (ACL sends, `grantAdmin`, task-consent), `approvalRules.ts` (pinned versions), `stepUp.ts`, `oobSignInAgent.ts` (auth/oob, task-consent), `proofPurpose.ts`, `vtaDevices.ts`. (V for file hits; only the cited lines were read.)
+- TS: policy upsert and evaluate (`p2p-trust-stack/packages/core/src/services/trust-tasks/type-uris.ts:49-180`, envelope bridge `POST /trust-tasks` serving `policy/evaluate` only, the truststackers notes, section 0); `policy:*-authorized` and `ceremony:co-sign` vocabulary (the kit survey maps co-sign to `task-consent`, V approval-spec review); session cookie, proof-only planned (coverage review, A1). TS has no acl slugs found (inferred, not exhaustively searched).
 - Kit fan-in (V per coverage review): `acl/grant` referenced by 22 slugs in 8 families (highest after error); `task-consent/decision` 19 slugs / 7 families; step-up 29 slugs / 10 families; auth 44 slugs.
 - Hard-coded role assumptions, as evidence for why "configuration, not constant" matters (V, ACL pairing proposal section 5): VTI `vti-common/src/acl/mod.rs` (`enum Role {Admin, Initiator, Application, Reader, Monitor}`, `Monitor` default, `validate_role_assignment`), `acl_v0_2.rs:247` (`KNOWN_ROLES`); KW `VtaClient.ts:~2125` (`role: 'admin'`), `vtaDevices.ts:181`. The kit's `vtc/roles/define:builtInRole` (merged, draft maturity) presumes built-in roles. Neither implementation reads a governance document to learn roles.
 
@@ -157,6 +158,7 @@ SKIP when undeclared: approval-gated wipe or purge vectors without a declared ru
 ### 6.7 Evidence
 - VTI: VTA serves `vault/credentials/*` (all 0.1, `get` 0.2 only) and `device/*`; sends `push/wake`, `push/provision` (V, coverage review section 2.3, 2.5).
 - KW: `vtaDevices.ts` (device/register, push/register), `vtiCardVault.ts` and `approvalRules.ts` (vault/credentials/get), `EphemeralKeyManagementService.ts` (keys/sign). Heavy use per the KW report cited in the coverage review.
+- TS: none found (inferred, not exhaustively searched); recurrence therefore rests on VTI plus KW (server and client halves of one pair). Recommend stating this plainly to the TF.
 - Kit fan-in: vault 18 slugs; device and push 9 slugs (V per coverage review).
 
 ### 6.8 Known gaps
@@ -191,9 +193,10 @@ SKIP when undeclared: acceptance-policy vectors (`governance-undeclared`). Origi
 ### 7.7 Evidence
 - VTI: `notifications/{notify,relay}` served by VTA and VTC (V, coverage review 2.5).
 - KW: no `notifications/` string found in `bifold/packages/core/src/modules/trust-tasks/module/` (grep, V); it has inbox handlers (`vtiInbox.ts`, `vtiCommunityNotices.ts`). So KW evidence for notify is absent.
+- TS: none found (inferred).
 
 ### 7.8 Known gaps
-The recurrence gate is NOT met on current evidence: only VTI serves the tasks and no second platform sends or serves them. Options: (1) keep 2L-3 as a profile pending a second implementation, marked provisional; (2) fold `notifications/*` into 2L-1 or leave it a domain item until KW implements it. Recommendation: option 1, marked provisional, because five profiles were decided (the recorded decision) and the cost of the marker is small; no recommendation is made on where the generic list/dismiss slug should live (question to the TF).
+The recurrence gate is NOT met on current evidence: only VTI serves the tasks and no second platform sends or serves them. Options: (1) keep 2L-3 as a profile pending a second implementation, marked provisional; (2) fold `notifications/*` into 2L-1 or leave it a domain item until KW or TS implement it. Recommendation: option 1, marked provisional, because five profiles were decided (the recorded decision) and the cost of the marker is small; no recommendation is made on where the generic list/dismiss slug should live (question to the TF).
 
 ## 8. Profile 2L-4: Assurance
 
@@ -217,13 +220,13 @@ Proposed (inferred): `2l-4`, parts `2l-4.audit`, `2l-4.receipts`. Mechanism per 
 Who may read the audit log; retention; which events are logged; whether receipts are required for which ceremonies; for status, any revocation authority and policy (not drafted). All deployer choices.
 
 ### 8.6 Conformance
-May check: audit payload shapes and error codes (probe); log verification result shape; receipts (RCPT vectors, existing; KW runs them, VTI SKIP "not offered", V). 
+May check: audit payload shapes and error codes (probe); log verification result shape; receipts (RCPT vectors, existing; KW and TS run them, VTI SKIP "not offered", V). 
 Must not check: what is logged, who may read, retention; whether receipts are mandatory.
 SKIP when undeclared: audit-access vectors without a declared reader rule (`governance-undeclared`); RCPT without `receiptVerify`.
 
 ### 8.7 Evidence
-- Audit: VTI `audit/list` 0.2 and `audit/verify` 0.1 (VTA, VTC); KW: no `audit/` string found in its module directory (grep, V). Single-platform evidence; recurrence gate not met for audit (see 8.8).
-- Receipts: `trust-ceremony-receipt` with 70 RCPT vectors measured on KW; related tasks `vtc/join-requests/submit-receipt`, `vta/pcs/voter/receipt` (V, coverage review).
+- Audit: VTI `audit/list` 0.2 and `audit/verify` 0.1 (VTA, VTC); KW: no `audit/` string found in its module directory (grep, V); TS: none found (inferred). Single-platform evidence; recurrence gate not met for audit (see 8.8).
+- Receipts: `trust-ceremony-receipt` with 70 RCPT vectors measured on KW and TS; related tasks `vtc/join-requests/submit-receipt`, `vta/pcs/voter/receipt` (V, coverage review).
 - Status and revocation (evidence for the TF, V from the approval-spec review and coverage review): `vta/credentials/revoke@0.1` (draft; must report `alreadyRevoked`; for profiles with `credentialStatus` "the consumer MUST also flip the credential's published status-list bit" and return `statusListIndex`); `vtc/endorsements/revoke@0.1` (flips its bit on the community Revocation status list); scattered per-domain revokes `vtc/vetting/revoke-statement`, `vtc/badges/awards/revoke`, `vtc/invitations/revoke`, `git-trust/revoke`, `rooms/revocations/{get,put}`. VTI also has an HTTP status-list module in `vtc-service` (not a task). No verb in `credential-exchange` (docs/02: "No revoke verb exists for credentials yet; the DTG credential specification lists one, so it is a gap, not a member"). No spec defines the status list, its fetch or a status query; `SPEC.md` mentions "the status list it consulted" only as something an error must not leak (line 1278). The TF has no issue or PR on it (approval-spec review: `gh search issues` for status list, revocation status, credential status, revoke credential returned no relevant hit; #337, closed, is about listing only; GitHub Discussions and meetings not checked).
 
 ### 8.8 Known gaps
@@ -264,6 +267,7 @@ SKIP when undeclared: any vector needing an admission rule, manifest, vetter set
 ### 9.7 Evidence
 - VTI: `vtc/invitations/*`, `join-requests/*`, `members/vmc`, `request-vmc` (VTC serves or sends), directory `vtc/directory/*`; no handler for `vetting/*` (V).
 - KW: `module/joinWire.ts`, `joinManifest.ts`, `joinSubmission.ts`, `vtiMemberVmc.ts`, `vtiInvitationOffer.ts`, `vtiVetting.ts`, `vettingSchemas.ts`, `hiddenVettingAdapter.ts`, `directoryDisclosure.ts`, `vtiCommunityNotices.ts` (file hits V).
+- TS: ceremonies `member-onboarding`, `member-invitation`, `vrc-personhood` and credential vocabulary `credential:membership-vmc`, `credential:onboarding-vmc`, `credential:invitation-vic` (`p2p-trust-stack/packages/core/src/services/trust-tasks/type-uris.ts:49-145`, V per TS note); credential-exchange boundary `.../trust-tasks/boundary/credential-exchange.ts`. TS ceremony documents are DB rows, not wire envelopes (TS note section 0), so the TS evidence is vocabulary-level (inferred reading).
 - Kit: ceremony `vtc/member-onboarding/0.1` (tasks use `credential-exchange/issue`), `vetting/identity-vetting/0.1`; vetting 49 slugs; directory and persona 33 slugs (V per coverage review).
 
 ### 9.8 Known gaps
@@ -279,15 +283,16 @@ Inferences used in this draft:
 2. G2 not required for 2L, G1 applied at profile level (docs/02 states the gates for core only).
 3. Part-level claims (`2l-1.acl` and similar) and the minimum member set for a claim.
 4. Excluding `policy/{upsert,get,list,delete}` from 2L-1.
-5. `policy/evaluate` version pin (0.4 latest; VTI-served version not verified).
+5. `policy/evaluate` version pin (0.4 latest; VTI-served version not verified; TS maps 0.3).
 6. Session vectors (challenge, authenticate, refresh, whoami) as described are derived from task purposes, not from existing vectors.
 7. `consent/*` not served by KW (carried from earlier notes).
-8. No KW evidence for device, push, notifications, audit (greps are not exhaustive).
+8. No TS acl slugs; no TS or KW evidence for device, push, notifications, audit (greps are not exhaustive).
 9. Idempotent `device/register`, `device/disable` effects as checkable behaviour.
 10. Listing `trust-ceremony-receipt` by reference in 2L-4 only.
 11. Treating `keys/sign` as optional in 2L-2.
 12. The `governance-undeclared` SKIP reason and the adapter `governance` capability block (proposed in the ACL pairing proposal; suite has neither).
-13. 2L-3 provisional status and the replacement of `vta/notifications/*` by a generic inbox slug, which no source proposes.
+13. Reading TS ceremony evidence as vocabulary-level.
+14. 2L-3 provisional status and the replacement of `vta/notifications/*` by a generic inbox slug, which no source proposes.
 
 Open questions (recommendation first where there is one):
 1. `consent/*` placement. Recommendation: leave out of 2L until a second implementation exists (evidence VTI only); optional member group in 2L-1 is the compatible alternative. Not yet decided.
@@ -301,7 +306,7 @@ Open questions (recommendation first where there is one):
 9. Whether to keep `trust-ceremony-receipt` listed in 2L-4.
 10. Whether `policy/*` management belongs in 2L at all.
 11. Push gateway role: which slugs a gateway serves (unchecked).
-12. Whether to claim `policy/evaluate` on VTI evidence alone.
+12. Whether to claim `policy/evaluate` on VTI evidence plus one TS mapping.
 
 ## 11. Not done
 No `git fetch` of the TF (cache may lag origin); no GitHub Discussions; no builds, runs or tests; no search of other platforms' trees; individual version of each VTC-served task not re-verified; #904 and #78 read as in the ACL pairing proposal (no re-read this session).

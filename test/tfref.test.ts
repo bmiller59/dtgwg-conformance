@@ -127,7 +127,7 @@ describe("candidate channel (decision 79 by the project owner)", () => {
   it("implementedBy is what the recorded results show, not a hard-coded value", NEEDS_RUNS, () => {
     const wsh = deriveImplementedBy((id) => id.startsWith("WSH-"));
     const td = deriveImplementedBy((id) => id.startsWith("TD-"));
-    assert.ok(wsh.includes("keyring-wallet") && !wsh.includes("truststackers"), `witness-share platforms: ${wsh.join()}`);
+    assert.ok(wsh.includes("keyring-wallet") && wsh.includes("truststackers"), `witness-share platforms: ${wsh.join()}`);
     assert.ok(!wsh.includes("verifiable-trust-infrastructure"), "VTI skips every witness-share vector");
     for (const v of cands) {
       const c = v.source.candidate!;

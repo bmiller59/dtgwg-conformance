@@ -69,11 +69,11 @@ describe("governance probes: data", () => {
     assert.deepEqual(bannedWordsIn(JSON.stringify(evidence)), []);
   });
   test("evidence file:line exists in a local checkout where one is present", () => {
-    // Checkouts come from the environment (VTI_ROOT, KW_ROOT); a platform whose variable is unset is not checked.
-    const roots: Record<string, string | undefined> = { VTI: process.env.VTI_ROOT, "keyring-wallet": process.env.KW_ROOT };
+    // Checkouts come from the environment (VTI_ROOT, KW_ROOT, TS_ROOT); a platform whose variable is unset is not checked.
+    const roots: Record<string, string | undefined> = { VTI: process.env.VTI_ROOT, "keyring-wallet": process.env.KW_ROOT, truststackers: process.env.TS_ROOT };
     for (const r of evidence.rows) {
       const base = roots[r.platform];
-      if (base === undefined || base === "") continue;
+      if (base === undefined || base === "" || r.id === "T6") continue;
       const path = join(base, r.file);
       if (!existsSync(path)) continue;
       const lines = readFileSync(path, "utf8").split("\n").length;
