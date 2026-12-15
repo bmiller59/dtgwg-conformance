@@ -242,4 +242,10 @@ How the adapters reach each platform, and findings that are not a vector result.
 - A malformed, unmatched or deferred `credential-exchange/query` gets no reply. Held and not held are then indistinguishable to the verifier, as the query text asks, but the explicit sentence that a deferred query is answered `consentRequired` (CEX-022) is not met: a class A finding. CEX-019, 020 and 023 are class B: the error reply there is a framework SHOULD, and `noMatch` is expected but not required by the query text.
 - Driven through its own builders as a producer, the wallet sends `push/register` 0.2 without `recipient` and `issuedAt` (one emit FAIL).
 
-**Ceremony receipts across the platforms.** Neither keyring-wallet nor VTI records or verifies `trust-ceremony-receipt` documents, so group RCPT is SKIP for both and only the reference verifier exercises it. keyring-wallet sends the `ceremony` member `{enactment, step}` in its shared-connect flow only; VTI carries the member through routed error responses and ships generated receipt types. The only verifier in the registry is the Rust crate `trust-tasks-ceremony` (a four-valued outcome); TypeScript and Go carry generated types only.
+**truststackers.**
+
+- The original repository is not reachable by the suite: it has no trust-task boundary, and the adapter exits at start-up ([docs/14 section 6](14-interoperability-tracking.md#6-truststackers-the-original-repository-not-reachable-by-the-suite)).
+- Its proof package caps a UTC offset at 14:00, while the TF fixture and the registry runtime accept 23:59; the suite's copy follows the fixture. Not reported upstream (no outward contact).
+- Its published proof package does not install beside runtime 0.29.0 under npm (peer range), which is why the suite has its own `did:key` signer and verifier.
+
+**Ceremony receipts across the platforms.** None of keyring-wallet, VTI or truststackers records or verifies `trust-ceremony-receipt` documents, so group RCPT is SKIP for all three and only the reference verifier exercises it. keyring-wallet sends the `ceremony` member `{enactment, step}` in its shared-connect flow only; VTI carries the member through routed error responses and ships generated receipt types. The only verifier in the registry is the Rust crate `trust-tasks-ceremony` (a four-valued outcome); TypeScript and Go carry generated types only.

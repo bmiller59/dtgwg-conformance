@@ -25,7 +25,7 @@ export const SOURCES: Source[] = [
 
 /** Reported separately and never paired: no run, so no vector both ran. */
 export const NOT_REACHABLE = [
-  { label: "truststackers (original)", run: "2026-11-15-truststackers-base", reason: "the suite has no adapter for the original repository; 0 vectors could be run" },
+  { label: "truststackers (original)", run: "2026-11-15-truststackers-base", reason: "the original repository's main (d7ebe8f) has no trust-task boundary or conformance adapter; 0 vectors could be run" },
 ];
 
 type Status = "PASS" | "CLARIFY" | "SKIP" | "KNOWN-FAIL" | "FAIL";

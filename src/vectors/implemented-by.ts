@@ -31,13 +31,13 @@ function committedImplementedBy(): Map<string, string[]> {
   return out;
 }
 const fromCommitted = (want: (id: string) => boolean): string[] =>
-  [...new Set([...committedImplementedBy()].filter(([id]) => want(id)).flatMap(([, p]) => p).filter((p) => platformOf(p) !== null))].sort();
+  [...new Set([...committedImplementedBy()].filter(([id]) => want(id)).flatMap(([, p]) => p))].sort();
 
 /** Map a run's `impl` name to the platform it measures; null for the suite's own reference adapters and mutants. */
 export function platformOf(impl: string): string | null {
   if (impl.startsWith("reference")) return null;
   if (impl.startsWith("keyring-wallet")) return "keyring-wallet";
-  if (impl.startsWith("truststackers")) return null; // no public run exists for it: never counted as an implementer
+  if (impl.startsWith("truststackers")) return "truststackers";
   if (impl.startsWith("verifiable-trust-infrastructure") || impl.startsWith("vti")) return "verifiable-trust-infrastructure";
   if (impl.startsWith("witness-server")) return null; // a carrier-side server, not a platform under test for these vectors
   return impl;

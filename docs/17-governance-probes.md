@@ -79,7 +79,7 @@ The honesty check has its own non-vacuity: lying variants of the reference adapt
 
 ## 6. Static evidence
 
-`results/governance-evidence.json` holds what the governance audit ([proposals/governance-baked-in-audit.md](proposals/governance-baked-in-audit.md)) read in the code of two platforms, with file, line, commit, whether a declaration path exists, whether the text of the specification fixes the value, and a kind. It is data, never executed, shown as "Static governance evidence (not a test result)", alphabetical by platform, never counted. Every row was re-read at its location before inclusion; rows that could not be re-read were left out (the audit has more rows than this file). A test checks that each cited line exists where a local checkout is present.
+`results/governance-evidence.json` holds what the governance audit ([proposals/governance-baked-in-audit.md](proposals/governance-baked-in-audit.md)) read in the code of three platforms, with file, line, commit, whether a declaration path exists, whether the text of the specification fixes the value, and a kind. It is data, never executed, shown as "Static governance evidence (not a test result)", alphabetical by platform, never counted. Every row was re-read at its location before inclusion; rows that could not be re-read were left out (the audit has more rows than this file). A test checks that each cited line exists where a local checkout is present.
 
 ## 7. How to read a result
 

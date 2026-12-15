@@ -4,6 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { compute, NOT_REACHABLE } from "../scripts/interop-matrix.ts";
+import { join } from "node:path";
+import { runsDir } from "../src/results-dir.ts";
 import { NEEDS_RUNS, RESULTS } from "./helpers.ts";
 
 const read = (p: string): string => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -29,5 +31,11 @@ test("the top-level docs use the split names", () => {
     const t = read(f);
     assert.match(t, /truststackers \(original\)/, f);
     assert.doesNotMatch(t, /truststackers \(with [^)]*\)|truststackers \(base\)/, f);
+  }
+});
+
+test("the truststackers run folders carry a Code measured line", NEEDS_RUNS, () => {
+  for (const r of ["2026-11-14-truststackers-i5", "2026-11-14-truststackers-i6", "2026-11-15-truststackers-bridge-query", "2026-11-15-truststackers-base"]) {
+    assert.match(readFileSync(join(runsDir(RESULTS), r, "README.md"), "utf8"), /\| Code measured \|/, r);
   }
 });

@@ -310,7 +310,7 @@ export function pinFor(ref: string, pins: Record<string, string> = loadPins()): 
 export interface Classified { slug: string; version: string; ref: string; note?: string; candidate?: CandidateInfo; tfRef?: TfRef }
 
 const WSH_TEXT = "docs/10-witness-share-profile.md";
-/** The witness-share candidate: implemented by whichever platforms the recorded results show executing it (keyring-wallet at the time of writing). */
+/** The witness-share candidate: implemented by whichever platforms the recorded results show executing it (keyring-wallet, truststackers via a stand-in at the time of writing). */
 export function witnessShareCandidate(idPrefix: "WSH-" | "TD-"): CandidateInfo {
   return {
     implementedBy: deriveImplementedBy((id) => id.startsWith(idPrefix)),
