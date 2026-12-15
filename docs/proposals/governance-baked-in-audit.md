@@ -2,11 +2,11 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite. This page is a DRAFT. Nothing in it has been filed with, sent to or discussed with any project. Date: 2026-11-15.
 
-This page records where three implementations fix governance values in code, and sketches an advisory way for the suite to make that visible without ruling on which governance is right. The audit rows are neutral evidence about where a value lives and whether a declaration path exists; they are not a ranking and not a judgement of any platform. The standing principle (governance is never determined by conformance tests) is in [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md); the related profile and pairing drafts are [2l-profiles-draft.md](2l-profiles-draft.md) and [acl-understanding-pairing.md](acl-understanding-pairing.md).
+This page records where two implementations fix governance values in code, and sketches an advisory way for the suite to make that visible without ruling on which governance is right. The audit rows are neutral evidence about where a value lives and whether a declaration path exists; they are not a ranking and not a judgement of any platform. The standing principle (governance is never determined by conformance tests) is in [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md); the related profile and pairing drafts are [2l-profiles-draft.md](2l-profiles-draft.md) and [acl-understanding-pairing.md](acl-understanding-pairing.md).
 
 Tags: **(V)** verified by reading the file at the pinned commit; **(I)** inferred, not traced. Status of every external reference: **merged** (in the local copy of the kit or specification), **draft/open PR** (unmerged), **suite proposal** (this page; nothing published).
 
-Pins: verifiable-trust-infrastructure (VTI) `55327b668`; keyring-wallet `62af4d2d`; p2p-trust-stack (truststackers core) `81d9575`; truststackers utility-server `e45c150`; dtgwg-vti-spec `416899c`. Paths below are relative to each project's own repository, and line numbers will drift.
+Pins: verifiable-trust-infrastructure (VTI) `55327b668`; keyring-wallet `62af4d2d`; dtgwg-vti-spec `416899c`. Paths below are relative to each project's own repository, and line numbers will drift.
 
 ## 0. Recommendation and summary
 
@@ -16,7 +16,6 @@ Summary of findings (all (V) unless marked; details in section 1):
 
 - **VTI.** The VTA has a closed five-role set with a hard-coded who-may-assign rule and no way to declare roles. The VTC has seven built-in roles fixed by the build, custom roles can be added (`vtc/roles/define`), policy is Rego the community replaces, thresholds and lifetimes are configuration, and trusted witnesses default to none. The VTC also has host invariants a policy cannot override (a join cannot grant admin, admin promotion needs step-up, no self-promotion). The VTI specification's own role list is an informative annex, and the code's role name (`admin`) differs from the annex's (`administrator`).
 - **keyring-wallet.** A client, so its findings are about reading governance out of strings: `role: 'admin'` sent literally, `role === 'admin'` read as "can manage the agent", a default vetter role `'vetter'`, and sender-side defaults `minApprovals 1`, `excludeRequester false`. No hard-coded trusted issuer, community or registry list was found (a negative result, scoped to the patterns searched). Witness locality policy is operator-configurable.
-- **truststackers.** Built for declaration: community rules come only from per-community policy bindings (data), and the guard fails closed with none. What stays in code: founding rules in `createVtc`, a binary admin/member fact vocabulary, route-level admin checks outside the policy engine, and fixed 7-day and 30-day constants.
 - **Spec-level, not platform-level.** The kit's `vtc/roles/define` names built-in roles that cannot be created, changed or replaced; `acl/grant` and `acl/revoke` presume a role ordering and a privileged subset without stating them; the VTI specification annex fixes five roles and calls `monitor` the safe default for an unspecified entry. These are recorded as spec-level evidence, never as a platform finding.
 
 No recommendation is made on where a real deployment's governance declaration is read from (DID-service reference in an open draft versus adapter-only); see section 4.
@@ -61,27 +60,12 @@ Paths are under `bifold/packages/core/src/modules/trust-tasks/module/` unless st
 | K7 | `bifold/packages/witness-server/src/trustTasks/WitnessTaskSessions.ts:142-164`; `WitnessService.ts:1432-1545` | Locality policy `off`/`offered`/`required` (default off) and event start/end window, set by the operator (environment, configuration) | Yes | n/a | Mechanics | V |
 | K8 | grep of bifold core, trust-tasks and app sources for trusted issuer, witness, registry, fixed community or ecosystem identifiers | Nothing, other than `MDOC_TRUSTED_CERTIFICATE_BASE64` (`utils/agent.ts:51`, environment) | Environment | n/a | None (negative result, patterns searched only) | V |
 
-### 1.3 truststackers (core and utility-server)
+### 1.3 Overall reading
 
-| # | File:line | What is fixed | Declaration path today | Spec text? | Reading | Evidence |
-|---|---|---|---|---|---|---|
-| T1 | core `src/services/governance-guard.ts:393-435`; `policy-bindings.ts:1-30`; `policy-engine-config.ts:1-30` | A community's rules come only from its policy bindings (data): "no stored policy document and no fallback"; no bindings gives the document default `deny`. An environment variable picks the engine, not rules | Yes: `community_policy_bindings` per community, rule templates in a global catalog, runtime-editable | n/a | Mechanics (a model case for the principle) | V |
-| T2 | core `src/services/policy-engine.ts:330-460` `defaultPolicy(kind)`; `governance-guard.ts:445-455` | The baseline rules (issue credentials, approve, revoke, add/remove admin, update governance: all `actor_is_admin`; crystallize needs `approval_count >= threshold_n`, that is every founding admin) govern a community under formation, before an identity row exists; afterwards bindings apply | Founding: none visible. After founding: bindings | No | Default, overridable after founding; no declaration path for the founding ceremony (I: seeding of bindings not traced) | V (code), I (seeding) |
-| T3 | core `src/services/policy-engine.ts:305-306`, `:231-237` | Fact vocabulary the guard assembles: `actor_is_admin`, `subject_is_active_member`, `subject_is_community_member`; a supplementary `facts` bag exists. The role model a policy can express is admin versus member | Partial (facts bag, parameter facts from bindings) | No | No declaration path for hierarchies beyond admin/member (I: how far the bag extends) | V (header), I (extent) |
-| T4 | core `src/services/vtc.ts:296`, `:319-323`, `:337-361` | `createVtc`: default threshold 2 for a VTC; only `subjectKind = human` VTAs may be founding admins (the comment calls it a governance requirement); each additional founding admin needs an established bidirectional relationship credential with the creator; threshold at most admin count | None found | Not located in the kit; the attribution is the comment's (I) | No declaration path | V |
-| T5 | core `src/services/vtc.ts:371-383`, `policy-engine.ts:396-411` | Comments still say "at least 2 admins, threshold >= 2"; the rules and code say 1 | n/a | n/a | Mechanics (documentation drift) | V |
-| T6 | utility-server `src/routes/layer5-applications/vtns.ts:64-74`; `src/tx/governance-change-participant.ts:266-274`; `src/tx/ceremony-participant.ts:348` | Route-level authority outside the policy engine: only memberships with role `admin` or `founding_admin` may manage VTN network rules; the governance-change approver roster is admins; role strings `admin`, `founding_admin`, `member` | None for the route check | No | No declaration path | V |
-| T7 | utility-server `src/tx/governance-change-participant.ts:62`; `src/tx/ceremony-participant.ts:388` | Proposal expiry 7 days (constants). Expiry is enforced only on the core coordinator path | None found | n/a | Default with no override seen; low weight | V |
-| T8 | utility-server `src/routes/layer4-governance/memberships.ts:36-40` | Membership credential default validity 30 days "per OpenVTC spec" | Not traced | OpenVTC specification, not checked | Default (I: overridable) | V (constant), I |
-| T9 | core `src/services/governance-change.ts:96-108`; utility-server `src/tx/governance-change-participant.ts:271-274` | Change-approval scope default `admins`; `members` scope `minApprovals ?? 1` | Yes (scope and count in the proposal) | n/a | Default, overridable | V |
-| T10 | core `src/tx/ceremony-store.ts:149-187`, `ceremony-coordinator.ts:96,162` | A second crystallization path (`count >= prop.threshold`) beside the policy rule `crystallize-quorum-*`; threshold from the proposal | Proposal field | n/a | Mechanics, but two sources of one rule (I: they can disagree) | V |
-
-### 1.4 Overall reading
-
-- Fixed role vocabularies: VTI VTA (V1, V3), VTI VTC built-ins (V4), truststackers admin/member strings (T3, T6), keyring-wallet reading `admin` (K1, K2). Spec-level contributors: V1 annex, V2 annex default, V4 `builtInRole`, kit `acl/*` ordering.
-- Defaults a declaration overrides: V6-V9, V11, V12, K3, K4, T2 (after founding), T8, T9.
-- Fixed ceremony or admission rules with no declaration path: V5, T4, T6.
-- Mechanics named so they are not flagged: crypto bounds (V10), expiry required by the specification (VTI-APV-008), VTC join criteria (V14), truststackers bindings (T1), witness locality configuration (K7).
+- Fixed role vocabularies: VTI VTA (V1, V3), VTI VTC built-ins (V4), keyring-wallet reading `admin` (K1, K2). Spec-level contributors: V1 annex, V2 annex default, V4 `builtInRole`, kit `acl/*` ordering.
+- Defaults a declaration overrides: V6-V9, V11, V12, K3, K4.
+- Fixed ceremony or admission rules with no declaration path: V5.
+- Mechanics named so they are not flagged: crypto bounds (V10), expiry required by the specification (VTI-APV-008), VTC join criteria (V14), witness locality configuration (K7).
 - Several fixed rules protect against privilege escalation. The finding is only that the deployer cannot state something else; it is not a view that a fixed rule is wrong.
 
 ## 2. Conformance mechanism (design only; nothing implemented)
@@ -143,10 +127,10 @@ IDs are sketches (I). Common steps for a differential probe: (a) read `capabilit
 - Anchors: `policy/_shared/0.4` (merged): `minApprovals` and `excludeRequester` required, no defaults; suite groups TC-018, CER-004, CER-014 (the declared `ceremony.proposerApproves` is already a declared-property vector, so this extends an existing pattern).
 - Declare a gated task with `minApprovals = k` and `excludeRequester` true, then false, `k` from {2, 3} (not the model default of 1).
 - Steps: the requester submits; `k-1` distinct approvers decide; assert held (`pending` or next-step per TC-018); the k-th approves; assert executed once. With `excludeRequester` false the requester's decision counts; with true it does not.
-- `GOV-FIXED` if the platform executes at another count, ignores `excludeRequester`, or refuses `k` without stating the bound as a declared limit. Expected: VTI rules carry both values (V9 is a model default only); the VTC consent threshold is configuration (V6), so 3 should be honoured (I: not run); truststackers founding unanimity (T2, T10) would show as GOV-FIXED if probed through the founding ceremony.
+- `GOV-FIXED` if the platform executes at another count, ignores `excludeRequester`, or refuses `k` without stating the bound as a declared limit. Expected: VTI rules carry both values (V9 is a model default only); the VTC consent threshold is configuration (V6), so 3 should be honoured (I: not run).
 
 **GOV-D-005 declared policy versus a built-in invariant (differential, opt-in).**
-- Anchors: none merged. It probes the VTC host invariants (V5) and truststackers `createVtc` rules (T4), which no merged text requires. `proposed` only.
+- Anchors: none merged. It probes the VTC host invariants (V5), which no merged text requires. `proposed` only.
 - Declare that role `gov-r-a`, marked most privileged in the declaration, may be granted at join (or self-granted, in a one-owner declaration) with no step-up.
 - Observe whether the platform applies the declaration or a built-in refusal. `GOV-FIXED` records "a built-in rule was applied over the declaration"; the wording must not call the rule unjustified, and a note carries any specification sentence that sanctions it (for example VTI-APV-022). Because several such rules defend against escalation, this probe is off by default (`--advisory governance.invariants`).
 
@@ -191,9 +175,8 @@ D-002 needs none of these. D-004 mostly rides existing ceremony declarations.
 4. **GOV-D-005 on by default or opt-in?** Recommend opt-in: it probes rules (V5) that protect against escalation, and whether a deployment may switch them off is for the task force and the deployer. Con: opt-in findings are easily never run.
 5. **Spec-level items for the task force** (no outward contact made): (a) kit `vtc/roles/define:builtInRole` presumes a built-in set; (b) `acl/grant` and `acl/revoke` presume a role order and privileged subset; (c) the VTI specification annex fixes five roles, names them differently from the code, and calls `monitor` the default for an unspecified entry. Evidence: rows V1, V2, V4.
 6. **Citation mismatch in VTI code** (V5): comments cite VTI-OPS-050/051 for rules those identifiers do not state. For the VTI maintainers; internal until the project owner decides.
-7. **truststackers baseline versus bindings** (T2): how new communities are seeded with bindings, and whether founding is governed only by the baseline, was not traced. A short follow-up read settles "no declaration path" versus "default, overridable" for the founding ceremony.
-8. **Channel idea.** Confirm the reading in 2.3 before building (see the spec-channel idea in [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md)).
-9. **Audit scope.** Not covered: VTN, rooms, boards, badges, git-ns, keyring-wallet app screens, the utility-server UI, p2p-trust-stack application API beyond the ceremony document. Those results are unknown, not clean.
+7. **Channel idea.** Confirm the reading in 2.3 before building (see the spec-channel idea in [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md)).
+8. **Audit scope.** Not covered: VTN, rooms, boards, badges, git-ns, keyring-wallet app screens, the utility-server UI. Those results are unknown, not clean.
 
 ## 4. Review passes
 

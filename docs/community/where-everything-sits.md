@@ -48,11 +48,11 @@ The Trust over IP stack as this suite divides it ([docs/01](../01-layer-model.md
         +-------------------+--------------------+---+
         v                   v                    v
  VTI                 keyring-wallet       truststackers
- agent (VTA) and     wallet logic on a    TrustStackers/
- community (VTC)     stand-in carrier;    p2p-trust-stack main
- services in         Credo agent over     d7ebe8f: no trust-task
- process; live VTC   real DIDComm v1 and  boundary, so NOT
- over HTTPS; VTI's   v2; witness server   REACHABLE (0 checks ran)
+ agent (VTA) and     wallet logic on a    (original)
+ community (VTC)     stand-in carrier;
+ services in         Credo agent over     no adapter, so NOT
+ process; live VTC   real DIDComm v1 and  REACHABLE (0 checks ran)
+ over HTTPS; VTI's   v2; witness server
  own sender (emit)   over real DIDComm
 ```
 
