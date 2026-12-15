@@ -13,6 +13,8 @@ How to read what a run of the suite prints and writes, and what a figure may and
 - **SKIP**: the adapter does not offer what the vector needs. A SKIP is never a pass and never a failure; every SKIP says why (not applicable, not reached, or a different version).
 - **SKIPPED-SAFETY**: the vector would change state and the run was not told the adapter is disposable (`--allow-effects`). It is neither a pass nor a failure.
 
+**Not measured** and **not applicable** are different. Not applicable means the platform does not offer the task or feature, so there is nothing to test. Not measured means the thing matters but the suite has no vector for it, as with the user-perceived degree of interoperability, which is assessed by evidence, not vectors ([docs/12](12-interoperability-interworking-meta-layer.md)).
+
 In the quick start, the 3 SKIP are vectors that need a capability the reference adapter does not declare, and the 68 CLARIFY rest on open points in the specifications.
 
 ## Reach, channels and tiers

@@ -26,6 +26,15 @@ The fields in [38-vector-record.md](38-vector-record.md) took shape in the publi
 
 The suite's reading of these ideas is its own; crediting a contribution does not mean the contributor endorses the suite.
 
+## Contributors in DTGWG discussions 914 and 1367
+
+Ideas from the public discussions of the roadmap to Trust Task conformance (trustoverip/dtgwg-trust-tasks-tf discussion 914) and of the interoperability and conformance testing framework and approach (discussion 1367). Credited for the specific ideas, which are the contributors' own:
+
+- **Nicky Hickman**: the user-perceived degree of interoperability (marked as not measured, assessed by evidence), the harm framing, and the suggestion of a shared map.
+- **Sankarshan Mukhopadhyay**: the community separation scenario idea and the durable-claims invariant.
+
+The suite's reading of these ideas is its own; crediting a contribution does not mean the contributor endorses the suite.
+
 ## Other sources the suite uses
 
 - The Trust Tasks framework and task specifications, and the task-force conformance fixtures reused unchanged under `vectors/imported/` (see `vectors/imported/PROVENANCE.json` and the licence note in `NOTICE`).
