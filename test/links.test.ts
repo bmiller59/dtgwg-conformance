@@ -11,6 +11,7 @@ import { SUITE_ROOT } from "../src/vectors/source.ts";
 /** Files whose links are not checked, and why. */
 const EXEMPT: ReadonlyArray<{ pattern: RegExp; why: string }> = [
   { pattern: /^results\/TEMPLATE-run\//, why: "templates: their links are placeholders filled in when a run is recorded" },
+  { pattern: /^vectors\/imported\//, why: "task-force files copied unchanged: their links are relative to the task-force repository" },
 ];
 
 function tracked(): string[] | undefined {

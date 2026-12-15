@@ -63,10 +63,10 @@ export const CONTRACT_VERSION = "0.1";
  * `skipIfOptional`). The loader rejects a vector that names any other; the runner warns (fails under `--strict`) when an adapter
  * declares any other, since a misspelt name would otherwise turn every vector that needs it into a silent SKIP.
  * Meanings: see `Capabilities.optional`; `authorised` (the harness actors hold, on the deployment, the standing every task the vectors send requires, so a vector that asserts success may expect the task's own response; this includes community membership and an administrator role, not only permission: the asserted vectors depend on the actor being a member where the task answers `notMember` or `notAMember`, and an administrator where it answers `notAdministrator`; R-06; and a witness whose own policy accepts the harness actors' sessions, where the task answers `witness/session:refused`; S-01), `attested` (Tier 2 attested sub-group), `control` (a control channel the harness drives),
- * `binding.requireBearer` (the HTTPS binding requires a bearer token), `governance.declare` (the adapter implements `declareGovernance`),
+ * `react.vta` (the implementation's own client code can be driven against a scripted provider at its provider port, through the `react` trigger action: the HCP reaction vectors, docs/41), `initiate.productDocuments` (the documents of an `initiate` step are built and signed by the implementation's own product code, not by a harness builder: the paired keyring row, docs/41), `binding.requireBearer` (the HTTPS binding requires a bearer token), `governance.declare` (the adapter implements `declareGovernance`),
  * `initiate` (the `initiate` method, with `Capabilities.initiates`), `peer.connect` (the `connect` method), `observe.received` and `observe.ceremony`
  * (the `received` and `ceremony` observe queries): the four members of the ceremony-scenario track (docs/25), used only by the separate scenario runner,
- * `initiate.vetterDirectory` (the member can send the vetter directory's list, show and revoke-statement tasks: keyring-wallet defines them but sends only vetters/profile; docs/30), `initiate.foreignPresentation` (the applicant can present a credential held by another party, which a wallet never builds), `initiate.reciprocate` (the member can deliver its reciprocal membership credential to the community, vtc/members/vmc: FC-ONB; a wallet sends it only once it holds the membership and the community asked), `initiate.oobTamper` (the approver of the sign-in ceremony can send a respond or prove deliberately broken, so the service's checks are exercised; the wallet cannot), `witness.presentation` (the adapter builds the witness presentation the WIT group asks for through the `witnessPresentation` trigger helper: its format belongs to the implementation, docs/29), `trigger.consentSetup` (FC-KVC: the executor's consent policy, an approver set and k, is configured through the participant's own `trigger`; a VTA reads it from its deployment configuration), `trigger.serveVersions` (the sign-in service can be told which task versions it serves, a deployment's release; docs/26), `trigger.requireStepUp` (the deployment can be told to gate a task type on a step-up of the caller's session, the way an operator's policy does; paired ceremonies, docs/26), `seed.defaults` (the implementation has its own shipped default policies in force before the first request, as a deployed instance does; the in-process VTC host installs them through the platform's own boot call when asked, docs/22 seeded-state probe).
+ * `initiate.vetterDirectory` (the member can send the vetter directory's list, show and revoke-statement tasks: keyring-wallet defines them but sends only vetters/profile; docs/30), `initiate.foreignPresentation` (the applicant can present a credential held by another party, which a wallet never builds), `initiate.reciprocate` (the member can deliver its reciprocal membership credential to the community, vtc/members/vmc: FC-ONB; a wallet sends it only once it holds the membership and the community asked), `initiate.oobTamper` (the approver of the sign-in ceremony can send a respond or prove deliberately broken, so the service's checks are exercised; the wallet cannot), `witness.presentation` (the adapter builds the witness presentation the WIT group asks for through the `witnessPresentation` trigger helper: its format belongs to the implementation, docs/29), `trigger.consentSetup` (FC-KVC: the executor's consent policy, an approver set and k, is configured through the participant's own `trigger`; a VTA reads it from its deployment configuration), `trigger.hcpSetup` (FC-HCP: the provider's HCP configuration, the Management Client's identity and the person's context sources, is set through the participant's own `trigger` action `hcp.configure`; a VTA reads it from its deployment configuration), `trigger.serveVersions` (the sign-in service can be told which task versions it serves, a deployment's release; docs/26), `trigger.requireStepUp` (the deployment can be told to gate a task type on a step-up of the caller's session, the way an operator's policy does; paired ceremonies, docs/26), `seed.defaults` (the implementation has its own shipped default policies in force before the first request, as a deployed instance does; the in-process VTC host installs them through the platform's own boot call when asked, docs/22 seeded-state probe).
  */
 export const OPTIONAL_CAPABILITIES = [
   "attested",
@@ -89,6 +89,7 @@ export const OPTIONAL_CAPABILITIES = [
   "initiate",
   "initiate.foreignPresentation",
   "initiate.oobTamper",
+  "initiate.productDocuments",
   "initiate.reciprocate",
   "initiate.vetterDirectory",
   "observe.ceremony",
@@ -96,8 +97,10 @@ export const OPTIONAL_CAPABILITIES = [
   "observe.pushed",
   "observe.received",
   "observe.retained",
+  "payloadValidate",
   "peer.connect",
   "proofVerify",
+  "react.vta",
   "receiptVerify",
   "restart",
   "seed.defaults",
@@ -108,6 +111,7 @@ export const OPTIONAL_CAPABILITIES = [
   "trigger.consentBinding",
   "trigger.consentEnrol",
   "trigger.consentSetup",
+  "trigger.hcpSetup",
   "trigger.holdCredential",
   "trigger.makeOffer",
   "trigger.openElection",
@@ -393,6 +397,14 @@ export interface ProofVerifyResult {
 }
 
 /**
+ * Helper layer (optional capability `payloadValidate`, vector group HCP, docs/39-hcp-schema-vectors.md): validate the payload of a whole Trust
+ * Task document against the payload schema of its type and role. The role is read from the type: `#request`, `#response`, or a bare task type
+ * URI (a one-way task, treated as a request). `valid` is the verdict on the payload only; the envelope is not judged.
+ */
+export interface ValidatePayloadParams { document: Record<string, unknown> }
+export interface ValidatePayloadResult { valid: boolean; reason?: string }
+
+/**
  * Helper layer (optional capability `receiptVerify`, vector group RCPT, docs/04 section 11.6). The verifier rules of
  * `trust-ceremony-receipt` 0.1 have no wire output, so the receipt vectors hand a verifier the receipt and what it holds and ask for its
  * verdict. The method is a pure verification: it changes no state the other vectors observe.
@@ -457,6 +469,8 @@ export interface Adapter {
   diff(snapshotId: string): Promise<{ changed: boolean; detail?: string }>;
   /** Helper layer (optional capability `proofVerify`): verify a proof on bytes as received. */
   verifyProof(params: { bytes: string }): Promise<ProofVerifyResult>;
+  /** Helper layer (optional capability `payloadValidate`): the verdict of the payload schema of a document's type and role on its payload. Absent on an adapter that does not declare the capability. */
+  validatePayload?(params: ValidatePayloadParams): Promise<ValidatePayloadResult>;
   /** Helper layer (optional capability `receiptVerify`): verify a `trust-ceremony-receipt` against what the verifier holds. Absent on an adapter that does not declare the capability. */
   verifyReceipt?(params: VerifyReceiptParams): Promise<VerifyReceiptResult>;
   /** Producer class (optional capability `emit`): emit the document of `type` through the implementation's own builders. */
@@ -471,7 +485,7 @@ export interface Adapter {
 
 export const RPC_METHODS = [
   "capabilities", "provision", "trust", "setClock", "advance", "send", "trigger",
-  "observe", "restart", "reset", "snapshot", "diff", "verifyProof", "verifyReceipt", "emit", "declareGovernance", "initiate", "connect",
+  "observe", "restart", "reset", "snapshot", "diff", "verifyProof", "verifyReceipt", "validatePayload", "emit", "declareGovernance", "initiate", "connect",
 ] as const;
 export type RpcMethod = (typeof RPC_METHODS)[number];
 

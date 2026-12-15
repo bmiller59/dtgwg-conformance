@@ -71,7 +71,7 @@ for (const fam of COVERAGE_FAMILIES) {
       emit.push({
         id: `CE-${fam.id}-${String(emit.length + 1).padStart(3, "0")}`,
         title: `${t.task.slug} ${t.task.version}: the document the implementation emits for this task conforms to its payload schema and declared policy`, tier: 1,
-        spec: [`payload schema of ${t.task.typeUri} (${PKG})`, `declared policy (${PKG}): isProofRequired=${p.isProofRequired}, isRecipientRequired=${p.isRecipientRequired}, isIssuedAtRequired=${p.isIssuedAtRequired}`, `specs/${t.task.slug}/${t.task.version}/spec.md (${KIT})`, "SPEC.md:1015, 1017 and 1137 (7.2 items 5 and 7, 7.3 item 17: a document lacking a REQUIRED recipient, proof or issuedAt is not conforming)", "Mechanics only: the suite does not check what the document asks for or whether anyone is authorised to ask (docs/02 section 5)", ...(isDestructive(t.task.slug) ? ["Destructive task: the platform is asked to build the document, nothing is sent to a service"] : [])],
+        spec: [`payload schema of ${t.task.typeUri} (${PKG})`, `declared policy (${PKG}): isProofRequired=${p.isProofRequired}, isRecipientRequired=${p.isRecipientRequired}, isIssuedAtRequired=${p.isIssuedAtRequired}`, `specs/${t.task.slug}/${t.task.version}/spec.md (${KIT})`, "SPEC.md:1134, 1136 and 1256 (7.2 items 5 and 7, 7.3 item 17: a document lacking a REQUIRED recipient, proof or issuedAt is not conforming)", "Mechanics only: the suite does not check what the document asks for or whether anyone is authorised to ask (docs/02 section 5)", ...(isDestructive(t.task.slug) ? ["Destructive task: the platform is asked to build the document, nothing is sent to a service"] : [])],
         source: src(t, "Evidence basis: the registry schema (not independent of the platforms' own build)."), clarify: null, requires: ["optional:emit", `emit:${t.task.typeUri}`], ...(canMutate && t.oracle ? { mutants } : {}),
         steps: [{ emit: { type: t.task.typeUri, args: { recipient: "$X" } }, expect: { disposition: "emitted", plainType: t.task.typeUri } }],
       } as Vector);
@@ -130,7 +130,7 @@ for (const fam of COVERAGE_FAMILIES) {
       id: `CC-${row.family}-${String(n).padStart(3, "0")}`,
       title: `${c.type}: a request whose payload breaks the request shape the platform's own source declares is refused (candidate; mechanics only)`, tier: 1,
       spec: [...c.anchors.map((a) => `${CANDIDATE_TEXT}, section "${c.section}": ${a}, in ${CANDIDATE_PLATFORM}`),
-        "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type): the general consumer rule; this type has no Trust Tasks schema, so the shape checked is the one the platform's source declares for it",
+        "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type): the general consumer rule; this type has no Trust Tasks schema, so the shape checked is the one the platform's source declares for it",
         `Candidate: no Trust Tasks specification exists for ${c.type} (census tf_status none); the vector rests on ${CANDIDATE_TEXT} only and asserts nothing about what the task does or who may ask for it`,
         "Evidence basis: the platform's own source (not independent of that platform; it can only say the platform refuses what its own request struct rejects)",
         "A destructive or state-changing task: only payloads that break the declared shape are sent; no valid request is sent"],

@@ -1,0 +1,69 @@
+{
+  "format": "tt-conformance-vectors/0.1",
+  "group": "HCP-REST",
+  "family": "hcp",
+  "clock": {
+    "start": "2026-11-12T10:00:00Z"
+  },
+  "vectors": [
+    {
+      "id": "HCP-REST-001",
+      "title": "hcp/grants/revoke 0.1 sent over the HTTPS door is refused with permissionDenied and revokes nothing (hcp/* is carried over TSP or DIDComm only)",
+      "tier": 1,
+      "spec": [
+        "specs/hcp/grants/revoke/0.1/spec.md:89-95 (the revocation's authority is the Management Client's; the proof establishes which client sent it)",
+        "specs/hcp/grants/revoke/0.1/spec.md:177 (not authorized is permissionDenied)",
+        "VTI hcp.md: hcp/* is accepted only over TSP or DIDComm, where the carrier binds the sender; over REST every hcp/* document is refused (not spec text, see clarify)"
+      ],
+      "clarify": "no HCP task text says how a provider answers an hcp/* document that arrives over a carrier with no sender binding (HTTPS); the refusal is VTI's own rule (VTI hcp.md), recorded as the platform's documented behaviour, not as a specification rule",
+      "clarifyClass": "spec-silent",
+      "clarifySince": "2026-12-11",
+      "clarifyQuestions": [],
+      "requires": [
+        "binding:https",
+        "https://trusttasks.org/spec/hcp/grants/revoke/0.1"
+      ],
+      "source": {
+        "slug": "hcp/grants/revoke",
+        "version": "0.1",
+        "channel": "registry",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/grants/revoke/0.1/spec.md",
+        "pinnedDigest": "sha256:47e70c2a8992795547344b37a6227ce9cf6b347788e97e5b16ed0ec6ef6db152",
+        "tfRef": {
+          "repoPath": "specs/hcp/grants/revoke/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:91541bba78007d76be6da42136e87beb86d1c88c409ae32481547c0c5e1d0d5c",
+        "schemaHash": "sha256:fadbabff695cf1161e58d763eb74ee236f29539099a6903105c8efd29c605b82"
+      },
+      "steps": [
+        {
+          "send": {
+            "document": {
+              "id": "$id(h1)",
+              "type": "https://trusttasks.org/spec/hcp/grants/revoke/0.1",
+              "issuer": "$A",
+              "recipient": "$iut",
+              "issuedAt": "$now+0s",
+              "payload": {
+                "grantId": "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6a80"
+              }
+            }
+          },
+          "expect": {
+            "disposition": "error",
+            "code": "permissionDenied",
+            "noSideEffect": true
+          }
+        }
+      ],
+      "expected_result": "unassigned",
+      "unit": "operation",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    }
+  ]
+}

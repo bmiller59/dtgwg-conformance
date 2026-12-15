@@ -17,6 +17,8 @@ import { rebaseVector, realWaitMs } from "./clock.ts";
 import { buildReceiptScenario } from "./receipt.ts";
 import { PROFILE_WINDOW } from "./window.ts";
 import { answeredErrors, emittedErrors } from "../plain/check.ts";
+import { hcpTaskFor } from "../hcp/catalog.ts";
+import { hcpEmittedErrors } from "../hcp/emit.ts";
 import { loadTask } from "../plain/catalog.ts";
 import type { AcceptanceWindow } from "../adapter/contract.ts";
 import type { Actor, BuildContext, BuiltSend } from "./build.ts";
@@ -28,7 +30,7 @@ export const ERROR_PREFIX = "https://trusttasks.org/spec/trust-task-error/";
 export const NEXT_STEP_PREFIX = "https://trusttasks.org/spec/trust-task-next-step/";
 
 /** Trigger actions that return a JSON value in `documents[0]` (captured by the step) instead of Trust Task documents. */
-export const HELPER_ACTIONS: ReadonlySet<string> = new Set(["consentBinding", "presentationNonce", "enrolExecutor", "holdCredential", "verifierTrust", "makeOffer", "witnessPresentation"]);
+export const HELPER_ACTIONS: ReadonlySet<string> = new Set(["consentBinding", "presentationNonce", "enrolExecutor", "holdCredential", "verifierTrust", "makeOffer", "witnessPresentation", "react"]);
 
 /**
  * Pushed-document observation (docs/20): poll `observe {query: "pushed"}` for up to `withinMs` real milliseconds. Positive: pass as soon as a
@@ -490,6 +492,12 @@ function checkExpect(
         else errs.push(...answeredErrors(task, replies, { should: extra.should, note: extra.note ?? extra.should, ...(ex.success === true ? { success: true } : {}), ...(ex.acceptCodes === undefined ? {} : { acceptCodes: ex.acceptCodes }), ...(ex.followOn === undefined ? {} : { followOn: ex.followOn }) }));
         break;
       }
+      case "reacted": {
+        // Reaction class (docs/41 section 4): the `react` trigger drove the implementation's own client code against a scripted provider and returned
+        // one JSON value, `{ scenario, outcome, sent }`; only its pointer and match assertions (checked below) say what the code did.
+        if (replies.length !== 1 || first === undefined) errs.push(`reacted: expected one reaction result, got ${replies.length}`);
+        break;
+      }
       case "any-refusal":
         if (replies.length > 1 || (replies.length === 1 && !typeOf(first).startsWith(ERROR_PREFIX))) errs.push("expected silence or an error");
         break;
@@ -734,6 +742,13 @@ export async function runVector(adapter: Adapter, source: Vector, env: EngineEnv
         if (got !== step.verifyProof.expect) failures.push(`${label}: ${step.verifyProof.file} is ${got}, expected ${step.verifyProof.expect}`);
         continue;
       }
+      if (step.validatePayload !== undefined) {
+        if (adapter.validatePayload === undefined) throw new Error("the adapter implements no validatePayload method");
+        const res = await adapter.validatePayload({ document: step.validatePayload.document });
+        const got = res.valid ? "valid" : "invalid";
+        if (got !== step.validatePayload.expect) failures.push(`${label}: the payload of ${String(step.validatePayload.document["type"])} is ${got}, expected ${step.validatePayload.expect}${res.reason === undefined ? "" : ` (${res.reason})`}`);
+        continue;
+      }
       if (step.verifyReceipt !== undefined) {
         if (adapter.verifyReceipt === undefined) throw new Error("the adapter implements no verifyReceipt method");
         const scenario = buildReceiptScenario(step.verifyReceipt.scenario, ctx, env.fixtureRoot);
@@ -771,7 +786,12 @@ export async function runVector(adapter: Adapter, source: Vector, env: EngineEnv
         const res = await adapter.emit({ type: step.emit.type, args });
         for (const n of res.standIn ?? []) advisories.push(`${label}: ${n}`);
         const task = loadTask(step.emit.type);
-        if (task === undefined) failures.push(`${label}: the pinned @openvtc/trust-tasks has no ${step.emit.type}`);
+        const hcpTask = task === undefined ? hcpTaskFor(step.emit.type) : undefined;
+        if (hcpTask !== undefined) {
+          // an HCP task version (vectors/imported/hcp): not in the pinned package, checked against its vendored schema and front-matter policy
+          if (res.documents.length === 0) failures.push(`${label}: nothing was emitted for ${step.emit.type}`);
+          else for (const e of hcpEmittedErrors(hcpTask, step.emit.type, res.documents, { should: (m: string) => void (strict ? failures : advisories).push(`${label}: ${m}`), ...(typeof args.recipient === "string" ? { recipient: args.recipient } : {}) })) failures.push(`${label}: ${e}`);
+        } else if (task === undefined) failures.push(`${label}: neither the pinned @openvtc/trust-tasks nor the vendored HCP specifications have ${step.emit.type}`);
         else if (res.documents.length === 0) failures.push(`${label}: nothing was emitted for ${step.emit.type}`);
         else for (const e of emittedErrors(task, step.emit.type, res.documents, { should: (m: string) => void (strict ? failures : advisories).push(`${label}: ${m}`), ...(typeof args.recipient === "string" ? { recipient: args.recipient } : {}) })) failures.push(`${label}: ${e}`);
         stepFirstReplies[i] = res.documents[0];

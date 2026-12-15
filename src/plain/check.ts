@@ -74,7 +74,7 @@ export function answeredErrors(task: PlainTask, replies: string[], opts: Answere
     if (accepted(code)) (opts.note ?? opts.should)(`${task.typeUri}: ${code}, a code the task's own specification requires or permits at the payload level; not a failure`);
     else if ((ENVELOPE_CODES as readonly string[]).includes(code)) errs.push(`a valid request was refused with ${code}, an envelope or addressing code`);
     else if (code === "internalError") opts.should(`${task.typeUri}: a valid request was refused with internalError (a refusal that names no cause; the vector asserts mechanics only, so it is not a failure here)`);
-    else if (code === "malformedRequest" && admitsExt(task)) (opts.note ?? opts.should)(`${task.typeUri}: malformedRequest for a schema-valid payload; permitted where the consumer requires its own ext namespace (SPEC.md:246, :1069) or a canonical VID (SPEC.md:388); not escalated`);
+    else if (code === "malformedRequest" && admitsExt(task)) (opts.note ?? opts.should)(`${task.typeUri}: malformedRequest for a schema-valid payload; permitted where the consumer requires its own ext namespace (SPEC.md:247, :1188) or a canonical VID (SPEC.md:389); not escalated`);
     else if (code === "malformedRequest") opts.should(`${task.typeUri}: a schema-valid payload was refused as malformedRequest (the payload schema is the specification's definition of a valid payload)`);
     return errs;
   }

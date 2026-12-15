@@ -102,7 +102,7 @@ export function buildDrafts(t: PlainTask, opts: { withA: boolean }): Built {
   if (wrongKey !== undefined) { pSteps.push(refuse(doc("p3", {}, { ...payload, [wrongKey]: WRONG[simpleType(root, props[wrongKey])!] }), codesFor(payload))); pMut.add("noPayloadValidation"); }
   if (pSteps.length > 0) {
     drafts.push({ title: `${label}: the payload is validated against the task's payload schema`, basis: "registry-schema",
-      spec: ["SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)", `payload schema of ${t.typeUri} (${PKG}): required ${JSON.stringify(root["required"] ?? [])}, additionalProperties ${JSON.stringify(root["additionalProperties"])}`, kit, "Built from the registry schema the platforms also build against: not independent evidence of that schema", REFUSAL_NOTE, ...standingNote, ...channelNote, ...safe, ...gov], clarify: null, steps: pSteps, mutants: [...pMut] });
+      spec: ["SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)", `payload schema of ${t.typeUri} (${PKG}): required ${JSON.stringify(root["required"] ?? [])}, additionalProperties ${JSON.stringify(root["additionalProperties"])}`, kit, "Built from the registry schema the platforms also build against: not independent evidence of that schema", REFUSAL_NOTE, ...standingNote, ...channelNote, ...safe, ...gov], clarify: null, steps: pSteps, mutants: [...pMut] });
   }
 
   // X: the task force's own invalid examples (independent input), each checked invalid against the package schema before use
@@ -133,7 +133,7 @@ export function buildDrafts(t: PlainTask, opts: { withA: boolean }): Built {
   });
   if (xSteps.length > 0) {
     drafts.push({ title: `${label}: the payloads the task force lists as invalid for this task are refused`, basis: "task-force-invalid-examples",
-      spec: [`payload.invalid-examples.json of ${t.slug} ${t.version} (${KIT}): ${xSteps.length} example(s) that the payload schema also rejects`, "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type)", kit, "The examples are the task force's own text, not derived from the registry schema", REFUSAL_NOTE, ...standingNote, ...docNote, ...stateNotes, ...(rewrittenSteps.length === 0 ? [] : [`The example payloads are copied verbatim except their RFC 3339 timestamps, which are rewritten to offsets from the run clock ($now) so a fixed date is never stale at run time: step${rewrittenSteps.length === 1 ? "" : "s"} ${rewrittenSteps.join(", ")}.`]), ...channelNote, ...clampNote, ...safe], clarify: null, steps: xSteps, mutants: ["noPayloadValidation"] });
+      spec: [`payload.invalid-examples.json of ${t.slug} ${t.version} (${KIT}): ${xSteps.length} example(s) that the payload schema also rejects`, "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type)", kit, "The examples are the task force's own text, not derived from the registry schema", REFUSAL_NOTE, ...standingNote, ...docNote, ...stateNotes, ...(rewrittenSteps.length === 0 ? [] : [`The example payloads are copied verbatim except their RFC 3339 timestamps, which are rewritten to offsets from the run clock ($now) so a fixed date is never stale at run time: step${rewrittenSteps.length === 1 ? "" : "s"} ${rewrittenSteps.join(", ")}.`]), ...channelNote, ...clampNote, ...safe], clarify: null, steps: xSteps, mutants: ["noPayloadValidation"] });
   }
 
   // E: declared policy (not for a destructive task: its request would otherwise carry a valid payload)
@@ -144,12 +144,12 @@ export function buildDrafts(t: PlainTask, opts: { withA: boolean }): Built {
     if (t.requestPolicy.isProofRequired) { eSteps.push(refuse(doc("e2"), "proofRequired", null)); eMut.add("proofOptional"); }
     if (eSteps.length > 0) {
       drafts.push({ title: `${label}: the policy the specification declares is enforced (${[t.requestPolicy.isRecipientRequired ? "recipient REQUIRED" : "", t.requestPolicy.isProofRequired ? "proof REQUIRED" : ""].filter((x) => x !== "").join(", ")})`, basis: "registry-schema",
-        spec: ["SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)", "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)", `declared policy: ${t.typeUri} (${PKG}), isProofRequired=${t.requestPolicy.isProofRequired}, isRecipientRequired=${t.requestPolicy.isRecipientRequired}, isIssuedAtRequired=${t.requestPolicy.isIssuedAtRequired}`, kit, ...gov], clarify: null, steps: eSteps, mutants: [...eMut] });
+        spec: ["SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)", "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)", `declared policy: ${t.typeUri} (${PKG}), isProofRequired=${t.requestPolicy.isProofRequired}, isRecipientRequired=${t.requestPolicy.isRecipientRequired}, isIssuedAtRequired=${t.requestPolicy.isIssuedAtRequired}`, kit, ...gov], clarify: null, steps: eSteps, mutants: [...eMut] });
     }
     if (t.requestPolicy.isIssuedAtRequired) {
       const { issuedAt: _i, ...noIssuedAt } = doc("i1");
       drafts.push({ title: `${label}: a request without issuedAt is not executed (issuedAt REQUIRED by the specification)`, basis: "registry-schema",
-        spec: ["SPEC.md:1137 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)", kit, ...gov],
+        spec: ["SPEC.md:1256 (7.3 item 17: a consequential task's specification MUST require issuedAt; spec/body.md:864)", kit, ...gov],
         clarify: "The text makes issuedAt a MUST of the specification but no consumer rule names the rejection or its code. Any refusal or silence with no side effect is accepted. Not gating.",
         steps: [{ send: { document: noIssuedAt }, expect: { disposition: "any-refusal", noSideEffect: true } }], mutants: ["noFreshnessWindow"] });
     }
@@ -159,7 +159,7 @@ export function buildDrafts(t: PlainTask, opts: { withA: boolean }): Built {
   const served = t.responseSchema === undefined || t.validResponse !== undefined;
   if (buildable && opts.withA && !destructive && served) {
     drafts.push({ title: `${label}: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema`, basis: "registry-schema",
-      spec: ["SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)", "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)", "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note", `payload and response schemas of ${t.typeUri} (${PKG})`, kit, MECH, ...gov],
+      spec: ["SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)", "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)", "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note", `payload and response schemas of ${t.typeUri} (${PKG})`, kit, MECH, ...gov],
       clarify: null, steps: [{ send: { document: doc("a1") }, expect: { disposition: "answered", plainType: t.typeUri } }], mutants: badResponsePayload(t) !== undefined ? ["plainBadResponse"] : [] });
   }
   return { drafts, roles: used.n, droppedExamples: dropped };

@@ -11,8 +11,8 @@
    "title": "consent/approve-request 0.1: the payload is validated against the task's payload schema (missing required member subject; unknown member in a closed payload; wrong type for subject)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
-    "payload schema of https://trusttasks.org/spec/consent/approve-request/0.1 (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"subject\",\"scope\",\"challenge\"], additionalProperties false",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "payload schema of https://trusttasks.org/spec/consent/approve-request/0.1 (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [\"subject\",\"scope\",\"challenge\"], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
    "source": {
@@ -22,15 +22,15 @@
     "pinnedDigest": "sha256:23223389061f0be18c972a2131096eccee654b856cac4edeee1e4ae8993e5503",
     "specHash": "sha256:9d54884d32d26f6e0d3fcab3c8700ae6643e5fe20f227ace4c11597283f973ae",
     "schemaHash": "sha256:8a23a45dcac1131dbb36628e3a412a576cbb2b4920e181230b20bf00317e0f86",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/approve-request/0.1/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6"
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95"
    },
    "clarify": null,
    "requires": [
@@ -133,9 +133,9 @@
    "title": "consent/approve-request 0.1: the policy the specification declares is enforced (recipient REQUIRED, proof REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
-    "declared policy: https://trusttasks.org/spec/consent/approve-request/0.1 (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=false"
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "declared policy: https://trusttasks.org/spec/consent/approve-request/0.1 (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=true, isRecipientRequired=true, isIssuedAtRequired=false"
    ],
    "source": {
     "slug": "consent/approve-request",
@@ -144,15 +144,15 @@
     "pinnedDigest": "sha256:23223389061f0be18c972a2131096eccee654b856cac4edeee1e4ae8993e5503",
     "specHash": "sha256:9d54884d32d26f6e0d3fcab3c8700ae6643e5fe20f227ace4c11597283f973ae",
     "schemaHash": "sha256:8a23a45dcac1131dbb36628e3a412a576cbb2b4920e181230b20bf00317e0f86",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/approve-request/0.1/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6"
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95"
    },
    "clarify": null,
    "requires": [
@@ -229,10 +229,10 @@
    "title": "consent/approve-request 0.1: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
-    "payload and response schemas of https://trusttasks.org/spec/consent/approve-request/0.1 (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "payload and response schemas of https://trusttasks.org/spec/consent/approve-request/0.1 (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "the version declares no response variant: silence is accepted",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
    ],
@@ -243,15 +243,15 @@
     "pinnedDigest": "sha256:23223389061f0be18c972a2131096eccee654b856cac4edeee1e4ae8993e5503",
     "specHash": "sha256:9d54884d32d26f6e0d3fcab3c8700ae6643e5fe20f227ace4c11597283f973ae",
     "schemaHash": "sha256:8a23a45dcac1131dbb36628e3a412a576cbb2b4920e181230b20bf00317e0f86",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/approve-request/0.1/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6"
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95"
    },
    "clarify": null,
    "requires": [
@@ -295,9 +295,9 @@
    "title": "consent/approve-request 0.1: a request missing any one required payload member is refused (subject, scope, challenge)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
-    "payload schema of https://trusttasks.org/spec/consent/approve-request/0.1: required [\"subject\",\"scope\",\"challenge\"] (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
+    "payload schema of https://trusttasks.org/spec/consent/approve-request/0.1: required [\"subject\",\"scope\",\"challenge\"] (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
    "source": {
     "slug": "consent/approve-request",
@@ -306,15 +306,15 @@
     "pinnedDigest": "sha256:23223389061f0be18c972a2131096eccee654b856cac4edeee1e4ae8993e5503",
     "specHash": "sha256:9d54884d32d26f6e0d3fcab3c8700ae6643e5fe20f227ace4c11597283f973ae",
     "schemaHash": "sha256:8a23a45dcac1131dbb36628e3a412a576cbb2b4920e181230b20bf00317e0f86",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/approve-request/0.1/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6"
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95"
    },
    "clarify": null,
    "requires": [
@@ -418,9 +418,9 @@
    "title": "consent/approve-request 0.1: a payload that breaks a constraint of its schema is refused (subject: wrong type (not object); scope: a value outside its enum; scope: wrong type (not string); challenge: shorter than minLength 1; challenge: wrong type (not string); displayHint: longer than maxLength 256; firstMessageDigest: shorter than minLength 1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
-    "payload schema constraints of https://trusttasks.org/spec/consent/approve-request/0.1 (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
+    "payload schema constraints of https://trusttasks.org/spec/consent/approve-request/0.1 (Trust Tasks specification consent/approve-request 0.1 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
    "source": {
     "slug": "consent/approve-request",
@@ -429,15 +429,15 @@
     "pinnedDigest": "sha256:23223389061f0be18c972a2131096eccee654b856cac4edeee1e4ae8993e5503",
     "specHash": "sha256:9d54884d32d26f6e0d3fcab3c8700ae6643e5fe20f227ace4c11597283f973ae",
     "schemaHash": "sha256:8a23a45dcac1131dbb36628e3a412a576cbb2b4920e181230b20bf00317e0f86",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/approve-request/0.1/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6"
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95"
    },
    "clarify": null,
    "requires": [
@@ -666,8 +666,8 @@
    "title": "consent/list 1.0: the payload is validated against the task's payload schema (unknown member in a closed payload)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
-    "payload schema of https://trusttasks.org/spec/consent/list/1.0 (Trust Tasks specification consent/list 1.0 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [], additionalProperties false",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, dtgwg-trust-tasks-spec e392d70, spec/body.md:758)",
+    "payload schema of https://trusttasks.org/spec/consent/list/1.0 (Trust Tasks specification consent/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package): required [], additionalProperties false",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision, and 8.3 gives permissionDenied for a requester who is not authorised, so this vector accepts malformedRequest, permissionDenied or (where the task's front matter names one) the task's own standing code, and fixes no check order. An answer from an object lookup (taskFailed, a not-found code) is not accepted: it is what a consumer that never validated the payload gives (7.2 item 2 is a MUST). noSideEffect still holds."
    ],
    "source": {
@@ -677,15 +677,15 @@
     "pinnedDigest": "sha256:4da44c3fb269e7e26a80bc1478d01d80e4b7826649a5ae246ebf9013e8fee42b",
     "specHash": "sha256:ca9163ea10970dfbec775c333d347329b713742c1f820462dcbf5f6187f4ca0b",
     "schemaHash": "sha256:372bd1931225e696626572ec7027cda864e9bd52e0742d04c4c3d895b39b0058",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/list/1.0/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6",
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
     "versionRole": "older"
    },
    "clarify": null,
@@ -732,9 +732,9 @@
    "title": "consent/list 1.0: the policy the specification declares is enforced (recipient REQUIRED)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1015 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
-    "SPEC.md:1017 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
-    "declared policy: https://trusttasks.org/spec/consent/list/1.0 (Trust Tasks specification consent/list 1.0 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=false, isRecipientRequired=true, isIssuedAtRequired=false"
+    "SPEC.md:1134 (7.2 item 5: a document lacking an in-band recipient the specification declares REQUIRED is rejected with malformedRequest; spec/body.md:761)",
+    "SPEC.md:1136 (7.2 item 7: proof declared REQUIRED and absent is rejected with proofRequired; spec/body.md:763)",
+    "declared policy: https://trusttasks.org/spec/consent/list/1.0 (Trust Tasks specification consent/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package), SPEC policy isProofRequired=false, isRecipientRequired=true, isIssuedAtRequired=false"
    ],
    "source": {
     "slug": "consent/list",
@@ -743,15 +743,15 @@
     "pinnedDigest": "sha256:4da44c3fb269e7e26a80bc1478d01d80e4b7826649a5ae246ebf9013e8fee42b",
     "specHash": "sha256:ca9163ea10970dfbec775c333d347329b713742c1f820462dcbf5f6187f4ca0b",
     "schemaHash": "sha256:372bd1931225e696626572ec7027cda864e9bd52e0742d04c4c3d895b39b0058",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/list/1.0/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6",
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
     "versionRole": "older"
    },
    "clarify": null,
@@ -791,10 +791,10 @@
    "title": "consent/list 1.0: a schema-valid, signed, addressed request is not refused for an envelope reason, and any response conforms to the response schema",
    "tier": 1,
    "spec": [
-    "SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
+    "SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)",
     "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)",
-    "SPEC.md:246, :1069 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:388 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
-    "payload and response schemas of https://trusttasks.org/spec/consent/list/1.0 (Trust Tasks specification consent/list 1.0 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
+    "SPEC.md:247, :1188 (a consumer MAY require its own ext namespace and then rejects a document lacking it with malformedRequest) and SPEC.md:389 (MAY reject a non-canonical VID-typed member with malformedRequest): where the payload schema admits ext, a malformedRequest here is recorded as a note and is not escalated on the attested profile",
+    "payload and response schemas of https://trusttasks.org/spec/consent/list/1.0 (Trust Tasks specification consent/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)",
     "response type https://trusttasks.org/spec/consent/list/1.0#response",
     "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)"
    ],
@@ -805,15 +805,15 @@
     "pinnedDigest": "sha256:4da44c3fb269e7e26a80bc1478d01d80e4b7826649a5ae246ebf9013e8fee42b",
     "specHash": "sha256:ca9163ea10970dfbec775c333d347329b713742c1f820462dcbf5f6187f4ca0b",
     "schemaHash": "sha256:372bd1931225e696626572ec7027cda864e9bd52e0742d04c4c3d895b39b0058",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/list/1.0/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6",
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
     "versionRole": "older"
    },
    "clarify": null,
@@ -852,9 +852,9 @@
    "title": "consent/list 1.0: a payload that breaks a constraint of its schema is refused (agent: shorter than minLength 1; platform: shorter than minLength 1)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
-    "payload schema constraints of https://trusttasks.org/spec/consent/list/1.0 (Trust Tasks specification consent/list 1.0 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
+    "payload schema constraints of https://trusttasks.org/spec/consent/list/1.0 (Trust Tasks specification consent/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package)"
    ],
    "source": {
     "slug": "consent/list",
@@ -863,15 +863,15 @@
     "pinnedDigest": "sha256:4da44c3fb269e7e26a80bc1478d01d80e4b7826649a5ae246ebf9013e8fee42b",
     "specHash": "sha256:ca9163ea10970dfbec775c333d347329b713742c1f820462dcbf5f6187f4ca0b",
     "schemaHash": "sha256:372bd1931225e696626572ec7027cda864e9bd52e0742d04c4c3d895b39b0058",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/list/1.0/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6",
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
     "versionRole": "older"
    },
    "clarify": null,
@@ -942,10 +942,10 @@
    "title": "consent/list 1.0: the payload examples the specification lists as invalid are refused (2)",
    "tier": 1,
    "spec": [
-    "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
+    "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)",
     "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught",
     "payload.invalid-examples.json of https://trusttasks.org/spec/consent/list/1.0: (1) Unknown property. (2) Subject filter present but malformed (missing agent).",
-    "Trust Tasks specification consent/list 1.0 (status draft) on main at 98dda36f8; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package"
+    "Trust Tasks specification consent/list 1.0 (status draft) on main at b8e0c6a4a; payload schema from the pinned @openvtc/trust-tasks 0.29.0 package"
    ],
    "source": {
     "slug": "consent/list",
@@ -954,15 +954,15 @@
     "pinnedDigest": "sha256:4da44c3fb269e7e26a80bc1478d01d80e4b7826649a5ae246ebf9013e8fee42b",
     "specHash": "sha256:ca9163ea10970dfbec775c333d347329b713742c1f820462dcbf5f6187f4ca0b",
     "schemaHash": "sha256:372bd1931225e696626572ec7027cda864e9bd52e0742d04c4c3d895b39b0058",
-    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at 98dda36f8.",
+    "note": "Spec maturity: draft (every current specification is draft or retired; none is candidate or standard). Source: main at b8e0c6a4a.",
     "channel": "proposed",
     "profile": "gap-families",
     "tfRef": {
      "repoPath": "specs/consent/list/1.0/spec.md",
-     "commit": "98dda36f854ba028205923866450dbc1753c3bf6",
+     "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
      "status": "draft"
     },
-    "tfCommit": "98dda36f854ba028205923866450dbc1753c3bf6",
+    "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
     "versionRole": "older"
    },
    "clarify": null,

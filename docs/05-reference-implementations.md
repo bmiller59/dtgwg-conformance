@@ -2,6 +2,8 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
+> **Historical platform.** "keyring" now means tessero-keyring ([docs/41](41-keyring-hcp-emit.md)). This page describes the earlier keyring-wallet (an archived repository; keyring-wallet `62af4d2d4`, bifold `7e14c5124`) as it was measured; its figures are dated history and are not figures for tessero-keyring.
+
 **Read this first.** This document is a **best-effort reading of source code**, except section 2.3, which holds measured results of the keyring-wallet adapter. No live peer was involved. Statements carry a confidence mark. Both implementations are actively developed and may already differ from what is described. **Each maintainer should review their own section before this document is shared outside the project.** Findings are stated factually and cite code so they can be checked or refuted; they are not a verdict on either project.
 
 ## 0. Why these two, and what "model" means

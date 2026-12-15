@@ -111,6 +111,7 @@ export function validateVectorFile(value: unknown): string[] {
       const hasSend = isObject(s.send);
       const hasVerify = isObject(s.verifyProof);
       const hasReceipt = isObject(s.verifyReceipt);
+      const hasPayload = isObject(s.validatePayload);
       const hasTrigger = isObject(s.trigger);
       const hasRestart = s.restart === true;
       const hasEmit = isObject(s.emit);
@@ -120,7 +121,7 @@ export function validateVectorFile(value: unknown): string[] {
         if (Object.keys(s).some((k) => k !== "quorum" && k !== "at" && !(k === "expect" && s.quorum === "begin"))) e(sp, "a quorum step has no member but quorum and at (and expect, for begin)");
         return;
       }
-      if (Number(hasSend) + Number(hasVerify) + Number(hasReceipt) + Number(hasTrigger) + Number(hasRestart) + Number(hasEmit) + Number(hasPushed) !== 1) e(sp, "exactly one of send / verifyProof / verifyReceipt / trigger / restart / emit / observePushed required");
+      if (Number(hasSend) + Number(hasVerify) + Number(hasReceipt) + Number(hasPayload) + Number(hasTrigger) + Number(hasRestart) + Number(hasEmit) + Number(hasPushed) !== 1) e(sp, "exactly one of send / verifyProof / verifyReceipt / validatePayload / trigger / restart / emit / observePushed required");
       if (hasPushed) {
         const op = s.observePushed as Record<string, unknown>;
         for (const k of ["to", "type", "threadId"]) if (op[k] !== undefined && (typeof op[k] !== "string" || op[k] === "")) e(`${sp}.observePushed.${k}`, "non-empty string");
@@ -147,7 +148,11 @@ export function validateVectorFile(value: unknown): string[] {
             });
         }
       }
-      if (hasReceipt) {
+      if (hasPayload) {
+        const vp = s.validatePayload as Record<string, unknown>;
+        if (!isObject(vp.document)) e(`${sp}.validatePayload.document`, "required object");
+        if (vp.expect !== "valid" && vp.expect !== "invalid") e(`${sp}.validatePayload.expect`, "valid | invalid");
+      } else if (hasReceipt) {
         const vr = s.verifyReceipt as Record<string, unknown>;
         const outcomes = isObject(vr.expect) ? (Array.isArray(vr.expect.outcome) ? vr.expect.outcome : [vr.expect.outcome]) : [];
         if (!isObject(vr.scenario)) e(`${sp}.verifyReceipt.scenario`, "required object");
@@ -178,7 +183,7 @@ export function checkNonVacuityDeclarations(file: VectorFile): string[] {
   for (const v of file.vectors) {
     const negative = v.steps.some(
       (s) => s.expect !== undefined && ["error", "silence", "any-refusal"].includes(s.expect.disposition),
-    ) || v.steps.some((s) => s.verifyProof?.expect === "invalid") || v.steps.some((s) => s.verifyReceipt !== undefined && !receiptExpectsComplete(s.verifyReceipt.expect.outcome));
+    ) || v.steps.some((s) => s.verifyProof?.expect === "invalid") || v.steps.some((s) => s.validatePayload?.expect === "invalid") || v.steps.some((s) => s.verifyReceipt !== undefined && !receiptExpectsComplete(s.verifyReceipt.expect.outcome));
     if (negative && (v.mutants === undefined || v.mutants.length === 0) && v.clarify === null && v.retired === undefined) { // a retired vector is a tombstone: never run, so no mutant is needed
       errs.push(`${v.id}: negative vector declares no mutant (non-vacuity requires at least one)`);
     }

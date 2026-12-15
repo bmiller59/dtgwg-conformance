@@ -27,8 +27,9 @@ describe("every vector cites a Trust Tasks artifact or is a candidate (all famil
     // the ceremony scenarios (vectors/ceremony-scenarios, docs/25 to 27) are found for the drift and tfRef checks, but are not vectors: 165 scenarios and their step sources (a step that sends two kinds counts each)
     const scenarios = all.filter((x) => x.file.startsWith("ceremony-scenarios/"));
     // 618 to 623 and 455 to 458: FC-STU-006 and 007 (approve-request 0.6 inline delivery, a bound step-up held as a next step), two scenarios and three step sources
-    assert.equal(scenarios.length, 623);
-    assert.equal(scenarios.filter((x) => x.step === true).length, 458);
+    // 656 to 671: FC-HCP-101 to 103 (docs/41 section 5), three paired keyring scenarios and their step sources; 623 to 656 and 458 to 485: FC-HCP-001 to 006 (docs/40), six scenarios and their step sources (005 writes and queries an entry before the revocation)
+    assert.equal(scenarios.length, 671);
+    assert.equal(scenarios.filter((x) => x.step === true).length, 497);
     // the seeded-state probe (vectors/probe, docs/22) is advisory and counted apart too
     const probe = loadSuite(join(ROOT, "vectors", "probe")).files.reduce((n, f) => n + f.file.vectors.length, 0);
     // the gap families (vectors/gap, tested in test/gap.test.ts) are counted apart as well
@@ -40,9 +41,12 @@ describe("every vector cites a Trust Tasks artifact or is a candidate (all famil
     // the advisory alignment set (vectors/alignment, docs/tf-alignment.md) is counted apart as well
     const alignment = all.filter((x) => x.file.startsWith("alignment/")).length;
     assert.ok(alignment > 0);
-    assert.equal(all.length - coverage - probe - scenarios.length - gap - complete - alignment, 1438); // re-pin 98dda36f8, second commit: + 7, CEX-040..046 (credential-exchange/present 0.2); + 2, PRF-109 and PRF-110
+    // the HCP payload-schema set (vectors/hcp, test/hcp.test.ts) is counted apart too: it cites the task-force commit vendored in vectors/imported/hcp, not the manifest commit
+    const hcp = all.filter((x) => (x.file.startsWith("hcp/") || x.file.startsWith("hcp-emit/"))).length;
+    assert.ok(hcp > 0);
+    assert.equal(all.length - coverage - probe - scenarios.length - gap - complete - alignment - hcp, 1438); // re-pin 98dda36f8, second commit: + 7, CEX-040..046 (credential-exchange/present 0.2); + 2, PRF-109 and PRF-110
     const fam = new Map<string, number>();
-    for (const v of all.filter((x) => !x.file.startsWith("coverage/") && !x.file.startsWith("probe/") && !x.file.startsWith("ceremony-scenarios/") && !x.file.startsWith("gap/") && !x.file.startsWith("complete/") && !x.file.startsWith("alignment/"))) fam.set(v.file.split("/")[0]!, (fam.get(v.file.split("/")[0]!) ?? 0) + 1);
+    for (const v of all.filter((x) => !x.file.startsWith("coverage/") && !(x.file.startsWith("hcp/") || x.file.startsWith("hcp-emit/")) && !x.file.startsWith("probe/") && !x.file.startsWith("ceremony-scenarios/") && !x.file.startsWith("gap/") && !x.file.startsWith("complete/") && !x.file.startsWith("alignment/"))) fam.set(v.file.split("/")[0]!, (fam.get(v.file.split("/")[0]!) ?? 0) + 1);
     // dtg 63 to 70: CEX-040..046 (re-pin 98dda36f8, second commit)
     assert.deepEqual(Object.fromEntries([...fam].sort()), { "2l": 158, "ceremony-doc": 19, "ceremony-receipt": 70, "ceremony-vrc": 88, dtg: 70, emit: 183, "emit-more": 75, framework: 156, governance: 5, plain: 543, witness: 28, "ceremony-witness": 43 });
   });
@@ -76,8 +80,8 @@ describe("every vector cites a Trust Tasks artifact or is a candidate (all famil
   });
   it("every tfRef resolves in the committed manifest at the manifest's main commit with the status it names", () => {
     // the gap vectors (vectors/gap) cite the task-force text at the snapshot commit (vectors-src/gap/tf-snapshot.json), not the manifest commit; test/gap.test.ts checks them against the snapshot
-    assert.deepEqual(verifyAgainstManifest(all.filter((x) => !x.file.startsWith("gap/") && !x.file.startsWith("complete/"))), []);
-    assert.equal(manifest.main.commit, "98dda36f854ba028205923866450dbc1753c3bf6");
+    assert.deepEqual(verifyAgainstManifest(all.filter((x) => !(x.file.startsWith("hcp/") || x.file.startsWith("hcp-emit/")) && !x.file.startsWith("gap/") && !x.file.startsWith("complete/"))), []);
+    assert.equal(manifest.main.commit, "b8e0c6a4a59482b0d5fe1854144adc67f0902b95");
     assert.equal(manifest.kit.commit, manifest.main.commit, "one agreed commit: the kit pin equals the manifest's commit (scripts/check-pins.ts)");
   });
   it("the tfRef follows the source ref (a vector cannot cite one TF path and carry another)", () => {

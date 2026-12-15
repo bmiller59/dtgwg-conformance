@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // O-01: which task texts REQUIRE an error reply to a rejection. SPEC.md 7.2 (closing paragraph) makes the rejection a MUST and the error reply a SHOULD
-// (a MAY at SPEC.md:1196), so a vector that judges a rejection by state alone must not FAIL a consumer that rejects and stays silent. A task text can
+// (a MAY at SPEC.md:1315), so a vector that judges a rejection by state alone must not FAIL a consumer that rejects and stays silent. A task text can
 // put the reply itself inside a MUST of its own ("On refusal, returns a `trust-task-error` with ..." in a consumer MUST list); for those tasks silence
 // is a failure and the vector keeps it. Pure functions over the spec text; scripts/derive-reply-required.ts reads the text from a task-force checkout and
 // commits the result (vectors-src/complete/reply-required.json), so the generators need no checkout.

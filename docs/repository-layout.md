@@ -19,14 +19,14 @@ What each folder holds, in more detail than the README's folder overview. Every 
 | Path | What it holds |
 |---|---|
 | `src/adapter/` | The adapter contract, the runner's client and a server helper. |
-| `src/adapters/` | The adapters: `reference/` (the suite's own stand-in and its mutants), `example-server/` (start here for a new adapter), `vti/`, `vti-inprocess/`, `vti-live/`, `vti-emit/`, `vti-ballot/` (VTI surfaces), `keyring-wallet/`, `keyring-wallet-didcomm/`, `keyring-wallet-vta-wire/` and `witness-server/` (keyring-wallet surfaces). |
+| `src/adapters/` | The adapters: `reference/` (the suite's own stand-in and its mutants), `example-server/` (start here for a new adapter), `vti/`, `vti-inprocess/`, `vti-live/`, `vti-emit/`, `vti-ballot/` (VTI surfaces), `keyring/` (tessero-keyring), and, historical (the archived keyring-wallet), `keyring-wallet/`, `keyring-wallet-didcomm/`, `keyring-wallet-vta-wire/` and `witness-server/` (keyring-wallet surfaces). |
 | `src/runner/` | The runner: engine, command line (`npm run suite`), clock and window handling, matrix. |
 | `src/ceremony/` | The ceremony-scenario runner (`npm run ceremony`). |
 | `src/vectors/` | Loading and validating vectors. |
 | `src/carriers/`, `src/crypto/`, `src/util/` | Carriers (HTTPS, DIDComm), cryptographic helpers and shared utilities. |
 | `src/coverage/`, `src/glance/`, `src/traceability/`, `src/promotion/` | Coverage matrix, the at-a-glance model, specification traceability and registry-promotion tools. |
 | `src/tfalign/` | The task-force alignment tool (`npm run tf-alignment`, [tf-alignment.md](tf-alignment.md)). |
-| `src/crosscheck/`, `src/crossed/`, `src/governance/`, `src/plain/` | The cross-check harness, the crossed replay, governance probes (`npm run governance`) and the plain-task builders. |
+| `src/crosscheck/`, `src/crossed/`, `src/governance/`, `src/plain/`, `src/hcp/` | The cross-check harness, the crossed replay, governance probes (`npm run governance`) and the plain-task builders and the HCP payload-schema tier (`src/hcp/`, docs/39). |
 | `scripts/` | The vector generators (`generate-*.ts`), `regen.ts` (runs every generator, `npm run regen`) and maintenance tools, including `community-open-gaps.ts`. |
 | `test/` | The suite's own tests (`npm test`). |
 

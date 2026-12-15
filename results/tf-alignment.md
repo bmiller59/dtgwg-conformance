@@ -4,32 +4,32 @@
 
 > Draft proposal for discussion and review by the DTGWG. Every specification measured here is a draft; this report says nothing about adoption or endorsement.
 
-Read: revision 98dda36f854ba028205923866450dbc1753c3bf6, commit 98dda36f854ba028205923866450dbc1753c3bf6 (2026-11-24).
-The clone's remote main is 98dda36f8 (2026-11-24), 0 commits ahead of what was read.
+Read: revision origin/main, commit b8e0c6a4a59482b0d5fe1854144adc67f0902b95 (2026-12-11).
+The clone's remote main is b8e0c6a4a (2026-12-11), 0 commits ahead of what was read.
 
 ## Is the suite's snapshot stale?
 
 | Suite input | Commit | Known to checkout | In what was read | Commits read has beyond it | Commits it has beyond read |
 |---|---|---|---|---|---|
-| vectors/tf-manifest.json (main) | 98dda36f8 | true | true | 0 | 0 |
-| vectors/tf-manifest.json (kit) | 98dda36f8 | true | true | 0 | 0 |
-| vectors-src/gap/tf-snapshot.json | 98dda36f8 | true | true | 0 | 0 |
-| vectors-src/complete/tf-extra.json | 98dda36f8 | true | true | 0 | 0 |
-| vectors-src/coverage/tf-invalid-examples.json | 98dda36f8 | true | true | 0 | 0 |
-| vectors/complete/not-generated.json (scope input) | 98dda36f8 | true | true | 0 | 0 |
-| vectors-src/spec-hashes.json | 98dda36f8 | true | true | 0 | 0 |
-| vectors/imported/PROVENANCE.json | 98dda36f8 | true | true | 0 | 0 |
+| vectors/tf-manifest.json (main) | b8e0c6a4a | true | true | 0 | 0 |
+| vectors/tf-manifest.json (kit) | b8e0c6a4a | true | true | 0 | 0 |
+| vectors-src/gap/tf-snapshot.json | b8e0c6a4a | true | true | 0 | 0 |
+| vectors-src/complete/tf-extra.json | b8e0c6a4a | true | true | 0 | 0 |
+| vectors-src/coverage/tf-invalid-examples.json | b8e0c6a4a | true | true | 0 | 0 |
+| vectors/complete/not-generated.json (scope input) | b8e0c6a4a | true | true | 0 | 0 |
+| vectors-src/spec-hashes.json | b8e0c6a4a | true | true | 0 | 0 |
+| vectors/imported/PROVENANCE.json | b8e0c6a4a | true | true | 0 | 0 |
 
 Task specifications in what was read but not in the suite's manifest: 0. In the manifest but gone: 0. Retired since the manifest: 0.
 
 ## What the checkout holds
 
-- Task specifications: 1427 (1351 draft, 76 retired)
+- Task specifications: 1805 (1729 draft, 76 retired)
 - Per-task valid example files (payload.examples.json): 0
-- Invalid-example files: 1088, holding 5272 examples
-- Request examples written in the specifications: 1870; response examples: 1299
-- Fixture files: 39; ceremony definitions: 3; ceremony invalid cases: 21
-- Reference library test files: rust 1405 in 8 packages; typescript 17 in 5 packages; go 38 in 1 packages; dart 37 in 6 packages
+- Invalid-example files: 1435, holding 6945 examples
+- Request examples written in the specifications: 2371; response examples: 1700
+- Fixture files: 44; ceremony definitions: 3; ceremony invalid cases: 21
+- Reference library test files: rust 813 in 9 packages; typescript 25 in 6 packages; go 48 in 1 packages; dart 47 in 6 packages
 
 ## What the suite uses
 
@@ -37,34 +37,34 @@ Used = a suite vector carries a payload equal to the example, as a document of t
 
 | Item | Count | Of | Share |
 |---|---|---|---|
-| Invalid examples used (all sets) | 4255 | 5272 | 80.7% |
-|   of those, without the advisory alignment set | 3451 | 5272 | 65.5% |
-|   of those, in a step that expects a refusal | 4248 | 5272 | 80.6% |
-| Request entries (not marked `variant: response`) used | 4255 | 4421 | 96.2% |
-| Response entries (`variant: response`) used in a response | 0 | 851 | 0.0% |
-| Response entries whose payload equals a request a vector sends (a coincidence such as `{}`; not counted as used) | 43 | 851 | 5.1% |
-| Invalid examples named only | 955 | 5272 | 18.1% |
-| Invalid examples not mapped | 62 | 5272 | 1.2% |
-| Request examples used | 546 | 1870 | 29.2% |
-| Tasks with a vector step | 1418 | 1427 | 99.4% |
-| Tasks named only in text | 1 | 1427 | 0.1% |
-| Tasks with no vector at all | 8 | 1427 | 0.6% |
-| Fixture files imported unchanged | 39 | 39 | 100.0% |
-| Fixture files used by a vector | 35 | 39 | 89.7% |
+| Invalid examples used (all sets) | 4775 | 6945 | 68.8% |
+|   of those, without the advisory alignment set | 3971 | 6945 | 57.2% |
+|   of those, in a step that expects a refusal | 4248 | 6945 | 61.2% |
+| Request entries (not marked `variant: response`) used | 4578 | 5609 | 81.6% |
+| Response entries (`variant: response`) used in a response | 197 | 1336 | 14.7% |
+| Response entries whose payload equals a request a vector sends (a coincidence such as `{}`; not counted as used) | 44 | 1336 | 3.3% |
+| Invalid examples named only | 958 | 6945 | 13.8% |
+| Invalid examples not mapped | 1212 | 6945 | 17.5% |
+| Request examples used | 616 | 2371 | 26.0% |
+| Tasks with a vector step | 1472 | 1805 | 81.6% |
+| Tasks named only in text | 1 | 1805 | 0.1% |
+| Tasks with no vector at all | 332 | 1805 | 18.4% |
+| Fixture files imported unchanged | 41 | 44 | 93.2% |
+| Fixture files used by a vector | 35 | 44 | 79.5% |
 | Ceremony definitions with a scenario | 3 | 3 | 100.0% |
 
 Why invalid examples were not matched:
 
 - taskRetired: 14
-- taskNotInSuite: 0
+- taskNotInSuite: 1150
 - taskInSuiteNoVectorFromExamples: 50
-- taskVectorFromExamplesButThisOneNotMatched: 953
+- taskVectorFromExamplesButThisOneNotMatched: 956
 
 ## Citations
 
-- Trust Tasks files the vectors cite: 1436; no longer in the checkout: 0; only on a pull request or branch (cited at that head, so not missing): 3
-- Vectors whose recorded text hash was re-checked: 9085; unchanged: 9085; files whose text changed: 0
-- Imported fixture files no longer in the checkout: 0; changed since import: 0; checkout fixtures not imported: 0
+- Trust Tasks files the vectors cite: 1598; no longer in the checkout: 0; only on a pull request or branch (cited at that head, so not missing): 3
+- Vectors whose recorded text hash was re-checked: 9368; unchanged: 9368; files whose text changed: 0
+- Imported fixture files no longer in the checkout: 0; changed since import: 0; checkout fixtures not imported: 3
 - ceremonies/mutual-attestation/0.1/ceremony.json: 3 scenarios cite it; quoted checksum current
 - ceremonies/vetting/identity-vetting/0.1/ceremony.json: 7 scenarios cite it; quoted checksum current
 - ceremonies/vtc/member-onboarding/0.1/ceremony.json: 14 scenarios cite it

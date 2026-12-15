@@ -32,8 +32,8 @@ describe("ceremony scenarios: format", () => {
     assert.ok(l.files.every((f) => f.file.scenarios.every((sc) => sc.title !== "")));
     // the first seven groups are the reference-only scenarios of docs/25; the paired groups (docs/26) follow
     assert.deepEqual(l.files.flatMap((f) => f.file.scenarios.map((s) => s.id)).slice(0, 29), ["FC-VRC-001", "FC-VRC-002", "FC-TCA-001", "FC-TCA-002", "FC-TCA-003", "FC-CEX-001", "FC-CEX-002", "FC-CEX-003", "FC-MAT-001", "FC-MAT-002", "FC-MAT-003", "FC-WSH-001", "FC-WSH-002", "FC-WSH-003", "FC-WSH-004", "FC-VET-001", "FC-VET-002", "FC-VET-003", "FC-VET-004", "FC-VET-005", "FC-VET-006", "FC-ONB-001", "FC-ONB-002", "FC-ONB-003", "FC-ONB-004", "FC-ONB-005", "FC-ONB-006", "FC-ONB-007", "FC-ONB-008"]);
-    // the consent-gate groups (docs/27) come last, after the paired groups
-    assert.deepEqual(l.files.flatMap((f) => f.file.scenarios.map((s) => s.id)).slice(-20), ["FC-KVC-001", "FC-KVC-002", "FC-KVC-003", "FC-KVC-004", "FC-KVC-005", "FC-KVC-006", "FC-KVC-007", "FC-KVC-008", "FC-KVC-009", "FC-KVC-010", "FC-KVC-011", "FC-KVC-012", "FC-KVC-013", "FC-KVC-014", "FC-KVC-101", "FC-KVX-001", "FC-KVX-002", "FC-KVX-003", "FC-KVX-004", "FC-KVX-005"]);
+    // the consent-gate groups (docs/27) come last, after the paired groups (the HCP family, docs/40, follows them)
+    assert.deepEqual(l.files.flatMap((f) => f.file.scenarios.map((s) => s.id)).filter((id) => !id.startsWith("FC-HCP-")).slice(-20), ["FC-KVC-001", "FC-KVC-002", "FC-KVC-003", "FC-KVC-004", "FC-KVC-005", "FC-KVC-006", "FC-KVC-007", "FC-KVC-008", "FC-KVC-009", "FC-KVC-010", "FC-KVC-011", "FC-KVC-012", "FC-KVC-013", "FC-KVC-014", "FC-KVC-101", "FC-KVX-001", "FC-KVX-002", "FC-KVX-003", "FC-KVX-004", "FC-KVX-005"]);
   });
   it("every step that sends a document cites its Trust Tasks specification with a pin and hashes", () => {
     for (const f of files()) for (const s of f.scenarios) for (const st of s.steps) if (st.do.initiate !== undefined || st.do.approve !== undefined) {

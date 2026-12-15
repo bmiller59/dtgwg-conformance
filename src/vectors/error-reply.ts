@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// O-01: a rejection's error reply is a SHOULD (SPEC.md 7.2 closing paragraph; a MAY at :1196), so an `error` step of a vector that judges the rejection by
+// O-01: a rejection's error reply is a SHOULD (SPEC.md 7.2 closing paragraph; a MAY at :1315), so an `error` step of a vector that judges the rejection by
 // state (noSideEffect) carries `errorReply: "should"`, and a consumer that rejects and stays silent is noted, not failed (docs/decisions/README.md error-reply-should).
 // The exception is a task whose own text puts the reply inside a MUST (vectors-src/complete/reply-required.json, scripts/derive-reply-required.ts): there a
 // missing reply stays a FAIL. A document of a type with no task text (a framework type, an unknown slug) falls under the framework rule: a SHOULD.

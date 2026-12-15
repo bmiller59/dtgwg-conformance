@@ -41,6 +41,9 @@ export function tfPathOf(ref: string): string | null {
   if (m !== null) return m[1]!;
   m = /^pkg:[^#]+#https:\/\/trusttasks\.org\/spec\/(.+?)\/(\d+\.\d+)$/.exec(ref);
   if (m !== null) return `specs/${m[1]}/${m[2]}/spec.md`;
+  // the HCP task specifications vendored from the task-force repository (vectors/imported/hcp, group HCP): the same path, there and in the clone
+  m = /^suite:vectors\/imported\/hcp\/(specs\/hcp\/.+\/spec\.md)$/.exec(ref);
+  if (m !== null) return m[1]!;
   // the imported fixtures are the Trust Tasks fixtures directory; they exercise the framework text
   if (/^suite:vectors\/imported\//.test(ref)) return "SPEC.md";
   return null;

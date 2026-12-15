@@ -99,9 +99,11 @@ export async function makeAdapter(spec: string, timeoutMs?: number): Promise<Ada
   if (spec.startsWith("mutant-witness:")) return new ReferenceAdapter({ witness: true, vrc: false, ceremony: false, dtg: false, plain: false, name: "reference-witness", mutants: spec.slice(15).split(",") });
   if (spec.startsWith("mutant-attested:")) return new ReferenceAdapter({ attested: true, mutants: spec.slice(16).split(",") });
   if (spec.startsWith("module:")) {
-    const mod = (await import(pathToFileURL(resolve(spec.slice(7))).href)) as { createAdapter?: () => Adapter | Promise<Adapter> };
+    // `module:<path>[?key=value&key=value]`: the options after `?` are passed to createAdapter (a module that serves several roles, such as the HCP row)
+    const [path = "", query] = spec.slice(7).split("?", 2);
+    const mod = (await import(pathToFileURL(resolve(path)).href)) as { createAdapter?: (opts?: Record<string, string>) => Adapter | Promise<Adapter> };
     if (typeof mod.createAdapter !== "function") throw new Error("module must export createAdapter()");
-    return mod.createAdapter();
+    return mod.createAdapter(Object.fromEntries(new URLSearchParams(query ?? "")));
   }
   throw new Error(`unknown adapter spec ${spec}`);
 }

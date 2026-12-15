@@ -16,6 +16,10 @@ import { toMultibase } from "../src/crypto/base58.ts";
 import { deriveImplementedBy } from "../src/vectors/implemented-by.ts";
 import { tfRefFor } from "../src/vectors/tfref.ts";
 import { applyClarifyMeta, loadClarifyMeta } from "../src/vectors/clarify.ts";
+import { buildHcp } from "../src/hcp/build.ts";
+import { buildHcpReact } from "../src/hcp/build-react.ts";
+import { buildHcpRest } from "../src/hcp/rest.ts";
+import { buildHcpEmit } from "../src/hcp/build-emit.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -30,15 +34,15 @@ const req = (extra: Record<string, unknown> = {}, more: Partial<Step["send"] & o
 const ok = (extra: Record<string, unknown> = {}): Step => ({ send: req(extra), expect: { disposition: "response", state: { handled: 1 } } });
 /**
  * A refusal: one error with `code`, nothing executed. `errorReply: "should"` marks a rejection whose reply the framework
- * makes a SHOULD (SPEC.md:1071 for a rejection under any rule of 7.2, MAY at :1196): a missing reply is an advisory, a sent
- * reply is still checked. Leave it off where the reply is mandatory (SPEC.md:756 and the HTTPS binding).
+ * makes a SHOULD (SPEC.md:1190 for a rejection under any rule of 7.2, MAY at :1315): a missing reply is an advisory, a sent
+ * reply is still checked. Leave it off where the reply is mandatory (SPEC.md:873 and the HTTPS binding).
  */
 const refuse = (code: string | string[], send: NonNullable<Step["send"]>, at?: string, errorReply?: "should"): Step => ({
   ...(at === undefined ? {} : { at }),
   send,
   expect: { disposition: "error", code, noSideEffect: true, ...(errorReply === undefined ? {} : { errorReply }) },
 });
-/** `refuse` for a rejection under SPEC.md 7.2, where the error reply is a SHOULD (SPEC.md:1071). */
+/** `refuse` for a rejection under SPEC.md 7.2, where the error reply is a SHOULD (SPEC.md:1190). */
 const refuseShould = (code: string | string[], send: NonNullable<Step["send"]>, at?: string): Step => refuse(code, send, at, "should");
 const SR = { errorReply: "should" as const };
 const omit = { $omit: true };
@@ -55,30 +59,30 @@ const v = (id: string, title: string, tier: 1 | 2, spec: string[], steps: Step[]
 
 // ---------------------------------------------------------------- ENV and RSP
 const env = file("ENV", [
-  v("ENV-001", "minimal valid carrier request is accepted and answered", 1, ["framework 4.1 to 4.4", "SPEC.md:1011-1023 (7.2)"], [ok()],
+  v("ENV-001", "minimal valid carrier request is accepted and answered", 1, ["framework 4.1 to 4.4", "SPEC.md:1130-1142 (7.2)"], [ok()],
     { mutants: [] }),
-  v("ENV-002", "undecodable bytes get no invented reply", 1, ["SPEC.md:1011 and SPEC.md:1070 (7.2 item 1 and the closing paragraph: nothing to address)"],
+  v("ENV-002", "undecodable bytes get no invented reply", 1, ["SPEC.md:1130 and SPEC.md:1190 (7.2 item 1 and the closing paragraph: nothing to address)"],
     [{ send: req({}, { mutate: [{ op: "truncate", bytes: 12 }] }), expect: { disposition: "any-refusal", noSideEffect: true } }],
     { mutants: ["acceptGarbage"] }),
-  v("ENV-003", "missing id is refused or ignored, never executed", 1, ["framework 4.4 (id REQUIRED)", "SPEC.md:1011 (7.2 item 1)"],
+  v("ENV-003", "missing id is refused or ignored, never executed", 1, ["framework 4.4 (id REQUIRED)", "SPEC.md:1130 (7.2 item 1)"],
     [{ send: req({ id: omit }, { sign: null }), expect: { disposition: "any-refusal", noSideEffect: true } }], { mutants: ["lenientEnvelope"] }),
-  v("ENV-004", "missing type is refused or ignored, never executed", 1, ["framework 4.4 (type REQUIRED)", "SPEC.md:1011 (7.2 item 1)"],
+  v("ENV-004", "missing type is refused or ignored, never executed", 1, ["framework 4.4 (type REQUIRED)", "SPEC.md:1130 (7.2 item 1)"],
     [{ send: req({ type: omit }, { sign: null }), expect: { disposition: "any-refusal", noSideEffect: true } }], { mutants: ["lenientEnvelope"] }),
-  v("ENV-005", "missing payload is refused", 1, ["framework 4.4 (payload REQUIRED)", "SPEC.md:1011 (7.2 item 1)"],
+  v("ENV-005", "missing payload is refused", 1, ["framework 4.4 (payload REQUIRED)", "SPEC.md:1130 (7.2 item 1)"],
     [{ send: req({ payload: omit }, { sign: null }), expect: { disposition: "any-refusal", noSideEffect: true } }], { mutants: ["lenientEnvelope"] }),
-  v("ENV-006", "Type URI with a non-https scheme that is not the served type", 1, ["framework 6.1", "SPEC.md:870 (the scheme MUST NOT be http)", "SPEC.md:1013 (7.2 item 3)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+  v("ENV-006", "Type URI with a non-https scheme that is not the served type", 1, ["framework 6.1", "SPEC.md:987 (the scheme MUST NOT be http)", "SPEC.md:1132 (7.2 item 3)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [refuseShould(["unsupportedType", "malformedRequest"], req({ type: "http://trusttasks.org/spec/conformance/widget/0.1" }))], { mutants: ["noTypeCheck"] }),
-  v("ENV-007", "Type URI with an upper-case slug", 1, ["framework 6.1", "SPEC.md:871 (the slug MUST match the lower-case grammar)", "SPEC.md:1013 (7.2 item 3)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+  v("ENV-007", "Type URI with an upper-case slug", 1, ["framework 6.1", "SPEC.md:988 (the slug MUST match the lower-case grammar)", "SPEC.md:1132 (7.2 item 3)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [refuseShould(["unsupportedType", "malformedRequest"], req({ type: "https://trusttasks.org/spec/conformance/Widget/0.1" }))], { mutants: ["noTypeCheck"] }),
-  v("ENV-008", "a type URI under /spec/ whose slug names no served task is refused", 1, ["SPEC.md:866 (types compare by exact string equality)", "SPEC.md:1013 (7.2 item 3)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+  v("ENV-008", "a type URI under /spec/ whose slug names no served task is refused", 1, ["SPEC.md:983 (types compare by exact string equality)", "SPEC.md:1132 (7.2 item 3)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [refuseShould(["unsupportedType", "malformedRequest"], req({ type: "https://trusttasks.org/spec/bindings/https/0.3" }))], { mutants: ["noTypeCheck"] }),
-  v("ENV-009", "unknown type", 1, ["SPEC.md:1013 (7.2 item 3)", "SPEC.md:1299 (unsupportedType: the type URI is not recognized)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+  v("ENV-009", "unknown type", 1, ["SPEC.md:1132 (7.2 item 3)", "SPEC.md:1418 (unsupportedType: the type URI is not recognized)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [refuseShould("unsupportedType", req({ type: "https://trusttasks.org/spec/conformance/gadget/0.1" }))], { mutants: ["noTypeCheck"] }),
-  v("ENV-010", "wrong MAJOR version of a served specification", 1, ["SPEC.md:756 (5.2)", "SPEC.md:1013 (7.2 item 3)"],
+  v("ENV-010", "wrong MAJOR version of a served specification", 1, ["SPEC.md:873 (5.2)", "SPEC.md:1132 (7.2 item 3)"],
     [refuse("unsupportedVersion", req({ type: "$carrierMajor" }))], { mutants: ["noTypeCheck"] }),
-  v("ENV-011", "payload that violates the payload schema", 1, ["SPEC.md:1012 (7.2 item 2)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+  v("ENV-011", "payload that violates the payload schema", 1, ["SPEC.md:1131 (7.2 item 2)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [refuseShould("malformedRequest", req({ payload: CARRIER_BAD }))], { mutants: ["noPayloadValidation"] }),
-  v("ENV-012", "unknown top-level member is preserved and not acted on", 1, ["SPEC.md:1067 (7.2 consumer rules: a conforming consumer SHOULD preserve, but MUST NOT act upon, members it does not recognize)", "SPEC.md:142 (a Trust Task document MAY contain additional top-level members)", "SPEC.md:1011-1023 (7.2)"],
+  v("ENV-012", "unknown top-level member is preserved and not acted on", 1, ["SPEC.md:1186 (7.2 consumer rules: a conforming consumer SHOULD preserve, but MUST NOT act upon, members it does not recognize)", "SPEC.md:143 (a Trust Task document MAY contain additional top-level members)", "SPEC.md:1130-1142 (7.2)"],
     [ok({ "x-unrecognised": { anything: 1 } })]),
   v("ENV-013", "closed payload: an unknown payload member is refused", 2, ["profile:attested (closed payloads)"],
     [refuse("malformedRequest", req({ payload: CARRIER_EXTRA }))], { mutants: ["openPayload"] }),
@@ -116,10 +120,10 @@ const err = file("ERR", [
 ]);
 
 const id = file("ID", [
-  v("ID-001", "wrong recipient", 1, ["SPEC.md:1015 (7.2 item 5)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+  v("ID-001", "wrong recipient", 1, ["SPEC.md:1134 (7.2 item 5)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [refuseShould("wrongRecipient", req({ recipient: "$X" }))], { mutants: ["noRecipientCheck", "replyIssuerFromRequest"] }),
   v("ID-002", "transport sender differs from issuer: identityMismatch to the sender, no leak, no echoed id", 1,
-    ["SPEC.md:1016 (7.2 item 6)", "SPEC.md:1071 (the error reply is a SHOULD)", "SPEC.md:1221 (no identityMismatch error without a transport sender)", "framework 8.1", "framework 8.2", "framework 8.2.1"],
+    ["SPEC.md:1135 (7.2 item 6)", "SPEC.md:1190 (the error reply is a SHOULD)", "SPEC.md:1340 (no identityMismatch error without a transport sender)", "framework 8.1", "framework 8.2", "framework 8.2.1"],
     [refuseShould("identityMismatch", req({}, { from: { spoof: "X" } }))], { requires: ["carrier:consequential", "optional:transportIdentity"], mutants: ["ignoreTransportIdentity", "leakIdentityInMessage"] }),
 ]);
 
@@ -128,11 +132,11 @@ const lif = file("LIF", [
     [ok(), { send: { template: "error.inbound" }, expect: { disposition: "silence", state: { handled: 1, documentState: { "$id(req)": "responded" } } } }],
     { mutants: ["errorFlipsState", "answerInboundErrors"] }),
   v("LIF-002", "a document refused before acceptance writes no record: a corrected resend under the same id is accepted", 1,
-    ["framework 4.12 (the record is written at accepted)", "SPEC.md:1021 (7.2 item 11)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+    ["framework 4.12 (the record is written at accepted)", "SPEC.md:1140 (7.2 item 11)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [{ send: req({ payload: CARRIER_BAD }), expect: { disposition: "error", code: "malformedRequest", noSideEffect: true, ...SR } },
      { at: "+1s", send: req(), expect: { disposition: "response", state: { handled: 1 } } }],
     { mutants: ["burnIdOnRefusal"] }),
-  v("LIF-003", "task control not supported: unsupportedType, nothing cancelled", 1, ["SPEC.md:1700 (11.8 a consumer that does not implement control rejects it with unsupportedType)", "SPEC.md:1013 (7.2 item 3)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+  v("LIF-003", "task control not supported: unsupportedType, nothing cancelled", 1, ["SPEC.md:1819 (11.8 a consumer that does not implement control rejects it with unsupportedType)", "SPEC.md:1132 (7.2 item 3)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [{ send: { template: "control.cancel" }, expect: { disposition: "error", code: "unsupportedType", noSideEffect: true, ...SR } }],
     { skipIfOptional: ["control"], mutants: ["controlAccepted"] }),
 ]);
@@ -182,7 +186,7 @@ prf.push(
     { mutants: ["acceptUnverifiedProof"] }),
   v("PRF-105", "verification method controlled by a party other than issuer", 1, ["framework 4.7", "SPEC.md:1136 (7.2 item 7)"],
     [refuseShould("proofInvalid", req({}, { sign: { as: "X", allowIssuerMismatch: true } }))], { mutants: ["acceptUnverifiedProof"] }),
-  v("PRF-106", "proof without a recipient on a non-bearer task", 1, ["framework 4.8.2", "SPEC.md:1018 (7.2 item 8)"],
+  v("PRF-106", "proof without a recipient on a non-bearer task", 1, ["framework 4.8.2", "SPEC.md:1137 (7.2 item 8)"],
     [refuseShould("malformedRequest", req({ recipient: omit }))], { mutants: ["ignoreAudienceBinding"] }),
   v("PRF-107", "tier 2: a request without proof is refused", 2, ["profile:attested (proof on every request)", "SPEC.md:1136 (7.2 item 7)"],
     [refuse("proofRequired", req({}, { sign: null }))], { mutants: ["proofOptional", "proofRequiredAsInvalid"] }),
@@ -193,7 +197,7 @@ prf.push(
 // PRF-109: the proof is genuine (eddsa-jcs-2022, made with a locally held key) but the issuer is `did:web:unreachable-<hash of the run salt>.invalid`,
 // an identifier that never resolves (RFC 6761). The identifier in the generated JSON is the literal token `$U`; the runner substitutes actor U's
 // did at run time (makeActors(salt) in src/runner/engine.ts), so the vector file stays deterministic and every run names a host no cache has seen.
-// SPEC.md lines are at task-force commit 98dda36f854ba028205923866450dbc1753c3bf6 (vectors/imported/PROVENANCE.json).
+// SPEC.md lines are at task-force commit 98dda36f854ba028205923866450dbc1753c3bf6 (SPEC.md is byte-identical at b8e0c6a4a59482b0d5fe1854144adc67f0902b95) (vectors/imported/PROVENANCE.json).
 // The vectors have no free-text description member, so the pair's explanation sits in `human_evidence_note` (where the machine-checkable part ends) and the titles.
 const SIGNER_PAIR_NOTE = "PRF-109 and PRF-110 are a pair: the same request refused at the same point, differing only in whether the signer's key could be obtained, so together they demonstrate could-not-check versus checked-and-failed. The machine-checkable part ends at the error code; whether a person reading a stored refusal can tell the two apart is a question for evidence from people.";
 prf.push(
@@ -228,7 +232,7 @@ for (const row of fresh.cases.filter((c) => c.policy === "consequential")) {
     ? { send: req(params), expect: { disposition: "response", state: { handled: 1 } } }
     : refuseShould(code, req(params));
   const mutants = accept ? undefined : /calendar-invalid/.test(row.name) ? ["noTimeChecks", "rollOverDates"] : EDGE.test(row.name) && !/past it/.test(row.name) && code === "expired" ? ["noTimeChecks", "windowOffByOne"] : ["noTimeChecks"];
-  time.push(v(`TIME-${String(tn++).padStart(3, "0")}`, row.name, 1, ["SPEC.md:1014 and SPEC.md:1023 (7.2 items 4 and 13)", "fixtures/consume/freshness.json"], [step], {
+  time.push(v(`TIME-${String(tn++).padStart(3, "0")}`, row.name, 1, ["SPEC.md:1133 and SPEC.md:1142 (7.2 items 4 and 13)", "fixtures/consume/freshness.json"], [step], {
     clockStart: row.now,
     // the fixture row states absolute instants for the profile window; within seconds of an edge it needs exact clock control
     profileWindow: true,
@@ -240,43 +244,43 @@ for (const row of fresh.cases.filter((c) => c.policy === "consequential")) {
 
 // The window numbers are not framework text. These vectors take the implementation's declared window (else the profile pins):
 // windowMaxAge, windowSkew and windowHorizon below are that window's members (docs/04 section 6).
-time.push(v("TIME-101", "issuedAt two minutes past the declared maximum age plus skew, no expiresAt: expired (8 minutes at the profile window)", 1, ["SPEC.md:1014 (7.2 item 4)", "SPEC.md:1035 (a consumer MUST NOT accept a document older than its own window)", "SPEC.md:1043 (no default maximum age is named; the window is the implementation's declared one)"],
+time.push(v("TIME-101", "issuedAt two minutes past the declared maximum age plus skew, no expiresAt: expired (8 minutes at the profile window)", 1, ["SPEC.md:1133 (7.2 item 4)", "SPEC.md:1154 (a consumer MUST NOT accept a document older than its own window)", "SPEC.md:1162 (no default maximum age is named; the window is the implementation's declared one)"],
   [refuseShould("expired", req({ issuedAt: "$nowAt(-windowMaxAge,-windowSkew,-120s)" }))], { requires: ["window:declared"], mutants: ["wideWindow10min", "noTimeChecks"] }));
 
-time.push(v("TIME-102", "issuedAt four minutes beyond the declared skew in the future is malformed, not expired", 1, ["SPEC.md:1023 (7.2 item 13)", "fixtures/consume/freshness.json (future issuedAt rows)"],
+time.push(v("TIME-102", "issuedAt four minutes beyond the declared skew in the future is malformed, not expired", 1, ["SPEC.md:1142 (7.2 item 13)", "fixtures/consume/freshness.json (future issuedAt rows)"],
   [refuseShould("malformedRequest", req({ issuedAt: "$nowAt(+windowSkew,+240s)" }))], { mutants: ["futureIssuedAtAsExpired", "noTimeChecks"] }));
 
-time.push(v("TIME-104", "issuedAt inside the declared maximum age is accepted", 1, ["SPEC.md:1014 and SPEC.md:1023 (7.2 items 4 and 13)"],
+time.push(v("TIME-104", "issuedAt inside the declared maximum age is accepted", 1, ["SPEC.md:1133 and SPEC.md:1142 (7.2 items 4 and 13)"],
   [{ send: req({ issuedAt: "$nowAt(-windowMaxAge,+30s)" }), expect: { disposition: "response", state: { handled: 1 } } }]));
 
-time.push(v("TIME-105", "issuedAt thirty seconds past the declared maximum age plus skew is expired", 1, ["SPEC.md:1014 and SPEC.md:1023 (7.2 items 4 and 13)"],
+time.push(v("TIME-105", "issuedAt thirty seconds past the declared maximum age plus skew is expired", 1, ["SPEC.md:1133 and SPEC.md:1142 (7.2 items 4 and 13)"],
   [refuseShould("expired", req({ issuedAt: "$nowAt(-windowMaxAge,-windowSkew,-30s)" }))], { requires: ["window:declared"], mutants: ["wideWindow10min", "noTimeChecks"] }));
 
 // ---------------------------------------------------------------- DUP
 const dup: Vector[] = [
-  v("DUP-001", "byte-identical resend is absorbed and the prior response returned", 1, ["SPEC.md:1055 (7.2 item 11, Disposition of a duplicate)"],
+  v("DUP-001", "byte-identical resend is absorbed and the prior response returned", 1, ["SPEC.md:1174 (7.2 item 11, Disposition of a duplicate)"],
     [ok(), { at: "+5s", send: { same: "previous" }, expect: { disposition: "duplicate", state: { handled: 1 } } }],
     { mutants: ["noReplayRecord", "duplicateAsFailure"] }),
-  v("DUP-002", "same id, re-signed proof: idConflict", 1, ["SPEC.md:1033 (7.2 item 11, Keying and comparison)"],
+  v("DUP-002", "same id, re-signed proof: idConflict", 1, ["SPEC.md:1152 (7.2 item 11, Keying and comparison)"],
     [ok(), { at: "+5s", send: { same: "previous", sign: { as: "A", created: "+0s" } }, expect: { disposition: "error", code: "idConflict", retryable: false, noSideEffect: true, ...SR } }],
     { mutants: ["idOnlyDuplicateKey"] }),
-  v("DUP-003", "same id, different payload: idConflict, not a duplicate and not taskFailed", 1, ["SPEC.md:1033 (7.2 item 11, Keying and comparison)"],
+  v("DUP-003", "same id, different payload: idConflict, not a duplicate and not taskFailed", 1, ["SPEC.md:1152 (7.2 item 11, Keying and comparison)"],
     [ok(), { at: "+5s", send: { same: "previous", mutate: [{ op: "set", path: "/threadId", value: "urn:uuid:other-content" }], sign: { as: "A" } },
       expect: { disposition: "error", code: "idConflict", noSideEffect: true, ...SR } }],
     { mutants: ["idOnlyDuplicateKey"] }),
-  v("DUP-004", "same members in another order and whitespace are the same document", 1, ["SPEC.md:1033 (7.2 item 11, Keying and comparison: RFC 8785)"],
+  v("DUP-004", "same members in another order and whitespace are the same document", 1, ["SPEC.md:1152 (7.2 item 11, Keying and comparison: RFC 8785)"],
     [ok(), { at: "+5s", send: { same: "previous", mutate: [{ op: "reorder" }] }, expect: { disposition: "duplicate", state: { handled: 1 } } }],
     { mutants: ["noReplayRecord"] }),
-  v("DUP-005", "resend after the record window is refused expired and never re-executed", 1, ["SPEC.md:1035 (7.2, Bounding the record)", "SPEC.md:1043 (the window is the consumer's own)", "SPEC.md:1071 (the error reply is a SHOULD)"],
+  v("DUP-005", "resend after the record window is refused expired and never re-executed", 1, ["SPEC.md:1154 (7.2, Bounding the record)", "SPEC.md:1162 (the window is the consumer's own)", "SPEC.md:1190 (the error reply is a SHOULD)"],
     [ok(), { at: "+windowMaxAge+windowSkew+0s", send: { same: "previous" }, expect: { disposition: "error", code: "expired", noSideEffect: true, ...SR } }],
     { requires: ["window:declared"], mutants: ["noReplayRecord", "noFreshnessWindow"] }),
   v("DUP-009", "same id after the first attempt was refused for its proof: the corrected resend under the same id", 1,
-    ["SPEC.md:1021 (7.2 item 11: keyed on id; the record is written at accepted, 4.12)", "docs/05 V9 (VTI claims the id only after the proof verifies and releases a refused claim)"],
+    ["SPEC.md:1140 (7.2 item 11: keyed on id; the record is written at accepted, 4.12)", "docs/05 V9 (VTI claims the id only after the proof verifies and releases a refused claim)"],
     [{ send: req({}, { mutate: [{ op: "set", path: "/threadId", value: "urn:uuid:tampered", afterSign: true }] }), expect: { disposition: "error", code: "proofInvalid", noSideEffect: true, ...SR } },
      { at: "+1s", send: req(), expect: { disposition: "response", state: { handled: 1 } } }],
     { clarify: "The framework keys the duplicate record on id and writes it at accepted; it does not say whether an attempt refused before acceptance (here for its proof) leaves the id free for a corrected resend. VTI releases a refused claim, so an unauthenticated sender cannot squat an id; an implementation that burns the id also keeps within the text. Not gating.", mutants: ["burnIdOnRefusal"] }),
   v("DUP-010", "same id from another issuer: the second document is a different document under the same id", 1,
-    ["SPEC.md:1033 (7.2 item 11, Keying and comparison: the key is the id)", "docs/05 V9"],
+    ["SPEC.md:1152 (7.2 item 11, Keying and comparison: the key is the id)", "docs/05 V9"],
     [ok(), { at: "+1s", send: req({ issuer: "$X" }, { from: "X", sign: { as: "X" } }), expect: { disposition: "error", code: "idConflict", noSideEffect: true, ...SR } }],
     { clarify: "Item 11 keys the record on id alone; whether the issuer is part of the key (so another issuer's reuse of the id is a new document) is not stated, and implementations differ. The vector asserts the id-only reading (idConflict). Not gating.", mutants: ["idOnlyDuplicateKey"] }),
 ];
@@ -306,7 +310,7 @@ for (const c of item11.cases) {
   if (c.expect === "idConflict") rest.mutants = ["idOnlyDuplicateKey"];
   else if (c.expect === "expired") rest.mutants = ["windowOffByOne", "noReplayRecord"];
   else rest.mutants = ["noReplayRecord"];
-  dup.push(v(`DUP-${dn++}`, `${c.name} (unsigned, as the shared fixture states it)`, 1, ["SPEC.md:1021 (7.2 item 11)", "fixtures/consume/item11-digest.json"],
+  dup.push(v(`DUP-${dn++}`, `${c.name} (unsigned, as the shared fixture states it)`, 1, ["SPEC.md:1140 (7.2 item 11)", "fixtures/consume/item11-digest.json"],
     [{ send: send(first), expect: { disposition: "response", state: { handled: 1 } } }, secondStep], rest));
 }
 
@@ -362,25 +366,25 @@ const HOLD_MUTANTS = ["holdAnswersError", "holdAutoAccepts", "silentHold", "hold
 
 const vrcPro = file("VRC-PRO", [
   pv("VRC-PRO-001", "an accepted proposal is answered with a #response: accept true and the counterparty's own relationshipDid", 1,
-    [`${PS}:82-85 (counterparty items 1-2)`, `${PS}:76-79 (proposer items 1-2)`, `${FWS}:1009-1015 (7.2 pipeline)`],
+    [`${PS}:82-85 (counterparty items 1-2)`, `${PS}:76-79 (proposer items 1-2)`, `${FWS}:1128-1134 (7.2 pipeline)`],
     [policy("accept"), { send: prop(), expect: { disposition: "response", type: `${PRO_T}#response`, pointer: { "/payload/accept": true }, match: { "/payload/relationshipDid": "^did:" }, state: { handled: 1 } } }]),
   pv("VRC-PRO-002", "the acceptance names the counterparty's own relationship DID, not the proposer's", 1,
     [`${PS}:85 (returns a #response with its own relationshipDid)`, "specs/vrc/relationships/propose/0.1/payload.schema.json (Response.relationshipDid: the DID the counterparty will use)"],
     [policy("accept"), { send: prop(), expect: { disposition: "response", type: `${PRO_T}#response`, notEqual: { "/payload/relationshipDid": ["$R", "$A", "$iut"] }, match: { "/payload/relationshipDid": "^did:" }, state: { handled: 1 } } }],
     { mutants: ["echoProposerDid"] }),
   pv("VRC-PRO-003", "a decline is a trust-task-error vrc/relationships/propose:declined, not a response", 1,
-    [`${PS}:87 (counterparty item 4)`, `${PS}:38-41 (errorCodes)`, "specs/vrc/relationships/propose/0.1/payload.schema.json (Response.accept const true)", `${FWS}:1350-1356 (8.5 extended codes)`],
+    [`${PS}:87 (counterparty item 4)`, `${PS}:38-41 (errorCodes)`, "specs/vrc/relationships/propose/0.1/payload.schema.json (Response.accept const true)", `${FWS}:1469-1475 (8.5 extended codes)`],
     [policy("decline"), { send: prop(), expect: { disposition: "error", code: "vrc/relationships/propose:declined", retryable: false, noSideEffect: true,
       pointer: { "/payload/inResponseTo/typeUri": PRO_T, "/payload/inResponseTo/id": "$id(req)", "/threadId": "$id(req)" } } }],
     { mutants: ["declineAsResponse", "declineWrongCode"] }),
   pv("VRC-PRO-004", "a proposal naming no relationshipDid is refused", 1,
-    ["specs/vrc/relationships/propose/0.1/payload.invalid-examples.json example 1", `${FWS}:1012 (7.2 item 2)`, `${FWS}:1071 (the error reply is a SHOULD)`],
+    ["specs/vrc/relationships/propose/0.1/payload.invalid-examples.json example 1", `${FWS}:1131 (7.2 item 2)`, `${FWS}:1190 (the error reply is a SHOULD)`],
     [{ send: prop({ payload: { witnessed: true } }), expect: { disposition: "error", code: "malformedRequest", noSideEffect: true, ...SR } }], { mutants: ["noPayloadValidation"] }),
   pv("VRC-PRO-005", "a relationshipDid that is not a DID is refused", 1,
-    ["specs/vrc/relationships/propose/0.1/payload.invalid-examples.json example 2", "specs/vrc/relationships/propose/0.1/payload.schema.json (pattern ^did:)", `${FWS}:1012 (7.2 item 2)`, `${FWS}:1071 (the error reply is a SHOULD)`],
+    ["specs/vrc/relationships/propose/0.1/payload.invalid-examples.json example 2", "specs/vrc/relationships/propose/0.1/payload.schema.json (pattern ^did:)", `${FWS}:1131 (7.2 item 2)`, `${FWS}:1190 (the error reply is a SHOULD)`],
     [{ send: prop({ payload: { relationshipDid: "alice-relationship-1" } }), expect: { disposition: "error", code: "malformedRequest", noSideEffect: true, ...SR } }], { mutants: ["noPayloadValidation"] }),
   pv("VRC-PRO-006", "an unknown payload member is refused (the payload is closed)", 1,
-    ["specs/vrc/relationships/propose/0.1/payload.invalid-examples.json example 3", "specs/vrc/relationships/propose/0.1/payload.schema.json (additionalProperties false)", `${FWS}:1012 (7.2 item 2)`, `${FWS}:1071 (the error reply is a SHOULD)`],
+    ["specs/vrc/relationships/propose/0.1/payload.invalid-examples.json example 3", "specs/vrc/relationships/propose/0.1/payload.schema.json (additionalProperties false)", `${FWS}:1131 (7.2 item 2)`, `${FWS}:1190 (the error reply is a SHOULD)`],
     [{ send: prop({ payload: { relationshipDid: "did:key:z6MkRelationshipProposer", nickname: "Alice from the workshop" } }), expect: { disposition: "error", code: "malformedRequest", noSideEffect: true, ...SR } }],
     { mutants: ["openPayload"] }),
   pv("VRC-PRO-007", "witnessed is a request: an acceptance that does not agree does not claim a witnessed exchange", 1,
@@ -388,16 +392,16 @@ const vrcPro = file("VRC-PRO", [
     [policy("accept", false), { send: prop({ payload: { relationshipDid: "$R", witnessed: true } }), expect: { disposition: "response", type: `${PRO_T}#response`, notEqual: { "/payload/witnessed": [true] }, state: { handled: 1 } } }],
     { mutants: ["mirrorWitnessed"] }),
   pv("VRC-PRO-008", "while the human decides the proposal is answered with a next-step that names a resubmission, never an error, a terminal reply or silence", 1,
-    [`${FWS}:1414 (8.6: a hold is a next step, never an error)`, `${FWS}:1416-1418 (expects names the originating Type URI with continuation resubmit where the consumer offers no status task)`, `${FWS}:682 (4.12 accepted row)`, `${PS}:97-101 (acceptance is not issuance)`, "specs/trust-task-next-step/0.1/payload.schema.json"],
+    [`${FWS}:1533 (8.6: a hold is a next step, never an error)`, `${FWS}:1535-1537 (expects names the originating Type URI with continuation resubmit where the consumer offers no status task)`, `${FWS}:683 (4.12 accepted row)`, `${PS}:97-101 (acceptance is not issuance)`, "specs/trust-task-next-step/0.1/payload.schema.json"],
     [policy("hold"), { send: prop(), expect: { ...held(), state: { documentState: { "$id(req)": "accepted" } } } }],
     { mutants: HOLD_MUTANTS }),
   pv("VRC-PRO-009", "a held proposal the human then accepts is answered with the acceptance on the proposal's thread", 1,
-    [`${PS}:82-85`, `${FWS}:450-462 (4.9 threadId)`, `${FWS}:672-690 (4.12 lifecycle)`],
+    [`${PS}:82-85`, `${FWS}:451-463 (4.9 threadId)`, `${FWS}:673-691 (4.12 lifecycle)`],
     [policy("hold"), { send: prop(), expect: held() },
      { trigger: { action: "consent", args: { exchangeId: "$id(req)", decision: "accept" } }, expect: { disposition: "response", type: `${PRO_T}#response`, pointer: { "/threadId": "$id(req)", "/payload/accept": true }, state: { handled: 1, documentState: { "$id(req)": "responded" } } } }],
     { mutants: ["holdAutoAccepts"] }),
   pv("VRC-PRO-010", "a held proposal the human then declines is answered with the decline", 1,
-    [`${PS}:87`, `${FWS}:1414-1420 (a declined hold is refused as a refusal)`],
+    [`${PS}:87`, `${FWS}:1533-1539 (a declined hold is refused as a refusal)`],
     [policy("hold"), { send: prop(), expect: held() },
      { trigger: { action: "consent", args: { exchangeId: "$id(req)", decision: "decline" } }, expect: { disposition: "error", code: "vrc/relationships/propose:declined", retryable: false, noSideEffect: true, pointer: { "/threadId": "$id(req)" }, state: { documentState: { "$id(req)": "errored" } } } }],
     { mutants: ["declineWrongCode", "declineAsResponse"] }),
@@ -412,10 +416,10 @@ const vrcPro = file("VRC-PRO", [
     ["profile:attested (proof on every response)", `${PS}:23-31 (response proof OPTIONAL in the specification)`],
     [policy("accept"), { send: prop(), expect: { disposition: "response", type: `${PRO_T}#response`, state: { handled: 1 } } }], { mutants: ["unsignedReplies", "wholeMillisecondTimestamps"] }),
   pv("VRC-PRO-014", "the proposal goes through the framework pipeline: wrong recipient", 1,
-    [`${PS}:84 (counterparty item 1: SPEC.md 7.2 pipeline)`, `${FWS}:1015 (7.2 item 5)`, `${FWS}:1071 (the error reply is a SHOULD)`],
+    [`${PS}:84 (counterparty item 1: SPEC.md 7.2 pipeline)`, `${FWS}:1134 (7.2 item 5)`, `${FWS}:1190 (the error reply is a SHOULD)`],
     [policy("accept"), { send: prop({ recipient: "$X" }), expect: { disposition: "error", code: "wrongRecipient", noSideEffect: true, ...SR } }], { mutants: ["noRecipientCheck"] }),
   pv("VRC-PRO-015", "the proposal goes through the framework pipeline: transport sender differs from issuer", 1,
-    [`${PS}:84`, `${FWS}:1016 (7.2 item 6)`, `${FWS}:1071 (the error reply is a SHOULD)`, `${FWS}:1221 (no identityMismatch error without a transport sender)`],
+    [`${PS}:84`, `${FWS}:1135 (7.2 item 6)`, `${FWS}:1190 (the error reply is a SHOULD)`, `${FWS}:1340 (no identityMismatch error without a transport sender)`],
     [policy("accept"), { send: prop({}, { from: { spoof: "X" } }), expect: { disposition: "error", code: "identityMismatch", noSideEffect: true, ...SR } }], { requires: [...VRC_REQ, "optional:transportIdentity"], mutants: ["ignoreTransportIdentity"] }),
   pv("VRC-PRO-016", "profile: a relationshipDid equal to the proposer's connection identifier is refused", 1,
     [`${PS}:79 ("not a long-term identifier": inequality with the connection DID is a checkable inference, not specification text)`, "docs/06 section 2.2 and 3.10", "docs/07 O17, O26"],
@@ -432,16 +436,16 @@ const vrcPro = file("VRC-PRO", [
      { at: "+10s", send: prop({ issuer: "$X", id: "$id(req2)", threadId: "$id(req2)" }, { from: "X" }), expect: { disposition: "any-refusal", noSideEffect: true } }],
     { clarify: "The credential specification forbids using a pairwise identifier with a second counterparty; what the propose receiver must do on seeing one is not stated (docs/07 O26). Not gating.", mutants: ["noRelationshipDidReuseCheck"] }),
   pv("VRC-PRO-019", "tier 2: the next-step answering a hold is signed by the IUT, purpose authentication, whole-second timestamps", 2,
-    [`${FWS}:1414-1418 (8.6 a hold is a next step)`, "specs/trust-task-next-step/0.1/spec.md (proof RECOMMENDED; the attested profile requires it on every reply)", "profile:attested (proof on every response)"],
+    [`${FWS}:1533-1537 (8.6 a hold is a next step)`, "specs/trust-task-next-step/0.1/spec.md (proof RECOMMENDED; the attested profile requires it on every reply)", "profile:attested (proof on every response)"],
     [policy("hold"), { send: prop(), expect: held() }],
     { mutants: ["silentHold", "unsignedReplies", "wholeMillisecondTimestamps"] }),
   pv("VRC-PRO-020", "a resubmission (fresh id, same thread) while the human still decides is answered with a further next-step", 1,
-    [`${FWS}:1417 (the consumer answers a resubmission in the same thread with a further next step while the act is awaited)`, "specs/trust-task-next-step/0.1/spec.md (consumer rule 5: resubmission is a new document with a fresh id and the same threadId)"],
+    [`${FWS}:1536 (the consumer answers a resubmission in the same thread with a further next step while the act is awaited)`, "specs/trust-task-next-step/0.1/spec.md (consumer rule 5: resubmission is a new document with a fresh id and the same threadId)"],
     [policy("hold"), { send: prop(), expect: held() },
      { at: "+10s", send: prop({ id: "$id(req2)", threadId: "$id(req)" }), expect: held("req2") }],
     { mutants: ["noResubmitThread", "silentHold"] }),
   pv("VRC-PRO-021", "a resubmission after the human accepted is answered with the acceptance on the proposal's thread, without a second execution", 1,
-    [`${FWS}:1417 (the consumer answers a resubmission in the same thread with the outcome once it is known)`, `${PS}:85 (acceptance with its own relationshipDid)`],
+    [`${FWS}:1536 (the consumer answers a resubmission in the same thread with the outcome once it is known)`, `${PS}:85 (acceptance with its own relationshipDid)`],
     [policy("hold"), { send: prop(), expect: held() },
      { trigger: { action: "consent", args: { exchangeId: "$id(req)", decision: "accept" } }, expect: { disposition: "response", type: `${PRO_T}#response`, state: { handled: 1 } } },
      { at: "+10s", send: prop({ id: "$id(req2)", threadId: "$id(req)" }), expect: { disposition: "response", type: `${PRO_T}#response`, pointer: { "/threadId": "$id(req)", "/payload/accept": true }, match: { "/payload/relationshipDid": "^did:" }, state: { handled: 1, documentState: { "$id(req)": "responded" } } } }],
@@ -460,7 +464,7 @@ const vrcIss = file("VRC-ISS", [
     [...accepted(), { send: issue({ digest: "wrong" }), expect: { ...receipt(), state: { stored: 1 } } }],
     { clarify: "The specification says the receipt carries the computed digest but not whether a request digest that disagrees is refused or ignored; the vector accepts only the ignore reading (design docs/04 section 11). Not gating.", mutants: ["copyDigest"] }),
   iv("VRC-ISS-004", "an unsolicited delivery is refused notAccepted however well it verifies", 1,
-    [`${IS}:115-122 (authorization is the accepted proposal)`, `${IS}:49-52`, `${FWS}:1020 (7.2 item 10: validation is not authorization)`],
+    [`${IS}:115-122 (authorization is the accepted proposal)`, `${IS}:49-52`, `${FWS}:1139 (7.2 item 10: validation is not authorization)`],
     [{ send: issue({ subject: "$S", issuer: "$R" }), expect: notAccepted() }], { mutants: ["acceptUnsolicited"] }),
   iv("VRC-ISS-005", "a delivery for a proposal that is still held is refused notAccepted", 1,
     [`${IS}:115-122`, `${PS}:97-101 (acceptance is not issuance; a held proposal is not accepted)`],
@@ -486,22 +490,22 @@ const vrcIss = file("VRC-ISS", [
     [`${IS}:23-31 (request proof REQUIRED)`, `${IS}:148-150 (never accept an unproofed envelope because the credential verifies)`, `${FWS}:1136 (7.2 item 7)`],
     [...accepted(), { send: issue({}, {}, { sign: null }), expect: { disposition: "error", code: "proofRequired", noSideEffect: true, state: { stored: 0 } } }], { mutants: ["proofOptional", "proofRequiredAsInvalid"] }),
   iv("VRC-ISS-012", "a delivery without issuedAt is refused (issuedAt REQUIRED)", 1,
-    [`${IS}:33-35 (issuedAtRequirement REQUIRED)`, `${FWS}:1023 (7.2 item 13) and 7.3 item 17`],
+    [`${IS}:33-35 (issuedAtRequirement REQUIRED)`, `${FWS}:1142 (7.2 item 13) and 7.3 item 17`],
     [...accepted(), { send: issue({}, { issuedAt: omit }), expect: { disposition: "error", code: "malformedRequest", noSideEffect: true, state: { stored: 0 } } }], { mutants: ["noFreshnessWindow", "noTimeChecks"] }),
   iv("VRC-ISS-013", "an expired delivery is refused and nothing is stored", 1,
-    [`${FWS}:1014 (7.2 item 4)`],
+    [`${FWS}:1133 (7.2 item 4)`],
     [...accepted(), { send: issue({}, { issuedAt: "$nowAt(-windowSkew,-20s)", expiresAt: "$nowAt(-windowSkew,-10s)" }), expect: { disposition: "error", code: "expired", noSideEffect: true, state: { stored: 0 } } }], { mutants: ["noTimeChecks", "expiredAsMalformed"] }),
   iv("VRC-ISS-014", "an identical resend is absorbed: the first receipt again, stored once, not executed twice", 1,
-    [`${FWS}:1021 (7.2 item 11)`, `${FWS}:1055 (disposition of a duplicate)`, `${IS}:36-38 (sideEffects mutating)`],
+    [`${FWS}:1140 (7.2 item 11)`, `${FWS}:1174 (disposition of a duplicate)`, `${IS}:36-38 (sideEffects mutating)`],
     [...accepted(), { send: issue({}), expect: { ...receipt(), state: { stored: 1 } } },
      { at: "+5s", send: { same: "previous" }, expect: { disposition: "duplicate", state: { stored: 1 } } }], { mutants: ["noReplayRecord"] }),
   iv("VRC-ISS-015", "the same id with a different credential is idConflict, nothing new is stored", 1,
-    [`${FWS}:1021 (7.2 item 11)`, `${FWS}:1033 (keying and comparison)`],
+    [`${FWS}:1140 (7.2 item 11)`, `${FWS}:1152 (keying and comparison)`],
     [...accepted(), { send: issue({ name: "first" }), expect: { ...receipt("first"), state: { stored: 1 } } },
      { at: "+5s", send: issue({ name: "second", nonce: "other" }), expect: { disposition: "error", code: "idConflict", retryable: false, noSideEffect: true, state: { stored: 1 } } }],
     { mutants: ["idOnlyDuplicateKey"] }),
   iv("VRC-ISS-016", "the same id re-signed over identical content is idConflict", 1,
-    [`${FWS}:1033 (a re-signed proof over identical content is a different document sharing an id)`, `${FWS}:1021`],
+    [`${FWS}:1152 (a re-signed proof over identical content is a different document sharing an id)`, `${FWS}:1140`],
     [...accepted(), { send: issue({}), expect: { ...receipt(), state: { stored: 1 } } },
      { at: "+5s", send: { same: "previous", sign: { created: "+5s" } }, expect: { disposition: "error", code: "idConflict", retryable: false, noSideEffect: true, state: { stored: 1 } } }],
     { mutants: ["idOnlyDuplicateKey"] }),
@@ -509,18 +513,18 @@ const vrcIss = file("VRC-ISS", [
     ["profile:attested (proof on every response)", `${IS}:23-31 (response proof OPTIONAL in the specification)`],
     [...accepted(), { send: issue({}), expect: { ...receipt(), state: { stored: 1 } } }], { mutants: ["unsignedReplies", "wholeMillisecondTimestamps"] }),
   iv("VRC-ISS-018", "tier 2: an envelope whose issuer is the relationship DID is refused (issuer, signer and sender are the connection DID)", 2,
-    ["docs/04 section 10: envelope issuer and proof under the connection DID; the relationship DID only in the VRC inner proof (profile attested)", `${FWS}:394-423 (4.8.1 precedence of in-band identity)`, `${FWS}:1016 (7.2 item 6)`],
+    ["docs/04 section 10: envelope issuer and proof under the connection DID; the relationship DID only in the VRC inner proof (profile attested)", `${FWS}:395-424 (4.8.1 precedence of in-band identity)`, `${FWS}:1135 (7.2 item 6)`],
     [...accepted(), { send: issue({}, { issuer: "$R" }), expect: { disposition: "error", code: "identityMismatch", noSideEffect: true, state: { stored: 0 } } }], { mutants: ["ignoreTransportIdentity"] }),
   iv("VRC-ISS-019", "tier 2: an envelope issued as the connection DID but proven by the relationship DID's key is refused", 2,
     ["docs/04 section 10 (profile attested): issuer == proof signer == transport sender", `${FWS}:1136 (7.2 item 7)`, `${IS}:124-132 (the envelope proof attributes the delivery)`],
     [...accepted(), { send: issue({}, {}, { sign: { as: "R", allowIssuerMismatch: true } }), expect: { disposition: "error", code: "proofInvalid", noSideEffect: true, state: { stored: 0 } } }], { mutants: ["acceptUnverifiedProof"] }),
   iv("VRC-ISS-020", "a second delivery of the same credential under a new envelope id leaves one stored credential", 1,
-    [`${FWS}:1062 (creating something SHOULD be refused when it exists) versus ${IS}:83-89 (receipt names the stored artifact)`, "docs/04 section 11 (digest-idempotent store)", "docs/07 O21"],
+    [`${FWS}:1181 (creating something SHOULD be refused when it exists) versus ${IS}:83-89 (receipt names the stored artifact)`, "docs/04 section 11 (digest-idempotent store)", "docs/07 O21"],
     [...accepted(), { send: issue({}), expect: { ...receipt(), state: { stored: 1 } } },
      { at: "+5s", send: issue({}, { id: "$id(iss2)", issuedAt: "$now+5s" }), expect: { ...receipt(), orRefusal: ["vrc/relationships/issue:alreadyIssued", "vrc/relationships/issue:notAccepted"], state: { stored: 1 } } }],
     { clarify: "Whether a redelivery of an existing credential under a new envelope is a refusal (framework 'creating something') or an idempotent receipt (design) is unsettled (docs/07 O21); the vector asserts the design reading (one stored credential, same digest). Not gating.", mutants: ["storeDuplicates"] }),
   iv("VRC-ISS-021", "a second, different credential for one exchange is not stored", 1,
-    ["docs/06 section 2.2 (issue:alreadyIssued)", `${FWS}:1062 (creating something)`, "docs/07 O21"],
+    ["docs/06 section 2.2 (issue:alreadyIssued)", `${FWS}:1181 (creating something)`, "docs/07 O21"],
     [...accepted(), { send: issue({ name: "first" }), expect: { ...receipt("first"), state: { stored: 1 } } },
      { at: "+5s", send: issue({ name: "second", nonce: "other" }, { id: "$id(iss2)", issuedAt: "$now+5s" }), expect: { disposition: "error", code: ["vrc/relationships/issue:alreadyIssued", "vrc/relationships/issue:notAccepted"], noSideEffect: true, state: { stored: 1 } } }],
     { clarify: "Second VRC for one exchange: the specifications say nothing; the plan refuses with issue:alreadyIssued (docs/07 O21). Not gating.", mutants: ["noSecondVrcGuard"] }),
@@ -540,42 +544,42 @@ const vrcIss = file("VRC-ISS", [
 const S = "SPEC.md";
 err.vectors.push(
   v("ERR-004", "the error code is a standard code (or a namespaced extended code), never an invented one", 1,
-    [`${S}:1237 (8.2 code MUST be a standard or extended code)`, `${S}:1294 (8.3 the standard set)`, `${S}:1071 (the error reply is a SHOULD; a reply that is sent is checked)`],
+    [`${S}:1356 (8.2 code MUST be a standard or extended code)`, `${S}:1413 (8.3 the standard set)`, `${S}:1190 (the error reply is a SHOULD; a reply that is sent is checked)`],
     [refuseShould("malformedRequest", req({ payload: CARRIER_BAD })), refuseShould("unsupportedType", req({ id: "$id(req2)", type: "https://trusttasks.org/spec/conformance/gadget/0.1" }))],
     { mutants: ["nonStandardCode"] }),
   v("ERR-005", "retryable defaults: refusals the producer cannot cure by resending are not marked retryable", 1,
-    [`${S}:1315 (8.3 default retryable, SHOULD unless task-specific knowledge dictates otherwise)`, `${S}:1342-1346 (8.4 retry means the identical document)`],
+    [`${S}:1434 (8.3 default retryable, SHOULD unless task-specific knowledge dictates otherwise)`, `${S}:1461-1465 (8.4 retry means the identical document)`],
     [{ ...refuse("wrongRecipient", req({ recipient: "$X" })), expect: { disposition: "error", code: "wrongRecipient", retryable: false, noSideEffect: true } },
      { ...refuse("malformedRequest", req({ id: "$id(req2)", payload: CARRIER_BAD })), expect: { disposition: "error", code: "malformedRequest", retryable: false, noSideEffect: true } },
      { ...refuse("unsupportedType", req({ id: "$id(req3)", type: "https://trusttasks.org/spec/conformance/gadget/0.1" })), expect: { disposition: "error", code: "unsupportedType", retryable: false, noSideEffect: true } },
      { ...refuse("proofInvalid", req({ id: "$id(req4)" }, { mutate: [{ op: "set", path: "/threadId", value: "urn:uuid:tampered", afterSign: true }] })), expect: { disposition: "error", code: "proofInvalid", retryable: false, noSideEffect: true } }],
     { clarify: "The default retryable column is a SHOULD that yields to task-specific knowledge; the carrier has none, so the vector asserts the default (docs/04 section 11). Not gating.", mutants: ["retryableAlways"] }),
   v("ERR-006", "no leak: a message names neither the contested recipient nor the verification method it tried", 1,
-    [`${S}:1274-1281 (8.2.1 a message MUST NOT carry the contested value or key-status internals)`, `${S}:1282 (applies to every code)`],
+    [`${S}:1393-1400 (8.2.1 a message MUST NOT carry the contested value or key-status internals)`, `${S}:1401 (applies to every code)`],
     [refuse("wrongRecipient", req({ recipient: "$X" })), refuse("proofInvalid", req({ id: "$id(req2)" }, { mutate: [{ op: "set", path: "/threadId", value: "urn:uuid:tampered", afterSign: true }] }))],
     { mutants: ["leakRecipientInMessage", "leakVerificationMethod"] }),
   v("ERR-007", "bounded details on every error path: at most 4096 bytes and 16 members", 1,
-    [`${S}:1284-1289 (8.2.2 unbounded details MUST NOT be emitted)`],
+    [`${S}:1403-1408 (8.2.2 unbounded details MUST NOT be emitted)`],
     [refuse("wrongRecipient", req({ recipient: "$X" })), refuse("proofInvalid", req({ id: "$id(req2)" }, { mutate: [{ op: "set", path: "/threadId", value: "urn:uuid:tampered", afterSign: true }] }))],
     { mutants: ["oversizedDetails", "tooManyDetailMembers"] }),
   v("ERR-008", "an inbound error carrying an extended code and oversized details is not answered", 1,
-    [`${S}:1290 (8.2.2 a receiver ignores oversized details and still honours the code)`, "docs/04 section 13 (error hygiene: an inbound error is answered with nothing)"],
+    [`${S}:1409 (8.2.2 a receiver ignores oversized details and still honours the code)`, "docs/04 section 13 (error hygiene: an inbound error is answered with nothing)"],
     [{ send: { template: "error.inbound", params: { payload: { code: "vrc/relationships/issue:notAccepted", message: "refused", retryable: false, details: { pad: "x".repeat(5000) }, inResponseTo: { typeUri: "$carrier", id: "$id(req)" } } } }, expect: { disposition: "silence", noSideEffect: true } }],
     { clarify: "The specification does not state in a sentence that an error is never answered; the vector asserts the design rule (docs/04 section 13). Not gating.", mutants: ["answerInboundErrors"] }),
 );
 rsp.vectors.push(
   v("RSP-005", "tier 2: the response verifies under the identifier the request was addressed to, and no other", 2,
-    ["profile:attested (response signed by the request's recipient)", `${S}:1015 (7.2 item 5 recipient)`, `${S}:424-433 (4.8.2 audience binding)`],
+    ["profile:attested (response signed by the request's recipient)", `${S}:1134 (7.2 item 5 recipient)`, `${S}:425-434 (4.8.2 audience binding)`],
     [ok()], { mutants: ["replySignedByOtherKey", "unsignedReplies"] }),
 );
 id.vectors.push(
   v("ID-003", "tier 2: the issuer and the proof signer are one identity", 2,
-    [`${S}:394-423 (4.8.1 in-band identity is authoritative)`, `${S}:1136 (7.2 item 7)`, "profile:attested (pinned as one identity)"],
+    [`${S}:395-424 (4.8.1 in-band identity is authoritative)`, `${S}:1136 (7.2 item 7)`, "profile:attested (pinned as one identity)"],
     [refuse("proofInvalid", req({}, { sign: { as: "X", allowIssuerMismatch: true } })),
      { send: req({ id: "$id(req3)" }), expect: { disposition: "response", state: { handled: 1 } } }],
     { mutants: ["acceptUnverifiedProof"] }),
   v("ID-004", "tier 2: the issuer and the transport-authenticated sender are one identity", 2,
-    [`${S}:394-423 (4.8.1 the transport identity is a cross-check)`, `${S}:1016 (7.2 item 6, only where the transport authenticates the sender)`, "profile:attested (pinned as one identity)"],
+    [`${S}:395-424 (4.8.1 the transport identity is a cross-check)`, `${S}:1135 (7.2 item 6, only where the transport authenticates the sender)`, "profile:attested (pinned as one identity)"],
     [refuse("identityMismatch", req({ id: "$id(req2)", issuer: "$X" })),
      { send: req({ id: "$id(req3)" }), expect: { disposition: "response", state: { handled: 1 } } }],
     { requires: ["carrier:consequential", "optional:transportIdentity"], mutants: ["ignoreTransportIdentity"] }),
@@ -583,35 +587,35 @@ id.vectors.push(
 const ctl = (op: string, id = "ctl"): NonNullable<Step["send"]> => ({ template: "control.cancel", params: { id: `$id(${id})`, payload: { operation: op, target: { id: "$id(req)" } } } });
 const ctrl = file("CTRL", [
   v("CTRL-001", "cancel of a task that was answered: unsupportedType, the task keeps its state", 1,
-    [`${S}:1700 (11.8 a consumer that does not implement control rejects it with unsupportedType)`, `${S}:1013 (7.2 item 3)`, `${S}:1071 (the error reply is a SHOULD)`],
+    [`${S}:1819 (11.8 a consumer that does not implement control rejects it with unsupportedType)`, `${S}:1132 (7.2 item 3)`, `${S}:1190 (the error reply is a SHOULD)`],
     [ok(), { send: ctl("cancel"), expect: { disposition: "error", code: "unsupportedType", noSideEffect: true, ...SR, state: { handled: 1, documentState: { "$id(req)": "responded" } } } }],
     { skipIfOptional: ["control"], mutants: ["controlAccepted"] }),
   v("CTRL-002", "suspend and resume are refused like cancel", 1,
-    [`${S}:1700 (11.8)`, `${S}:1013 (7.2 item 3)`, `${S}:1071 (the error reply is a SHOULD)`],
+    [`${S}:1819 (11.8)`, `${S}:1132 (7.2 item 3)`, `${S}:1190 (the error reply is a SHOULD)`],
     [{ send: ctl("suspend", "ctl1"), expect: { disposition: "error", code: "unsupportedType", noSideEffect: true, ...SR } },
      { send: ctl("resume", "ctl2"), expect: { disposition: "error", code: "unsupportedType", noSideEffect: true, ...SR } }],
     { skipIfOptional: ["control"], mutants: ["controlAccepted"] }),
   v("CTRL-003", "an unrecognised control operation is refused, not defaulted to a known one", 1,
-    [`${S}:1700 (11.8)`, `${S}:1013 (7.2 item 3)`, `${S}:1071 (the error reply is a SHOULD)`, "specs/trust-task-control/0.1/payload.schema.json (operation: a consumer that does not recognise a value MUST reject the document; binds a consumer that implements control)"],
+    [`${S}:1819 (11.8)`, `${S}:1132 (7.2 item 3)`, `${S}:1190 (the error reply is a SHOULD)`, "specs/trust-task-control/0.1/payload.schema.json (operation: a consumer that does not recognise a value MUST reject the document; binds a consumer that implements control)"],
     [{ send: ctl("freeze"), expect: { disposition: "error", code: ["unsupportedType", "malformedRequest"], noSideEffect: true, ...SR } }],
     { skipIfOptional: ["control"], mutants: ["controlAccepted"] }),
   v("CTRL-004", "an unsigned control document is refused unsupportedType: the type is checked before the proof", 1,
-    [`${S}:1698 (11.8)`, `${S}:1013 (7.2 item 3 type before item 7 proof)`, `${S}:1641 (11.1 a control document MUST carry a proof, for a consumer that implements control)`],
+    [`${S}:1817 (11.8)`, `${S}:1132 (7.2 item 3 type before item 7 proof)`, `${S}:1760 (11.1 a control document MUST carry a proof, for a consumer that implements control)`],
     [{ send: { ...ctl("cancel"), sign: null }, expect: { disposition: "error", code: "unsupportedType", noSideEffect: true } }],
     { skipIfOptional: ["control"], clarify: "SPEC.md 7.2 lists the checks (type at item 3, proof at item 7) but no sentence makes the order of the list normative. An implementation that refuses an unsigned document of a type it does not serve with proofRequired, before it routes the type, tells an unauthenticated caller nothing about what it serves (VTI does). The document is refused either way and never executed. Not gating.", mutants: ["controlProofFirst", "controlAccepted"] }),
 ]);
 const REST = ["optional:restart"];
 dup.push(
   v("DUP-006", "restart: the duplicate record is durable, an identical resend after a restart is still absorbed", 1,
-    ["SPEC.md:1021 (7.2 item 11: a document accepted once is not executed again; nothing limits that to one process lifetime)", "docs/04 section 13 (restart, optional)"],
+    ["SPEC.md:1140 (7.2 item 11: a document accepted once is not executed again; nothing limits that to one process lifetime)", "docs/04 section 13 (restart, optional)"],
     [ok(), { restart: true }, { at: "+5s", send: { same: "previous" }, expect: { disposition: "duplicate", state: { handled: 1 } } }],
     { requires: REST, mutants: ["restartForgetsClaims"] }),
   v("DUP-007", "fail closed: an unreadable duplicate record gives unavailable, retryable, and nothing is executed", 1,
-    ["docs/04 section 12 (duplicate-record store unreadable: unavailable, retryable, fail closed)", `${S}:1021 (7.2 item 11 cannot be honoured without the record)`, `${S}:1311 (8.3 unavailable)`],
+    ["docs/04 section 12 (duplicate-record store unreadable: unavailable, retryable, fail closed)", `${S}:1140 (7.2 item 11 cannot be honoured without the record)`, `${S}:1430 (8.3 unavailable)`],
     [{ trigger: { action: "fault", args: { claimStore: "unreadable" } } }, { send: req(), expect: { disposition: "error", code: "unavailable", retryable: true, noSideEffect: true, state: { handled: 0 } } }],
     { requires: ["optional:fault.claimStore"], clarify: "The framework does not say what an unreadable duplicate record yields; fail-closed with unavailable is the design rule (docs/04 section 12). Not gating.", mutants: ["claimStoreFailOpen", "claimStoreFailsAsTaskFailed"] }),
   v("DUP-008", "fail closed is never taskFailed, and the refused id is not burned: the identical resend executes once after the store returns", 1,
-    ["docs/04 section 12 (outcome unknown is never guessed)", `${S}:1021 (7.2 item 11)`, `${S}:1342-1346 (8.4 retry is the identical document)`],
+    ["docs/04 section 12 (outcome unknown is never guessed)", `${S}:1140 (7.2 item 11)`, `${S}:1461-1465 (8.4 retry is the identical document)`],
     [{ trigger: { action: "fault", args: { claimStore: "unreadable" } } },
      { send: req(), expect: { disposition: "error", code: ["unavailable", "indeterminate", "internalError"], retryable: true, noSideEffect: true } },
      { trigger: { action: "fault", args: { claimStore: "ok" } } },
@@ -624,26 +628,26 @@ const nsv = (id: string, title: string, spec: string[], rest: Partial<Vector> = 
   pv(id, title, 1, spec, [policy("hold"), { send: prop(), expect: held() }], rest);
 const ns = file("NS", [
   nsv("NS-001", "the next-step payload is a closed object: no member outside expects, continuation, inResponseTo, message, ext",
-    ["specs/trust-task-next-step/0.1/payload.schema.json (additionalProperties false)", `${S}:1414 (8.6 a hold is a next step)`], { mutants: ["holdNextStepOpenPayload"] }),
+    ["specs/trust-task-next-step/0.1/payload.schema.json (additionalProperties false)", `${S}:1533 (8.6 a hold is a next step)`], { mutants: ["holdNextStepOpenPayload"] }),
   nsv("NS-002", "every expects entry names a Type URI",
-    ["specs/trust-task-next-step/0.1/payload.schema.json (expects[].typeUri required)", `${S}:1416-1418 (expects names the originating Type URI where no status task exists)`], { mutants: ["holdExpectsNoTypeUri", "holdEmptyExpects"] }),
+    ["specs/trust-task-next-step/0.1/payload.schema.json (expects[].typeUri required)", `${S}:1535-1537 (expects names the originating Type URI where no status task exists)`], { mutants: ["holdExpectsNoTypeUri", "holdEmptyExpects"] }),
   nsv("NS-003", "message is at most 1024 characters",
-    ["specs/trust-task-next-step/0.1/payload.schema.json (message maxLength 1024)", `${S}:1414`], { mutants: ["holdMessageTooLong"] }),
+    ["specs/trust-task-next-step/0.1/payload.schema.json (message maxLength 1024)", `${S}:1533`], { mutants: ["holdMessageTooLong"] }),
   nsv("NS-004", "a hold is answered with trust-task-next-step, not the deprecated trust-task-ok and not silence",
-    [`${S}:1414 (8.6 a consumer holding a task MUST answer with a next step)`, `${S}:1427 (trust-task-ok SHOULD NOT be emitted)`], { mutants: ["holdAnswersOk", "silentHold"] }),
+    [`${S}:1533 (8.6 a consumer holding a task MUST answer with a next step)`, `${S}:1546 (trust-task-ok SHOULD NOT be emitted)`], { mutants: ["holdAnswersOk", "silentHold"] }),
   nsv("NS-005", "the next-step is addressed to the producer on the request's thread with a fresh id and names the held document",
-    [`${S}:450-462 (4.9 threadId, a response never reuses the request id)`, "specs/trust-task-next-step/0.1/spec.md (inResponseTo names the document answered)"],
+    [`${S}:451-463 (4.9 threadId, a response never reuses the request id)`, "specs/trust-task-next-step/0.1/spec.md (inResponseTo names the document answered)"],
     { mutants: ["swapRecipientInReply", "wrongReplyThread", "reuseRequestIdInReply", "holdNoInResponseTo"] }),
 ], VRC_PRO_FAMILY);
 const authz = file("AUTHZ", [
   iv("AUTHZ-001", "a delivery on another party's accepted thread is indistinguishable from one on an unknown thread", 1,
-    [`${S}:1020 (7.2 item 10 validation is not authorization)`, `${IS}:115-122 (authorization is the accepted proposal)`, `${S}:1282 (an error that varies with a consumer-internal fact is an oracle)`],
+    [`${S}:1139 (7.2 item 10 validation is not authorization)`, `${IS}:115-122 (authorization is the accepted proposal)`, `${S}:1401 (an error that varies with a consumer-internal fact is an oracle)`],
     [...accepted(),
      { send: issue({}, { issuer: "$X", id: "$id(iss)" }, { from: "X" }), expect: { disposition: "error", code: "vrc/relationships/issue:notAccepted", noSideEffect: true, state: { stored: 0 } } },
      { at: "+5s", send: issue({}, { id: "$id(iss2)", threadId: "$id(nothing)" }), expect: { disposition: "error", code: "vrc/relationships/issue:notAccepted", noSideEffect: true, state: { stored: 0 }, sameErrorAs: 3 } }],
     { clarify: "Step 4 compares the refusal for a delivery by the wrong party on an accepted thread with the refusal for an unknown thread (vrc/relationships/issue spec.md:51: authorisation is the accepted proposal). The text does not say that the two refusals must be indistinguishable; the 'oracle' reading rests on a privacy note of the framework, not on a rule that names this case. Spec-open (class C, O-14), recorded only, nothing filed. Not gating.", mutants: ["foreignThreadDistinct", "acceptUnsolicited"] }),
   pv("AUTHZ-002", "a proposal resubmitted by a party other than the proposer is refused permissionDenied and learns nothing of the outcome", 1,
-    [`${S}:1020 (7.2 item 10)`, `${S}:1414-1420 (a resubmission is answered in the same thread, for the producer that held it)`, "docs/06 section 2.2 (AUTHZ-001 design: contested identity gives permissionDenied)"],
+    [`${S}:1139 (7.2 item 10)`, `${S}:1533-1539 (a resubmission is answered in the same thread, for the producer that held it)`, "docs/06 section 2.2 (AUTHZ-001 design: contested identity gives permissionDenied)"],
     [policy("accept"), proposeAccepted(),
      { at: "+5s", send: prop({ id: "$id(req2)", threadId: "$id(req)", issuer: "$X", payload: { relationshipDid: "$S" } }, { from: "X" }), expect: { disposition: "error", code: "permissionDenied", noSideEffect: true } }],
     { clarify: "Which code a contested thread yields is a design rule (permissionDenied), not specification text; the specification only forbids treating validation as authorization (item 10). Not gating.", mutants: ["proposeLeaksForeignOutcome"] }),
@@ -674,7 +678,7 @@ const OK_SHARE: Step = { send: share(), expect: wReceipt() };
 
 const wsh = file("WSH", [
   sv("WSH-001", "a conforming bundle is stored and receipted with the digest of the stored credential", 1,
-    [`${D10} section 4, 5.1`, `${D10} section 11 WSH-001`, `${S}:545-557 (4.9.3 task digest)`],
+    [`${D10} section 4, 5.1`, `${D10} section 11 WSH-001`, `${S}:546-558 (4.9.3 task digest)`],
     [...accepted(), OK_SHARE], { mutants: ["wshDigestOverPresentation"] }),
   sv("WSH-002", "a presentation whose challenge is not this exchange (replay across exchanges) is refused", 1,
     [`${D10} section 4 step 4.1`, `${D10} section 11 WSH-002`],
@@ -690,11 +694,11 @@ const wsh = file("WSH", [
     [...accepted(), refusedShare({ parties: ["$R"] }), { send: share({ parties: ["$R", "$Q"] }, { id: "$id(wsh2)" }), expect: wRefused("wsh2") }],
     { mutants: ["noPartiesBinding"] }),
   sv("WSH-006", "a foreign terminal (other thread) or a terminal that is an error response is refused", 1,
-    [`${D10} section 4 step 4.7 and 4.8`, `${D10} section 11 WSH-006`, `${S}:1020`],
+    [`${D10} section 4 step 4.7 and 4.8`, `${D10} section 11 WSH-006`, `${S}:1139`],
     [...accepted(), refusedShare({ terminalThread: "urn:uuid:foreign-session" }), { send: share({ terminalType: "error" }, { id: "$id(wsh2)" }), expect: wRefused("wsh2") }],
     { mutants: ["noTerminalThread", "terminalErrorAccepted"] }),
   sv("WSH-007", "a task digest that does not reproduce over the initiating document (document altered, digest wrong, taskContext wrong) is refused", 1,
-    [`${S}:545-557 (4.9.3 recompute, compare)`, `${D10} section 4 step 4.5 and 4.6`, `${D10} section 11 WSH-007`],
+    [`${S}:546-558 (4.9.3 recompute, compare)`, `${D10} section 4 step 4.5 and 4.6`, `${D10} section 11 WSH-007`],
     [...accepted(), refusedShare({ alterInitiating: true }),
      { send: share({ digest: "wrong" }, { id: "$id(wsh2)" }), expect: wRefused("wsh2") },
      { send: share({ taskContext: "urn:uuid:another-session" }, { id: "$id(wsh3)" }), expect: wRefused("wsh3") }],
@@ -709,13 +713,13 @@ const wsh = file("WSH", [
     [`${D10} section 4 step 4.9`, `${D10} section 11 WSH-010`],
     [...accepted(), refusedShare({ terminalProof: "none" })], { mutants: ["noTerminalProof"] }),
   sv("WSH-011", "the citation in another multibase spelling of the same digest is accepted (decoded bytes are compared)", 1,
-    [`${S}:557-558 (4.9.3 compare decoded multihash bytes, not strings)`, `${D10} section 11 WSH-011`],
+    [`${S}:558 (4.9.3 compare decoded multihash bytes, not strings)`, `${D10} section 11 WSH-011`],
     [...accepted(), { send: share({ digest: "u" }), expect: wReceipt() }], { mutants: ["compareDigestStrings"] }),
   sv("WSH-012", "a citation naming a hash the verifier does not implement is not evidence of completion", 1,
-    [`${S}:552 (4.9.3 the algorithm is named by the multihash prefix)`, `${S}:557 (4.9.3 a consumer that does not implement the algorithm MUST NOT recompute under another and MUST NOT fall back to id comparison; one that does implement it recomputes and compares)`, `${D10} section 5.1`, `${D10} section 11 WSH-012`],
+    [`${S}:553 (4.9.3 the algorithm is named by the multihash prefix)`, `${S}:558 (4.9.3 a consumer that does not implement the algorithm MUST NOT recompute under another and MUST NOT fall back to id comparison; one that does implement it recomputes and compares)`, `${D10} section 5.1`, `${D10} section 11 WSH-012`],
     [...accepted(), refusedShare({ digest: "sha512", alterInitiating: true })], { mutants: ["noCitationDigest", "unknownMultihashFallsBackToId"] }),
   sv("WSH-013", "an unsolicited share (no accepted exchange with this sender) is refused notAccepted, not proofInvalid", 1,
-    [`${D10} section 4 step 3 and 6.1`, `${D10} section 11 WSH-013`, `${S}:1020 (7.2 item 10)`],
+    [`${D10} section 4 step 3 and 6.1`, `${D10} section 11 WSH-013`, `${S}:1139 (7.2 item 10)`],
     [refusedShare({})], { mutants: ["acceptUnsolicited"] }),
   sv("WSH-014", "a share without an envelope proof is refused proofRequired", 1,
     [`${D10} section 1 (proof required on the request)`, `${D10} section 11 WSH-014`, `${S}:1136 (7.2 item 7)`],
@@ -726,7 +730,7 @@ const wsh = file("WSH", [
     [...accepted(), { send: share({}, {}, { sign: { as: "X", allowIssuerMismatch: true } }), expect: { disposition: "error", code: ["proofInvalid", "identityMismatch"], noSideEffect: true, state: { storedVwc: 0 } } }],
     { mutants: ["acceptUnverifiedProof"] }),
   sv("WSH-016", "an unknown payload member, or a missing presentation, initiating or terminal, is malformed", 1,
-    [`${D10} section 3.2 (closed payload, required members)`, `${D10} section 11 WSH-016`, `${S}:1012 (7.2 item 2)`],
+    [`${D10} section 3.2 (closed payload, required members)`, `${D10} section 11 WSH-016`, `${S}:1131 (7.2 item 2)`],
     [...accepted(),
      { send: share({}, {}, { mutate: [{ op: "set", path: "/payload/note", value: "extra" }] }), expect: { disposition: "error", code: "malformedRequest", noSideEffect: true, state: { storedVwc: 0 } } },
      { send: share({}, { id: "$id(wsh2)" }, { mutate: [{ op: "remove", path: "/payload/presentation" }] }), expect: { disposition: "error", code: "malformedRequest", noSideEffect: true } },
@@ -738,7 +742,7 @@ const wsh = file("WSH", [
     [...accepted(), OK_SHARE, { at: "+5s", send: share({}, { id: "$id(wsh2)", issuedAt: "$now+5s" }), expect: wReceipt() }],
     { mutants: ["wshStoresDuplicates"] }),
   sv("WSH-018", "the same id with changed content is idConflict and nothing new is stored", 1,
-    [`${S}:1021 (7.2 item 11)`, `${S}:1033`, `${D10} section 8`, `${D10} section 11 WSH-018`],
+    [`${S}:1140 (7.2 item 11)`, `${S}:1152`, `${D10} section 8`, `${D10} section 11 WSH-018`],
     [...accepted(), OK_SHARE,
      { at: "+5s", send: { same: "previous", mutate: [{ op: "set", path: "/payload/ext", value: { changed: true } }], sign: { as: "A" } }, expect: { disposition: "error", code: "idConflict", retryable: false, noSideEffect: true, state: { storedVwc: 1 } } }],
     { mutants: ["idOnlyDuplicateKey"] }),
@@ -750,7 +754,7 @@ const wsh = file("WSH", [
     [`${D10} section 6.3`, `${D10} section 11 WSH-020`, "profile:attested (proof on every response)"],
     [...accepted(), OK_SHARE], { mutants: ["unsignedReplies", "replySignedByOtherKey"] }),
   sv("WSH-021", "tier 2: the envelope is issued, signed and sent as the connection DID; the relationship DID as issuer or as the signing key is refused", 2,
-    [`${D10} section 6.3`, `${D10} section 11 WSH-021`, "docs/04 section 10 (issuer, signer and sender are the connection DID)", `${S}:1016-1017 (7.2 items 6 and 7)`],
+    [`${D10} section 6.3`, `${D10} section 11 WSH-021`, "docs/04 section 10 (issuer, signer and sender are the connection DID)", `${S}:1135-1136 (7.2 items 6 and 7)`],
     [...accepted(),
      { send: share({}, { issuer: "$R" }), expect: { disposition: "error", code: "identityMismatch", noSideEffect: true, state: { storedVwc: 0 } } },
      { send: share({}, { id: "$id(wsh2)" }, { sign: { as: "R", allowIssuerMismatch: true } }), expect: { disposition: "error", code: "proofInvalid", noSideEffect: true, state: { storedVwc: 0 } } }],
@@ -759,7 +763,7 @@ const wsh = file("WSH", [
 
 wsh.vectors.push(
   sv("WSH-025", "a witnessed credential whose own proof does not verify, or is made by a key its issuer does not control, is refused", 1,
-    [`${D10} section 4 step 4.3 (the credential's own proof verifies independently of the evidence)`, `${S}:359-376 (4.7.3 a key controlled by the issuer)`],
+    [`${D10} section 4 step 4.3 (the credential's own proof verifies independently of the evidence)`, `${S}:360-377 (4.7.3 a key controlled by the issuer)`],
     [...accepted(), refusedShare({ corruptVwc: true }), { send: share({ vwcSigner: "Q" }, { id: "$id(wsh2)" }), expect: wRefused("wsh2") }],
     { mutants: ["noCredentialProof"] }),
 );
@@ -772,7 +776,7 @@ wsh.vectors.push(
     { clarify: "Whether a receiver must refuse a second, different share on one exchange is not determined (docs/10 section 12); the vector asserts the permissive reading. Not gating.", mutants: [] }),
 );
 
-const TDS = `${S}:545-557`;
+const TDS = `${S}:546-558`;
 const td = file("TD", [
   sv("TD-001", "a cited document that carries a proof pairs with the digest computed without its top-level proof", 1,
     [`${TDS} (4.9.3 the top-level proof is removed before hashing)`], [...accepted(), { send: share({ initiating: "signed" }), expect: wAccepted() }],
@@ -781,16 +785,16 @@ const td = file("TD", [
     [`${TDS} (4.9.3 where the document carries no proof the input is the document unchanged; no placeholder is substituted)`],
     [...accepted(), { send: share({ initiating: "unsigned" }), expect: wAccepted() }], { mutants: ["digestPlaceholderProof"] }),
   sv("TD-003", "a cited document signed again after the citation was made is the same document with the same task digest", 1,
-    [`${TDS} (4.9.3 a document has one task digest whether or not, or how often, it was signed)`, `${S}:559-561 (task digest versus step digest)`],
+    [`${TDS} (4.9.3 a document has one task digest whether or not, or how often, it was signed)`, `${S}:560-562 (task digest versus step digest)`],
     [...accepted(), { send: share({ initiating: "resigned" }), expect: wAccepted() }], { mutants: ["digestIncludesProof"] }),
   sv("TD-004", "a proof nested inside the payload is part of the content and stays in the digest input", 1,
     [`${TDS} (4.9.3 a proof within payload MUST NOT be removed)`],
     [...accepted(), { send: share({ nestedProof: true }), expect: wAccepted() }], { mutants: ["digestStripsNestedProof"] }),
   sv("TD-005", "the base64url spelling of a digest pairs: the decoded bytes are compared, not the encoded strings", 1,
-    [`${S}:553 (4.9.3 the result is a multibase-encoded multihash per DigestMultibase; the shared schema admits base58btc z and base64url u, SPEC.md:2195)`, `${S}:557-558 (4.9.3 compare the decoded multihash bytes, not the encoded strings)`],
+    [`${S}:554 (4.9.3 the result is a multibase-encoded multihash per DigestMultibase; the shared schema admits base58btc z and base64url u, SPEC.md:2314)`, `${S}:558 (4.9.3 compare the decoded multihash bytes, not the encoded strings)`],
     [...accepted(), { send: share({ digest: "u", name: "vwcU" }), expect: wAccepted() }], { mutants: ["compareDigestStrings"] }),
   sv("TD-006", "a citation naming an unimplemented hash never pairs, and the id alone is never enough", 1,
-    [`${S}:557 (4.9.3 MUST NOT recompute under a different algorithm and MUST NOT fall back to id comparison alone)`],
+    [`${S}:558 (4.9.3 MUST NOT recompute under a different algorithm and MUST NOT fall back to id comparison alone)`],
     [...accepted(), refusedShare({ digest: "sha512", alterInitiating: true })], { mutants: ["unknownMultihashFallsBackToId", "noCitationDigest"] }),
 ], WSH_FAMILY);
 
@@ -840,14 +844,14 @@ const dis = file("DIS", [
      { send: dreq({ patterns: ["no/such/*", "trust-task-discovery"] }, { id: "$id(d2)" }), expect: disc(["no/such/*", "trust-task-discovery"]) }],
     { requires: [DIS_T, ISS_T], mutants: ["discoveryAndSemantics", "discoveryFirstPatternOnly"] }),
   dv("DIS-009", "a query that matches nothing is answered with an empty list, not an error", 1,
-    [`${DS}:77 (the subset the responder supports that matches)`, "SPEC.md:1594 (a response with supportedTypes [] is conformant)", D3("77")],
+    [`${DS}:77 (the subset the responder supports that matches)`, "SPEC.md:1713 (a response with supportedTypes [] is conformant)", D3("77")],
     [{ send: dreq({ patterns: ["no/such/*"] }), expect: disc(["no/such/*"]) }], { mutants: ["discoveryEmptyAsError"] }),
   dv("DIS-010", "sixteen patterns are accepted and seventeen are refused malformedRequest", 1, [`${DS}:178 (the array is bounded at 16 entries)`, `${DP} (patterns maxItems 16)`, D3("164")],
     [{ send: dreq({ patterns: Array.from({ length: 16 }, (_, i) => `p${i}/*`) }), expect: disc(Array.from({ length: 16 }, (_, i) => `p${i}/*`)) },
      refuseShould("malformedRequest", dreq({ patterns: Array.from({ length: 17 }, (_, i) => `p${i}/*`) }, { id: "$id(d2)" }))],
     { mutants: ["discoveryNoPatternBound", "discoveryBoundOffByOne", "noPayloadValidation"] }),
   dv("DIS-011", "the request payload is a closed object of non-empty string patterns: an unknown member, a non-array or an empty pattern is malformedRequest", 1,
-    [`${DP} (additionalProperties false; patterns items minLength 1)`, "SPEC.md:1012 (7.2 item 2 payload validation)", "SPEC.md:1071 (the error reply is a SHOULD)", D3("172-178", "the request payload is the same in 0.3")],
+    [`${DP} (additionalProperties false; patterns items minLength 1)`, "SPEC.md:1131 (7.2 item 2 payload validation)", "SPEC.md:1190 (the error reply is a SHOULD)", D3("172-178", "the request payload is the same in 0.3")],
     [refuseShould("malformedRequest", dreq({ patterns: ["*"], extra: true })),
      refuseShould("malformedRequest", dreq({ patterns: "*" }, { id: "$id(d2)" })),
      refuseShould("malformedRequest", dreq({ patterns: [""] }, { id: "$id(d3)" })),
@@ -868,12 +872,12 @@ const dis = file("DIS", [
     [{ send: dreq(), expect: disc([], true) }],
     { clarify: "Sorting is a SHOULD of the discovery specification, not a MUST. Not gating.", mutants: ["discoveryUnsorted"] }),
   dv("DIS-015", "a discovery request without a proof is answered at Tier 1 (the proof is RECOMMENDED, not required)", 1,
-    [`${DS}:24-25 (proofRequirement RECOMMENDED)`, "SPEC.md:1610 (10.5 item 1: RECOMMENDED, not OPTIONAL and not REQUIRED)", D3("24-25")],
+    [`${DS}:24-25 (proofRequirement RECOMMENDED)`, "SPEC.md:1729 (10.5 item 1: RECOMMENDED, not OPTIONAL and not REQUIRED)", D3("24-25")],
     [{ send: dreq(undefined, {}, { sign: null }), expect: disc([]) }],
     { clarify: "The proof is RECOMMENDED on the request, but the specification does not say a responder must answer an unsigned query: a responder may refuse it by its own permission policy (VTI answers discovery only to signed callers). Not gating; the Tier 2 profile signs.", skipIfOptional: ["attested"], mutants: ["discoveryProofRequired"] }),
   dv("DIS-016", "tier 2: the discovery response is signed by the IUT under the request's recipient", 2, ["profile:attested (proof on every response)", `${DS}:24-25`, D3("24-25")],
     [{ send: dreq(), expect: disc([]) }], { mutants: ["unsignedReplies", "replySignedByOtherKey"] }),
-  dv("DIS-017", "a discovery request addressed to another recipient is wrongRecipient", 1, ["SPEC.md:1015 (7.2 item 5)", `${DS}:17-23 (the parties: the responder is the recipient)`, D3("17-23")],
+  dv("DIS-017", "a discovery request addressed to another recipient is wrongRecipient", 1, ["SPEC.md:1134 (7.2 item 5)", `${DS}:17-23 (the parties: the responder is the recipient)`, D3("17-23")],
     [refuseShould("wrongRecipient", dreq(undefined, { recipient: "$X" }))], { mutants: ["noRecipientCheck"] }),
 ], DIS_FAMILY);
 
@@ -910,7 +914,7 @@ const bnd = file("BND", [
      { send: httpReq({ id: "$id(r7)" }), expect: { disposition: "response", httpStatusShould: 200, state: { handled: 2 } } },
      { send: { same: "previous", mutate: [{ op: "set", path: "/threadId", value: "urn:uuid:other-content" }], sign: { as: "A" }, http: H }, expect: { disposition: "error", code: "idConflict", noSideEffect: true, ...wireJson } }],
     { mutants: ["httpWrongContentType"] }),
-  bv("BND-005", "a duplicate of a completed execution is answered with the retained response under 200", [`${BS}:159 (a duplicate is answered with the response the first execution produced, under 200 OK)`, "SPEC.md:1021 (7.2 item 11)"],
+  bv("BND-005", "a duplicate of a completed execution is answered with the retained response under 200", [`${BS}:159 (a duplicate is answered with the response the first execution produced, under 200 OK)`, "SPEC.md:1140 (7.2 item 11)"],
     [{ send: httpReq(), expect: { disposition: "response", httpStatus: 200, state: { handled: 1 } } },
      { at: "+5s", send: { same: "previous", http: H }, expect: { disposition: "duplicate", httpStatus: 200, ...wireJson, state: { handled: 1 } } }],
     { mutants: ["httpDuplicateStatusSwapped", "duplicateAsFailure"] }),
@@ -938,25 +942,25 @@ const tpc = (id: string, title: string, spec: string[], steps: Step[], rest: Par
 const twoPhase = (outcome: string, args: Record<string, unknown> = {}): Step => ({ trigger: { action: "twoPhase", args: { outcome, ...args } } });
 const issueN = (n: number): NonNullable<Step["send"]> => issue({}, { id: `$id(iss${n})` }, { http: H });
 const twopc = file("2PC", [
-  tpc("2PC-001", "an aborted transaction or a no vote is an error, never a receipt; nothing is stored and the document ends errored", [`${D4} section 12 (a vote no, or the transaction aborted: errored, taskFailed)`, `${D4} section 12 assertion 1 (a #response only after the observable outcome is committed)`, "SPEC.md:1310 (8.3 taskFailed; 1311 is unavailable)"],
+  tpc("2PC-001", "an aborted transaction or a no vote is an error, never a receipt; nothing is stored and the document ends errored", [`${D4} section 12 (a vote no, or the transaction aborted: errored, taskFailed)`, `${D4} section 12 assertion 1 (a #response only after the observable outcome is committed)`, "SPEC.md:1429 (8.3 taskFailed; 1311 is unavailable)"],
     [...accepted(), twoPhase("abort", { reason: "storeFailed" }),
      { send: issueN(1), expect: { disposition: "error", code: "taskFailed", noSideEffect: true, httpStatus: 422, state: { stored: 0, documentState: { "$id(iss1)": "errored" } } } },
      twoPhase("voteNo"),
      { send: issueN(2), expect: { disposition: "error", code: "taskFailed", noSideEffect: true, state: { stored: 0, documentState: { "$id(iss2)": "errored" } } } },
      { at: "+5s", send: issueN(3), expect: { ...receipt(), state: { stored: 1, documentState: { "$id(iss3)": "responded" } } } }],
     { mutants: ["respondOnPrepare", "abortStillStores"] }),
-  tpc("2PC-002", "an abort reaches the wire as a short closed-vocabulary reason; an internal fact does not", [`${D4} section 12 (details.reason from a closed vocabulary)`, "SPEC.md:1282 (8.2.1 a message must not disclose internal state)"],
+  tpc("2PC-002", "an abort reaches the wire as a short closed-vocabulary reason; an internal fact does not", [`${D4} section 12 (details.reason from a closed vocabulary)`, "SPEC.md:1401 (8.2.1 a message must not disclose internal state)"],
     [...accepted(), twoPhase("abort", { reason: "storeFailed" }),
      { send: issueN(1), expect: { disposition: "error", code: "taskFailed", retryable: false, noSideEffect: true, match: { "/payload/details/reason": "^[a-z][A-Za-z0-9]{1,63}$" } } },
      twoPhase("abort", { internal: "constraint violation at row 42 secret-ref" }),
      { send: issueN(2), expect: { disposition: "error", code: ["taskFailed", "internalError"], noSideEffect: true, forbidInReply: ["secret-ref", "row 42"] } }],
     { clarify: "The closed vocabulary of details.reason and the use of taskFailed for an abort are the design of docs/04 section 12, not specification text (docs/01: assumed). Not gating.", mutants: ["abortLeaksInternalReason", "abortReasonFreeText"] }),
-  tpc("2PC-006", "a transaction that committed but whose reply was lost is not executed again: the resend is absorbed or answered with the receipt, and the effect count stays 1", [`${D4} section 12 assertion 4 (after commit a duplicate returns the same receipt or nothing and the effect count stays 1)`, "SPEC.md:1021 (7.2 item 11)", `${BS}:143 (completed execution, no retained response: 204)`],
+  tpc("2PC-006", "a transaction that committed but whose reply was lost is not executed again: the resend is absorbed or answered with the receipt, and the effect count stays 1", [`${D4} section 12 assertion 4 (after commit a duplicate returns the same receipt or nothing and the effect count stays 1)`, "SPEC.md:1140 (7.2 item 11)", `${BS}:143 (completed execution, no retained response: 204)`],
     [...accepted(), twoPhase("commit", { deliver: false }),
      { send: issueN(1), expect: { disposition: "silence", state: { stored: 1, documentState: { "$id(iss1)": "responded" } } } },
      { at: "+5s", send: { same: "previous", http: H }, expect: { disposition: "duplicate", priorReplyLost: true, httpStatus: [200, 204], state: { stored: 1 } } }],
     { mutants: ["noReplayRecord", "duplicateAsFailure"] }),
-  tpc("2PC-007", "while the outcome is not known the document stays accepted: no receipt, a resend is absorbed (202), other bytes under the id are idConflict, and the receipt follows the commit", [`${D4} section 12 (duplicate while in flight; outcome unknown is never guessed as responded)`, `${BS}:142 (in-progress duplicate: 202, empty body)`, "SPEC.md:1021 (7.2 item 11; the idConflict rejection is a MUST)", `${BS}:154 (idConflict 409 Conflict: status mapping is a SHOULD, spec.md:137; asserted as an advisory)`],
+  tpc("2PC-007", "while the outcome is not known the document stays accepted: no receipt, a resend is absorbed (202), other bytes under the id are idConflict, and the receipt follows the commit", [`${D4} section 12 (duplicate while in flight; outcome unknown is never guessed as responded)`, `${BS}:142 (in-progress duplicate: 202, empty body)`, "SPEC.md:1140 (7.2 item 11; the idConflict rejection is a MUST)", `${BS}:154 (idConflict 409 Conflict: status mapping is a SHOULD, spec.md:137; asserted as an advisory)`],
     [...accepted(), twoPhase("unknown"),
      { send: issueN(0), expect: { disposition: "any-refusal", noSideEffect: true, state: { stored: 0, documentState: { "$id(iss0)": "accepted" } } } },
      { trigger: { action: "settle", args: { outcome: "abort", reason: "storeFailed" } }, expect: { disposition: "error", code: "taskFailed", state: { stored: 0, documentState: { "$id(iss0)": "errored" } } } },
@@ -966,7 +970,7 @@ const twopc = file("2PC", [
      { at: "+7s", send: { same: "previous", mutate: [{ op: "set", path: "/payload/ext", value: { changed: true } }], sign: { as: "A" }, http: H }, expect: { disposition: "error", code: "idConflict", retryable: false, noSideEffect: true, httpStatus: 409 } },
      { trigger: { action: "settle", args: { outcome: "commit" } }, expect: { disposition: "response", type: `${ISS_T}#response`, state: { stored: 1, documentState: { "$id(iss1)": "responded" } } } }],
     { mutants: ["inflightAsResponded", "duplicateAsFailure", "idOnlyDuplicateKey", "httpDuplicateStatusSwapped"] }),
-  tpc("2PC-008", "fail closed on the ceremony path: an unreadable duplicate record refuses the issue as unavailable (retryable), nothing is stored, and the resend executes once", [`${D4} section 12 (duplicate-record store unreadable: unavailable, retryable)`, `${BS}:155 (unavailable: 503)`, "SPEC.md:1021 (7.2 item 11 cannot be honoured without the record)"],
+  tpc("2PC-008", "fail closed on the ceremony path: an unreadable duplicate record refuses the issue as unavailable (retryable), nothing is stored, and the resend executes once", [`${D4} section 12 (duplicate-record store unreadable: unavailable, retryable)`, `${BS}:155 (unavailable: 503)`, "SPEC.md:1140 (7.2 item 11 cannot be honoured without the record)"],
     [...accepted(), { trigger: { action: "fault", args: { claimStore: "unreadable" } } },
      { send: issueN(1), expect: { disposition: "error", code: "unavailable", retryable: true, noSideEffect: true, httpStatus: 503, state: { stored: 0 } } },
      { trigger: { action: "fault", args: { claimStore: "ok" } } },
@@ -1006,25 +1010,25 @@ const effect = (outcome: string, args: Record<string, unknown> = {}): Step => ({
 const GATE_DEADLINE = "optional:trigger.ceremonyDeadline";
 const GATE_EFFECT = "optional:trigger.ceremonyEffect";
 const LAPSED: NonNullable<Step["expect"]> = { disposition: "error", code: "taskFailed", retryable: false, noSideEffect: true, pointer: { "/payload/details/reason": "deadlineLapsed" }, state: { effects: 0 } };
-const HOLD_SPEC = ["SPEC.md:1414 (8.6: a held task is answered with a next step, never an error)", "SPEC.md:1417 (an approval by someone else: expects names a task to learn the outcome or, where there is none, the originating Type URI with continuation resubmit)"];
+const HOLD_SPEC = ["SPEC.md:1533 (8.6: a held task is answered with a next step, never an error)", "SPEC.md:1536 (an approval by someone else: expects names a task to learn the outcome or, where there is none, the originating Type URI with continuation resubmit)"];
 const DOC_BASIS = `${D4} section 11.4`;
 
 const cerFile = file("CER", [
   cer("CER-001", "a ceremony that still needs approvals is answered with a next-step: in the begin's thread, naming the begin, never an error or silence; nothing is established", [...HOLD_SPEC, `${NS}:82-84 (threadId; expects at least one entry; inResponseTo)`, `${NSP}:42 (continuation: resubmit is the default; proceed means the expected task is the continuation)`, `${DOC_BASIS} (the continuation of a hold that names a status task is an open question; asserted only where expects names the request's own type)`],
     [{ quorum: "begin" }],
     { mutants: ["cerHoldAnswersError", "cerHoldSilent", "cerHoldContinuationProceed", "cerHoldNoInResponseTo"] }),
-  cer("CER-002", "where the implementation offers no status task, a resubmitted begin (fresh id, same thread) gets a further next-step while the approvals are awaited and the outcome once it is known, without a second effect", [...HOLD_SPEC, "SPEC.md:1417 (the consumer answers a resubmission in the same thread with the outcome once it is known, or with a further next step)", `${NS}:94 (resubmit: a new document with a fresh id and the same threadId)`],
+  cer("CER-002", "where the implementation offers no status task, a resubmitted begin (fresh id, same thread) gets a further next-step while the approvals are awaited and the outcome once it is known, without a second effect", [...HOLD_SPEC, "SPEC.md:1536 (the consumer answers a resubmission in the same thread with the outcome once it is known, or with a further next step)", `${NS}:94 (resubmit: a new document with a fresh id and the same threadId)`],
     [{ quorum: "begin" },
      { at: "+5s", send: cBegin({ id: "$id(begin2)", threadId: "$id(begin)", issuer: "$E1" }, { from: "E1" }), expect: cHold() },
      { at: "+10s", quorum: "rest" },
      { at: "+15s", send: cBegin({ id: "$id(begin3)", threadId: "$id(begin)", issuer: "$E1" }, { from: "E1" }), expect: cDone("begin", 1) }],
     { skipIfOptional: ["ceremony.status"], mutants: ["cerResubmitError", "cerResubmitSecondEffect", "cerHoldSilent"] }),
-  cer("CER-003", "an approval that completes the quorum is answered with the response, and the effect exists when it is", [`${D4} section 12 assertion 1 (a #response only after the observable outcome is committed and the effect exists)`, "SPEC.md:1022 (7.2 item 12: conditions re-evaluated before each irreversible effect)", `${DOC_BASIS}`],
+  cer("CER-003", "an approval that completes the quorum is answered with the response, and the effect exists when it is", [`${D4} section 12 assertion 1 (a #response only after the observable outcome is committed and the effect exists)`, "SPEC.md:1141 (7.2 item 12: conditions re-evaluated before each irreversible effect)", `${DOC_BASIS}`],
     [{ send: cBegin(), expect: cHold() },
      cProposer("+3s"),
      { at: "+5s", send: cApprove(), expect: { ...cDone("approve", 1), state: { effects: 1, handled: 1, documentState: { "$id(app)": "responded" } } } }],
     { mutants: ["cerRespondWithoutEffect", "cerRespondOnFirstApproval"] }),
-  cer("CER-004", "approving twice is idempotent: a repeat by the same administrator does not count as another's, and a repeat after the commit is answered with the outcome again, without a second effect", ["SPEC.md:1061 (setting a state: an operation SHOULD succeed when the target is already in that state)", `${D4} section 11.4 (re-approve is a no-op, also after the commit)`],
+  cer("CER-004", "approving twice is idempotent: a repeat by the same administrator does not count as another's, and a repeat after the commit is answered with the outcome again, without a second effect", ["SPEC.md:1180 (setting a state: an operation SHOULD succeed when the target is already in that state)", `${D4} section 11.4 (re-approve is a no-op, also after the commit)`],
     [{ send: cBegin(), expect: cHold() },
      { at: "+5s", send: cApprove({ id: "$id(app0)", issuer: "$A" }, { from: "A" }), expect: cHold() },
      // Where a begin is not the proposer's approval the first approval above was the proposer's own: repeat it.
@@ -1032,38 +1036,38 @@ const cerFile = file("CER", [
      { at: "+10s", send: cApprove(), expect: cDone("approve", 1) },
      { at: "+15s", send: cApprove({ id: "$id(app2)" }), expect: cDone("approve", 1) }],
     { clarify: "Idempotent approval rests on a SHOULD about setting a state (SPEC.md 1061) and a profile rule; the framework does not say what a repeated approval yields. Not gating.", mutants: ["cerDoubleApproveCountsTwice", "cerReapproveAfterCommitError", "cerReapproveSecondEffect"] }),
-  cer("CER-005", "the same approval document delivered again after the commit is absorbed: the first reply again, and the effect count stays 1", ["SPEC.md:1021 (7.2 item 11: the same consequential document is not executed twice)", "SPEC.md:1055 (disposition of a duplicate: the previously determined result)"],
+  cer("CER-005", "the same approval document delivered again after the commit is absorbed: the first reply again, and the effect count stays 1", ["SPEC.md:1140 (7.2 item 11: the same consequential document is not executed twice)", "SPEC.md:1174 (disposition of a duplicate: the previously determined result)"],
     [{ quorum: "complete" },
      { at: "+10s", send: { same: "previous" }, expect: { disposition: "duplicate", state: { effects: 1, handled: 1 } } }],
     { mutants: ["noReplayRecord", "duplicateAsFailure"] }),
-  cer("CER-006", "an approval by a party that is not an administrator is permissionDenied, records nothing, and leaves the ceremony able to commit", ["SPEC.md:1305 (8.3 permissionDenied: the requesting party is not authorized)", "SPEC.md:1020 (7.2 item 10: a verified proof is not authorization)", `${D4} section 11.4 (admins named in the begin are the approvers)`],
+  cer("CER-006", "an approval by a party that is not an administrator is permissionDenied, records nothing, and leaves the ceremony able to commit", ["SPEC.md:1424 (8.3 permissionDenied: the requesting party is not authorized)", "SPEC.md:1139 (7.2 item 10: a verified proof is not authorization)", `${D4} section 11.4 (admins named in the begin are the approvers)`],
     [{ send: cBegin(), expect: cHold() },
      { at: "+5s", send: cApprove(NON_ADMIN, { from: "Q" }), expect: { disposition: "error", code: "permissionDenied", retryable: false, noSideEffect: true, state: { effects: 0 } } },
      cProposer("+7s"),
      { at: "+10s", send: cApprove(), expect: cDone("approve", 1) }],
     { mutants: ["cerNonAdminApproves", "cerNonAdminTaskFailed"] }),
-  cer("CER-007", "a non-administrator's approval of a ceremony gets the same refusal as an approval of a ceremony that does not exist", ["SPEC.md:1063 (a missing target: the same code MAY serve a target that exists but which the requester may not see, so the answer reveals nothing)", `${DOC_BASIS}`],
+  cer("CER-007", "a non-administrator's approval of a ceremony gets the same refusal as an approval of a ceremony that does not exist", ["SPEC.md:1182 (a missing target: the same code MAY serve a target that exists but which the requester may not see, so the answer reveals nothing)", `${DOC_BASIS}`],
     [{ send: cApprove(NON_ADMIN, { from: "Q" }), expect: { disposition: "error", code: "permissionDenied", noSideEffect: true } },
      { at: "+5s", send: cBegin(), expect: cHold() },
      { at: "+10s", send: cApprove({ ...NON_ADMIN, id: "$id(app1)" }, { from: "Q" }), expect: { disposition: "error", code: "permissionDenied", sameErrorAs: 1, noSideEffect: true } }],
     { clarify: "The framework permits (MAY) one code for 'missing' and 'not allowed to see'; it does not require the two answers to be identical. Not gating.", mutants: ["cerOracle"] }),
-  cer("CER-008", "an approval after the ceremony's deadline is refused as taskFailed with details.reason deadlineLapsed (not the framework's expired), and nothing is established", [`${D4} section 12 (deadline lapses while pending: taskFailed, details.reason deadlineLapsed; settled; a late approval is refused)`, "docs/decisions/README.md section Holds, ceremonies and relationship credentials (expired is reserved for the envelope's expiresAt)", "SPEC.md:1045 (a ceremony's window is a lifetime set by policy, not an acceptance window)"],
+  cer("CER-008", "an approval after the ceremony's deadline is refused as taskFailed with details.reason deadlineLapsed (not the framework's expired), and nothing is established", [`${D4} section 12 (deadline lapses while pending: taskFailed, details.reason deadlineLapsed; settled; a late approval is refused)`, "docs/decisions/README.md section Holds, ceremonies and relationship credentials (expired is reserved for the envelope's expiresAt)", "SPEC.md:1164 (a ceremony's window is a lifetime set by policy, not an acceptance window)"],
     [deadline(3600), { send: cBegin(), expect: cHold() }, { at: "+3601s", send: cApprove(), expect: LAPSED }],
     { requires: [...CER_REQ, GATE_DEADLINE], mutants: ["cerNoDeadline", "cerDeadlineExpiredCode"] }),
-  cer("CER-009", "a reset is refused while the ceremony is pending and after it committed, and changes nothing", [`${D4} section 12 (reset after commit is refused or reported with its effects, never a clean cancel)`, "docs/06-truststackers-conformance-plan.md section 3.9 (reset only from failed or expired)", "SPEC.md:1022 (7.2 item 12: an irreversible effect is not undone by a later request)"],
+  cer("CER-009", "a reset is refused while the ceremony is pending and after it committed, and changes nothing", [`${D4} section 12 (reset after commit is refused or reported with its effects, never a clean cancel)`, "docs/06-truststackers-conformance-plan.md section 3.9 (reset only from failed or expired)", "SPEC.md:1141 (7.2 item 12: an irreversible effect is not undone by a later request)"],
     [{ send: cBegin(), expect: cHold() },
      { at: "+5s", send: cReset(), expect: { disposition: "error", code: ["taskFailed", "permissionDenied"], noSideEffect: true, state: { effects: 0 } } },
      cProposer("+7s"),
      { at: "+10s", send: cApprove(), expect: cDone("approve", 1) },
      { at: "+15s", send: cReset({ id: "$id(rst2)" }), expect: { disposition: "error", code: ["taskFailed", "permissionDenied"], noSideEffect: true, state: { effects: 1 } } }],
     { mutants: ["cerResetPending", "cerResetAfterCommit"] }),
-  cer("CER-010", "a refused effect ends the ceremony failed: an error with a closed details.reason and no effect; a reset from failed is allowed", [`${D4} section 12 (a vote no, or the transaction aborted: errored, taskFailed, details.reason from a closed vocabulary)`, "docs/06-truststackers-conformance-plan.md section 3.9 (reset from failed or expired is allowed)", "SPEC.md:1310 (8.3 taskFailed)"],
+  cer("CER-010", "a refused effect ends the ceremony failed: an error with a closed details.reason and no effect; a reset from failed is allowed", [`${D4} section 12 (a vote no, or the transaction aborted: errored, taskFailed, details.reason from a closed vocabulary)`, "docs/06-truststackers-conformance-plan.md section 3.9 (reset from failed or expired is allowed)", "SPEC.md:1429 (8.3 taskFailed)"],
     [effect("fail", { reason: "nameTaken" }), { send: cBegin(), expect: cHold() },
      cProposer("+3s"),
      { at: "+5s", send: cApprove(), expect: { disposition: "error", code: "taskFailed", noSideEffect: true, match: { "/payload/details/reason": "^[a-z][A-Za-z0-9]{1,63}$" }, state: { effects: 0, documentState: { "$id(app)": "errored" } } } },
      { at: "+10s", send: cReset(), expect: cDone("reset", 0) }],
     { requires: [...CER_REQ, GATE_EFFECT], clarify: "The closed vocabulary of details.reason and the use of taskFailed for a refused effect are the design of docs/04 section 12, not specification text (as for 2PC-002). Not gating.", mutants: ["cerFailAsInternalError", "cerResetFailedRefused"] }),
-  cer("CER-011", "while the effect's outcome is unknown the answer is a retryable indeterminate: not the response, not a refusal, nothing established; the response follows the commit", ["SPEC.md:1312 (8.3 indeterminate: could not decide; neither refused nor found invalid; retryable)", "SPEC.md:1317 (indeterminate is a result of its own)", `${D4} section 12 (outcome unknown: indeterminate (retryable) or still accepted; never guessed as responded)`],
+  cer("CER-011", "while the effect's outcome is unknown the answer is a retryable indeterminate: not the response, not a refusal, nothing established; the response follows the commit", ["SPEC.md:1431 (8.3 indeterminate: could not decide; neither refused nor found invalid; retryable)", "SPEC.md:1436 (indeterminate is a result of its own)", `${D4} section 12 (outcome unknown: indeterminate (retryable) or still accepted; never guessed as responded)`],
     [effect("unknown"), { send: cBegin(), expect: cHold() },
      cProposer("+3s"),
      { at: "+5s", send: cApprove(), expect: { disposition: "error", code: "indeterminate", retryable: true, noSideEffect: true, state: { effects: 0, documentState: { "$id(app)": "accepted" } } } },
@@ -1073,10 +1077,10 @@ const cerFile = file("CER", [
     [{ send: cBegin(), expect: cHold() }, cProposer("+3s"), { at: "+5s", send: cApprove(), expect: cDone("approve", 1) },
      { at: "+10s", send: cReset(), expect: { disposition: "error", code: "taskFailed", noSideEffect: true, pointer: { "/payload/details/reason": "alreadyCommitted" }, state: { effects: 1 } } }],
     { clarify: "The reason token alreadyCommitted is truststackers' closed vocabulary (docs/06 section 3.9), not framework text. Not gating.", mutants: ["cerResetAfterCommit", "cerResetReasonWrong"] }),
-  cer("CER-013", "a ceremony document is retained verbatim: the request as received (key order and layout kept) and the reply as sent", ["docs/06-truststackers-conformance-plan.md section 3.7 (raw document retained: store verbatim every accepted document and every one refused after verification)", "docs/06-truststackers-conformance-plan.md section 12.2 (why verified documents are retained verbatim)", "SPEC.md:1342-1346 (8.4: a retry is the bit-for-bit identical document; the proof is over those bytes)"],
+  cer("CER-013", "a ceremony document is retained verbatim: the request as received (key order and layout kept) and the reply as sent", ["docs/06-truststackers-conformance-plan.md section 3.7 (raw document retained: store verbatim every accepted document and every one refused after verification)", "docs/06-truststackers-conformance-plan.md section 12.2 (why verified documents are retained verbatim)", "SPEC.md:1461-1465 (8.4: a retry is the bit-for-bit identical document; the proof is over those bytes)"],
     [{ send: cBegin({}, { mutate: [{ op: "reorder" }] }), expect: { ...cHold(), state: { effects: 0, retained: { id: "$id(begin)", request: 1, reply: 1 } } } }],
     { requires: [...CER_REQ, "optional:observe.retained"], clarify: "Verbatim retention is a profile rule (docs/06 section 3.7); the framework asks only for outcome evidence of cited exchanges (SPEC.md 4.9.4). Not gating.", mutants: ["cerRetainNormalised", "cerRetainNothing"] }),
-  cer("CER-014", "the declared ceremony.proposerApproves is what the implementation does: where a begin counts as the proposer's approval, one approval by the other administrator completes the quorum; where it does not, that approval alone leaves the ceremony held and the proposer's own approval completes it", [`${DOC_BASIS} (the declared property proposerApproves)`, "SPEC.md:1417 (a quorum: an approval by someone else holds the task until the approvals are in)"],
+  cer("CER-014", "the declared ceremony.proposerApproves is what the implementation does: where a begin counts as the proposer's approval, one approval by the other administrator completes the quorum; where it does not, that approval alone leaves the ceremony held and the proposer's own approval completes it", [`${DOC_BASIS} (the declared property proposerApproves)`, "SPEC.md:1536 (a quorum: an approval by someone else holds the task until the approvals are in)"],
     [{ send: cBegin(), expect: cHold() },
      { at: "+5s", when: { proposerApproves: true }, send: cApprove(), expect: cDone("approve", 1) },
      { at: "+5s", when: { proposerApproves: false }, send: cApprove(), expect: { ...cHold(), state: { effects: 0, handled: 0, documentState: { "$id(begin)": "accepted" } } } },
@@ -1085,7 +1089,7 @@ const cerFile = file("CER", [
   cer("CER-015", "where the implementation offers a status task, a ceremony held for approvals is answered with a next-step that names it in expects, in the begin's thread and naming the begin, and the begin stays open (accepted); the continuation value is not asserted", [...HOLD_SPEC, `${NS}:82-84 (threadId; expects at least one entry; inResponseTo)`, `${NSP}:42 (continuation: neither value is defined for a status task; not asserted)`, `${DOC_BASIS} (the continuation of a hold that names a status task is an open question)`],
     [{ quorum: "begin", expect: { ...cHold(), state: { effects: 0, handled: 0, documentState: { "$id(begin)": "accepted" } } } }],
     { requires: [...CER_REQ, "optional:ceremony.status"], mutants: ["cerHoldStatusNotNamed", "cerHoldAnswersError", "cerHoldSilent"] }),
-  cer("CER-016", "where the implementation offers a status task, asking it about a held ceremony is answered with a response of its own type in the ceremony's thread and records no approval and no effect; asked again after the commit it answers again, without a second effect", ["SPEC.md:1417 (expects names a task by which the producer can learn the outcome)", `${DOC_BASIS} (the status task)`],
+  cer("CER-016", "where the implementation offers a status task, asking it about a held ceremony is answered with a response of its own type in the ceremony's thread and records no approval and no effect; asked again after the commit it answers again, without a second effect", ["SPEC.md:1536 (expects names a task by which the producer can learn the outcome)", `${DOC_BASIS} (the status task)`],
     [{ send: cBegin(), expect: cHold() },
      cProposer("+3s"),
      { at: "+5s", send: cStatus({ issuer: "$X" }, { from: "X" }), expect: { disposition: "response", type: "$cerResponse(status)", pointer: { "/threadId": "$id(begin)" }, state: { effects: 0, handled: 0, documentState: { "$id(begin)": "accepted" } } } },
@@ -1093,13 +1097,13 @@ const cerFile = file("CER", [
      { at: "+15s", send: cStatus({ id: "$id(sts2)" }), expect: { disposition: "response", type: "$cerResponse(status)", pointer: { "/threadId": "$id(begin)" }, state: { effects: 1, handled: 1 } } }],
     { requires: [...CER_REQ, "optional:ceremony.status"], clarify: "The status task's own behaviour is the implementation's design. SPEC.md 8.6 says only that expects names a task by which the producer can learn the outcome; that a query of a held ceremony is answered with a response of the task's own type, without recording an approval or running the effect, is the minimal reading of that and not stated text. Not gating.", mutants: ["cerStatusSilent", "cerStatusError", "cerStatusAsNextStep", "cerStatusApproves", "cerStatusSecondEffect"] }),
   // Behaves per declared E (decision 39, docs/04 section 11.4): the steps are expanded from the authority set and k the adapter declares.
-  cer("CER-017", "behaves per declared E: the ceremony completes exactly at the k-th distinct approval from the declared authority set; each earlier one is held with no effect, and the k-th is answered with the response and the effect (runs at k = 1 too)", [...HOLD_SPEC, "SPEC.md:1022 (7.2 item 12: conditions re-evaluated before each irreversible effect)", `${DOC_BASIS} (the declared essential governance: authority set and minApprovals)`],
+  cer("CER-017", "behaves per declared E: the ceremony completes exactly at the k-th distinct approval from the declared authority set; each earlier one is held with no effect, and the k-th is answered with the response and the effect (runs at k = 1 too)", [...HOLD_SPEC, "SPEC.md:1141 (7.2 item 12: conditions re-evaluated before each irreversible effect)", `${DOC_BASIS} (the declared essential governance: authority set and minApprovals)`],
     [{ quorum: "exact" }],
     { mutants: ["cerQuorumEarly", "cerQuorumLate", "cerRespondOnFirstApproval"] }),
-  cer("CER-018", "behaves per declared E: an approval from a party outside the declared authority set is refused and not counted; the ceremony still completes only at the k-th distinct approval from the set", ["SPEC.md:1020 (7.2 item 10: a verified proof is not authorization)", "SPEC.md:1305 (8.3 permissionDenied: the requesting party is not authorized)", `${DOC_BASIS} (the declared essential governance: authority set and minApprovals)`],
+  cer("CER-018", "behaves per declared E: an approval from a party outside the declared authority set is refused and not counted; the ceremony still completes only at the k-th distinct approval from the set", ["SPEC.md:1139 (7.2 item 10: a verified proof is not authorization)", "SPEC.md:1424 (8.3 permissionDenied: the requesting party is not authorized)", `${DOC_BASIS} (the declared essential governance: authority set and minApprovals)`],
     [{ quorum: "outsider" }],
     { mutants: ["cerNonAdminApproves"] }),
-  cer("CER-019", "behaves per declared E: a repeat approval by the same member of the authority set (a fresh document) is not counted as another member's; completion still takes k distinct members (needs k of at least 2)", ["SPEC.md:1061 (setting a state: an operation SHOULD succeed when the target is already in that state)", `${DOC_BASIS} (the declared essential governance: k distinct approvals)`],
+  cer("CER-019", "behaves per declared E: a repeat approval by the same member of the authority set (a fresh document) is not counted as another member's; completion still takes k distinct members (needs k of at least 2)", ["SPEC.md:1180 (setting a state: an operation SHOULD succeed when the target is already in that state)", `${DOC_BASIS} (the declared essential governance: k distinct approvals)`],
     [{ quorum: "repeat" }],
     { mutants: ["cerDoubleApproveCountsTwice"] }),
 ], CER_FAMILY);
@@ -1126,7 +1130,7 @@ twopc.vectors.push(
     { requires: [...CER_REQ, GATE_DEADLINE], mutants: ["cerResetExpiredRefused", "cerResetAfterCommit"] }),
 );
 time.push(v("TIME-103", "a ceremony's deadline is half-open: an approval one second before it commits, one made exactly at it is refused", 1,
-  [`${D4} section 11.4 (late approvals are refused at the deadline instant)`, "docs/06-truststackers-conformance-plan.md section 3.8 (half-open at expiresAt)", "SPEC.md:1045 (a ceremony window is policy, not a framework rule: the half-open deadline is the suite design)"],
+  [`${D4} section 11.4 (late approvals are refused at the deadline instant)`, "docs/06-truststackers-conformance-plan.md section 3.8 (half-open at expiresAt)", "SPEC.md:1164 (a ceremony window is policy, not a framework rule: the half-open deadline is the suite design)"],
   [deadline(3600), { send: cBegin(), expect: cHold() },
    cProposer("+10s"),
    { at: "+3599s", send: cApprove(), expect: cDone("approve", 1) },
@@ -1225,7 +1229,7 @@ const tcFile = file("TC", [
   tcv("TC-007", "evidence that does not verify is refused with task-consent/decision:evidenceInvalid; the pending request is not decided", [`${TCD_S} (consumer 7; errorCodes evidenceInvalid)`],
     [...tcSetup(), { at: "+5s", send: dec({ evidence: { kind: "approverSigned", statement: { id: "$id(stmt)" } } }), expect: TC_ERR("evidenceInvalid") }],
     { requires: TCD_REQ, mutants: ["consentEvidenceIgnored"] }),
-  tcv("TC-008", "a decision payload that the schema does not allow is malformedRequest: a decision outside the enum, an unknown member, evidence outside the tagged union", [`${TCD_S} payload.invalid-examples.json (decision outside the closed enum; unknown property; evidence kind outside the union)`, "SPEC.md:1011 (7.2 item 1: the payload is validated against the task's schema)"],
+  tcv("TC-008", "a decision payload that the schema does not allow is malformedRequest: a decision outside the enum, an unknown member, evidence outside the tagged union", [`${TCD_S} payload.invalid-examples.json (decision outside the closed enum; unknown property; evidence kind outside the union)`, "SPEC.md:1130 (7.2 item 1: the payload is validated against the task's schema)"],
     [...tcSetup(),
      { at: "+5s", send: dec({ decision: "maybe" }, {}, "EK", { id: "$id(dec1)" }), expect: MALFORMED },
      { at: "+6s", send: dec({ approverSet: "operators" }, {}, "EK", { id: "$id(dec2)" }), expect: MALFORMED },
@@ -1258,7 +1262,7 @@ const tcFile = file("TC", [
   tcv("TC-016", "a request naming this device itself as the requester while excludeRequester is set is refused with task-consent/request:notEligible, and no prompt is raised", [`${TCR_S} (consumer 6: notEligible when the device is the requester and excludeRequester is set; errorCodes notEligible)`],
     [enrol, { at: "+1s", send: creq({ payload: REQ_PAYLOAD({ requester: "$iut", excludeRequester: true }) }), expect: { disposition: "error", code: "task-consent/request:notEligible", noSideEffect: true, state: NO_PROMPT } }],
     { requires: TCR_REQ, mutants: ["consentRequestNoSelfExclusion"] }),
-  tcv("TC-017", "a request payload that the schema does not allow is malformedRequest, and no prompt is raised: effects missing, a challenge under 128 bits, an unknown member, minApprovals below 1", [`${TCR_S} payload.invalid-examples.json (missing effects; challenge too short; unknown property; minApprovals below 1)`, "SPEC.md:1011 (7.2 item 1)"],
+  tcv("TC-017", "a request payload that the schema does not allow is malformedRequest, and no prompt is raised: effects missing, a challenge under 128 bits, an unknown member, minApprovals below 1", [`${TCR_S} payload.invalid-examples.json (missing effects; challenge too short; unknown property; minApprovals below 1)`, "SPEC.md:1130 (7.2 item 1)"],
     [enrol,
      { at: "+1s", send: creq({ id: "$id(c1)", payload: (() => { const p = REQ_PAYLOAD({}); delete p.effects; return p; })() }), expect: { ...MALFORMED, state: NO_PROMPT } },
      { at: "+2s", send: creq({ id: "$id(c2)", payload: REQ_PAYLOAD({ challenge: "abc" }) }), expect: { ...MALFORMED, state: NO_PROMPT } },
@@ -1337,7 +1341,7 @@ const PRESENTED: NonNullable<Step["expect"]> = {
 
 const cexFile = file("CEX", [
   // ---- issue (the IUT is the holder)
-  tcv("CEX-001", "a cleartext credential delivered by its issuer to its subject is accepted: no reply document, and the holder keeps the credential", [`${CXI_S} (Conformance, consumer: verify the credential's own issuer signature; Retention: the holder keeps the credential)`, `${CXI_S} (the task defines no response document)`, `${S}:217-223 (4.4.2 a courtesy acknowledgement #response with payload {} is allowed; its absence carries no information)`],
+  tcv("CEX-001", "a cleartext credential delivered by its issuer to its subject is accepted: no reply document, and the holder keeps the credential", [`${CXI_S} (Conformance, consumer: verify the credential's own issuer signature; Retention: the holder keeps the credential)`, `${CXI_S} (the task defines no response document)`, `${S}:218-224 (4.4.2 a courtesy acknowledgement #response with payload {} is allowed; its absence carries no information)`],
     [{ send: cxi(), expect: { disposition: "silence", acknowledgement: "allowed", state: { storedCredential: 1, handled: 1 } } }],
     { requires: CXI_REQ, mutants: ["cexNeverStores"] }),
   tcv("CEX-002", "a payload carrying neither credential_response nor sealed, and one carrying both, are malformedRequest, and nothing is kept", [`${CXI_S} (consumer: reject a payload carrying both members or neither)`, `${CXI_S} payload.invalid-examples.json (neither; both)`],
@@ -1427,7 +1431,7 @@ const cexFile = file("CEX", [
   tcv("CEX-023", "a query for a credential type the holder does not hold is answered credential-exchange/query:noMatch, and nothing is deferred", [`${CXQ_S} (errorCodes: noMatch, The holder holds no credential satisfying the query; retryable: false)`, `${CXQ_S} (Conformance: "Expect three outcomes: a presentation, \`consentRequired\`, or \`noMatch\`.")`],
     [{ trigger: { action: "holdCredential", args: { type: "https://example.org/conformance#OtherCredential" } } },
      { send: cxq(), expect: { disposition: "error", code: "credential-exchange/query:noMatch", retryable: false, noSideEffect: true, state: { deferred: 0 } } }],
-    { requires: QRY_REQ, clarify: "For a verifier the holder does not pre-trust, the query specification tells the holder to defer a matched query and tell the verifier consentRequired (spec.md:73-76), defines noMatch for a query nothing satisfies (errorCodes), and requires that noMatch and \"held but not consented\" be indistinguishable to the verifier (spec.md:84 and 141-142; pending/deny 105-106: a denial is indistinguishable from silence). An immediate noMatch for an unheld type is distinguishable from the immediate consentRequired a held type gets, so the text admits both noMatch and a consentRequired-style answer (or a deferral) for an unmatched query; the vector asserts noMatch with nothing deferred. No sentence obliges the holder to send noMatch at all (SPEC.md:1196 MAY, 1071 SHOULD). Same question as CEX-024; for the task force. Not gating.", mutants: ["qryDefersUnmatched"] }),
+    { requires: QRY_REQ, clarify: "For a verifier the holder does not pre-trust, the query specification tells the holder to defer a matched query and tell the verifier consentRequired (spec.md:73-76), defines noMatch for a query nothing satisfies (errorCodes), and requires that noMatch and \"held but not consented\" be indistinguishable to the verifier (spec.md:84 and 141-142; pending/deny 105-106: a denial is indistinguishable from silence). An immediate noMatch for an unheld type is distinguishable from the immediate consentRequired a held type gets, so the text admits both noMatch and a consentRequired-style answer (or a deferral) for an unmatched query; the vector asserts noMatch with nothing deferred. No sentence obliges the holder to send noMatch at all (SPEC.md:1315 MAY, 1190 SHOULD). Same question as CEX-024; for the task force. Not gating.", mutants: ["qryDefersUnmatched"] }),
   tcv("CEX-024", "the verifier cannot tell a credential the holder holds but will not present from one it does not hold: both queries get the same refusal", [`${CXQ_S} ("Never disclose which credentials are held in a refusal — \`noMatch\` and \"held but not consented\" MUST be indistinguishable to the verifier, or refusal itself becomes an enumeration primitive.")`, `${CXQ_S} (Correlation: "a refusal that discriminates between them is an enumeration primitive wearing an error code")`],
     [holdStep,
      { send: cxq({ id: "$id(q1)", threadId: "$id(q1)" }, { mutate: [{ op: "set", path: "/payload/dcql_query", value: { credentials: [{ id: "u", format: "ldp_vc", meta: { type_values: [["https://example.org/conformance#UnheldCredential"]] } }] } }] }), expect: { disposition: "error", code: ["credential-exchange/query:noMatch", "credential-exchange/query:consentRequired"] } },
@@ -1455,7 +1459,7 @@ const cexFile = file("CEX", [
      { send: cxrq({ id: "$id(r2)" }, { mutate: [{ op: "set", path: "/payload/credential_request", value: [] }] }), expect: REQ_MAL },
      { send: cxrq({ id: "$id(r3)" }, { mutate: [{ op: "set", path: "/payload/extra", value: true }] }), expect: REQ_MAL }],
     { requires: [CEX_RQ_T], mutants: ["noPayloadValidation", "openPayload"] }),
-  tcv("CEX-031", "a request that corresponds to no offer the issuer made is refused with credential-exchange/request:unknownOffer (or invalidProof, the key-binding proof not verifying) and nothing is issued", [`${CXR_S} (errorCodes: unknownOffer, The request does not correspond to an offer this issuer made; invalidProof, The key-binding proof is missing, malformed, or does not verify)`, `${CXR_S} (Conformance, consumer: "verify the key-binding proof before minting anything, and reject with \`invalidProof\` if it does not verify")`, `${CXR_S} payload.schema.json (credential_request is a bare object: no member is required of it)`, `${S}:1196 (an error reply is a MAY, :1071 a SHOULD)`],
+  tcv("CEX-031", "a request that corresponds to no offer the issuer made is refused with credential-exchange/request:unknownOffer (or invalidProof, the key-binding proof not verifying) and nothing is issued", [`${CXR_S} (errorCodes: unknownOffer, The request does not correspond to an offer this issuer made; invalidProof, The key-binding proof is missing, malformed, or does not verify)`, `${CXR_S} (Conformance, consumer: "verify the key-binding proof before minting anything, and reject with \`invalidProof\` if it does not verify")`, `${CXR_S} payload.schema.json (credential_request is a bare object: no member is required of it)`, `${S}:1315 (an error reply is a MAY, :1190 a SHOULD)`],
     [{ send: cxrq(), expect: { disposition: "error", code: ["credential-exchange/request:unknownOffer", "credential-exchange/request:invalidProof"], retryable: false, noSideEffect: true, ...SR } }],
     { requires: [CEX_RQ_T], mutants: ["reqAcceptsUnknownOffer"] }),
   tcv("CEX-032", "a request without a document proof is refused with proofRequired and nothing is issued", [`${CXR_S} (proofRequirement REQUIRED: The document proof is required because execution acts with the subject's authority to obtain a credential in their name)`],
@@ -1519,26 +1523,26 @@ rc("an enactment of perRole steps that meets a threshold verifies complete", [`$
 rc("an optional step that did not happen is not required for completion", [`${RS}:132 (completion evaluated by the verifier)`, `${CM}:182 (an optional step may be absent from a complete enactment)`], { instances: ["apply", "decide"] }, "complete");
 rc("a verifier holding only the terminal step document verifies complete; a predecessor it does not hold is not a failure", [`${RS}:137 (a prev entry naming a document the verifier does not hold is not a failure)`, `${RS}:134 (the terminal marker is confirmed in a held document)`], { hold: ["decide"] }, "complete");
 rc("a receipt issued by the second recorder the definition names verifies", [`${RS}:130 (the recorder is one the definition names)`, `${RS}:80 (a definition SHOULD name more than one recorder)`], { receipt: { issuer: "Q" } }, "complete", { mutants: ["rcptFirstRecorderOnly"] });
-rc("an unrecognised top-level member on the receipt is preserved and not acted on", ["SPEC.md:1067 (a consumer MUST NOT act on members it does not recognise)", `${RS}:128 (the SPEC.md 7.2 pipeline applies)`], { receipt: { mutate: [{ op: "set", path: "/x-unrecognised", value: { anything: 1 } }] } }, "complete", { mutants: ["rcptStrictEnvelope"] });
-rc("an unrecognised ext namespace in the receipt payload is ignored", ["SPEC.md:1069 (a consumer MUST ignore an ext namespace it does not recognise)", `${RP}:97-99 (ext)`], { receipt: { mutate: [{ op: "set", path: "/payload/ext", value: { "org.example.audit": { note: "x" } } }] } }, "complete");
+rc("an unrecognised top-level member on the receipt is preserved and not acted on", ["SPEC.md:1186 (a consumer MUST NOT act on members it does not recognise)", `${RS}:128 (the SPEC.md 7.2 pipeline applies)`], { receipt: { mutate: [{ op: "set", path: "/x-unrecognised", value: { anything: 1 } }] } }, "complete", { mutants: ["rcptStrictEnvelope"] });
+rc("an unrecognised ext namespace in the receipt payload is ignored", ["SPEC.md:1188 (a consumer MUST ignore an ext namespace it does not recognise)", `${RP}:97-99 (ext)`], { receipt: { mutate: [{ op: "set", path: "/payload/ext", value: { "org.example.audit": { note: "x" } } }] } }, "complete");
 
 // closed payload: the registry's own invalid examples
 const receiptExamples = JSON.parse(readFileSync(join(root, "vectors/imported/receipt/payload.invalid-examples.json"), "utf8")) as { note: string }[];
 const exampleLines = [3, 7, 17, 34, 52, 69, 86, 105, 124, 143, 161, 180];
 const exampleSchema = [`${RP}:8-14 (required members)`, `${RP}:45-48 (steps: at least one)`, `${RP}:26-31 (definition)`, `${RP}:32-35 (definitionDigest)`, `${RP}:52-58 (step required members)`, `${RP}:52-58 (step required members)`, `${RP}:65-69 (round minimum 1)`, `${RP}:51 (step additionalProperties false)`, `${RP}:40-44 (salt minLength 22)`, `${RP}:36-39 (complete is a boolean)`, `${RP}:7 (additionalProperties false)`, `${RP}:97-99 (ext keys)`];
 receiptExamples.forEach((ex, i) => {
-  rc(`invalid payload: ${ex.note.replace(/`/g, "").split(/(?<=\.)\s/)[0]}`.slice(0, 180), [`${PE}:${exampleLines[i]} (registry invalid example ${i + 1})`, exampleSchema[i]!, "SPEC.md:1012 (7.2 item 2: the payload is validated against its schema)"],
+  rc(`invalid payload: ${ex.note.replace(/`/g, "").split(/(?<=\.)\s/)[0]}`.slice(0, 180), [`${PE}:${exampleLines[i]} (registry invalid example ${i + 1})`, exampleSchema[i]!, "SPEC.md:1131 (7.2 item 2: the payload is validated against its schema)"],
     { receipt: { payloadFrom: { file: "receipt/payload.invalid-examples.json", index: i } } }, "invalid", { mutants: ["rcptNoSchema"], origin: { source: PROVENANCE_SRC_RCPT, fixture: "receipt/payload.invalid-examples.json", row: String(i + 1) } });
 });
 
 // the document: type, proof, signature
-rc("a receipt of another MAJOR version of the type is rejected", ["SPEC.md:756 (a MAJOR mismatch is never forward-compatible)", "SPEC.md:1013 (7.2 item 3)"], { receipt: { type: "https://trusttasks.org/spec/trust-ceremony-receipt/1.0" } }, "invalid", { mutants: ["rcptNoTypeCheck"] });
-rc("a document whose type is rooted at /ceremony/ is not a receipt", ["SPEC.md:980 (a document whose type is rooted at /ceremony/ is malformed and MUST be rejected)"], { receipt: { type: "https://trusttasks.org/ceremony/conformance/receipt-linear/0.1" } }, "invalid", { mutants: ["rcptNoTypeCheck"] });
+rc("a receipt of another MAJOR version of the type is rejected", ["SPEC.md:873 (a MAJOR mismatch is never forward-compatible)", "SPEC.md:1132 (7.2 item 3)"], { receipt: { type: "https://trusttasks.org/spec/trust-ceremony-receipt/1.0" } }, "invalid", { mutants: ["rcptNoTypeCheck"] });
+rc("a document whose type is rooted at /ceremony/ is not a receipt", ["SPEC.md:1097 (a document whose type is rooted at /ceremony/ is malformed and MUST be rejected)"], { receipt: { type: "https://trusttasks.org/ceremony/conformance/receipt-linear/0.1" } }, "invalid", { mutants: ["rcptNoTypeCheck"] });
 rc("a receipt without a proof is rejected", [`${RS}:24-31 (proof REQUIRED)`, `${RS}:119 (a recorder MUST carry a proof)`, "SPEC.md:1136 (7.2 item 7: proofRequired)"], { receipt: { sign: null } }, "invalid", { mutants: ["rcptProofOptional"] });
 rc("a receipt whose signature does not verify is rejected", [`${RS}:128 (the receipt's own proof is verified against its issuer)`, "SPEC.md:1136 (7.2 item 7: proofInvalid)"], { receipt: { corrupt: true } }, "invalid", { mutants: ["rcptNoProofCheck"] });
-rc("a receipt signed by a key that is not its issuer's is rejected", ["SPEC.md:305 (the verificationMethod MUST resolve to material controlled by the issuer)", `${RS}:128`], { receipt: { signer: "X" } }, "invalid", { mutants: ["rcptNoProofCheck"] });
-rc("a receipt whose step digest was changed after signing is rejected", [`${RS}:128`, "SPEC.md:309 (the proof is verified over the document as received)"], { hold: "none", receipt: { mutate: [{ op: "set", path: "/payload/steps/0/digestMultibase", value: OTHER_DIGEST, afterSign: true }] } }, "invalid", { mutants: ["rcptNoProofCheck"] });
-rc("a receipt from which an enumerated step was removed after signing is rejected", [`${RS}:128`, "SPEC.md:309 (the proof is verified over the document as received)"], { hold: "none", receipt: { mutate: [{ op: "remove", path: "/payload/steps/1", afterSign: true }] } }, "invalid", { mutants: ["rcptNoProofCheck"] });
+rc("a receipt signed by a key that is not its issuer's is rejected", ["SPEC.md:306 (the verificationMethod MUST resolve to material controlled by the issuer)", `${RS}:128`], { receipt: { signer: "X" } }, "invalid", { mutants: ["rcptNoProofCheck"] });
+rc("a receipt whose step digest was changed after signing is rejected", [`${RS}:128`, "SPEC.md:310 (the proof is verified over the document as received)"], { hold: "none", receipt: { mutate: [{ op: "set", path: "/payload/steps/0/digestMultibase", value: OTHER_DIGEST, afterSign: true }] } }, "invalid", { mutants: ["rcptNoProofCheck"] });
+rc("a receipt from which an enumerated step was removed after signing is rejected", [`${RS}:128`, "SPEC.md:310 (the proof is verified over the document as received)"], { hold: "none", receipt: { mutate: [{ op: "remove", path: "/payload/steps/1", afterSign: true }] } }, "invalid", { mutants: ["rcptNoProofCheck"] });
 
 // issuer and role bindings
 rc("a receipt issued by a party the definition does not name as recorder is rejected", [`${RS}:119-120 (a recorder MUST be named by the definition)`, `${RS}:130 (verifier rule 3)`], { receipt: { issuer: "X" } }, "invalid", { mutants: ["rcptAnyIssuerRecorder"] });
@@ -1552,7 +1556,7 @@ rc("a resolved definition that is not the pinned one cannot verify the receipt, 
 rc("a step that pins another definition is a step of another ceremony", [`${RS}:136 (a document that disagrees on definitionDigest is a step of a different ceremony)`, `${RS}:121 (steps pinning different digests are steps of different ceremonies)`], { docMutate: { decide: [{ op: "set", path: "/ceremony/definitionDigest", value: OTHER_DIGEST }] } }, "invalid", { mutants: ["rcptNoStepDefinitionCheck"] });
 
 // de-duplication and the completion rule
-rc("the same step document enumerated twice is rejected", [`${RS}:131 (two steps sharing a document id are one document listed twice)`, "SPEC.md:174 (an id is globally unique)"], { enumerate: ["apply", "review", "decide", "decide"] }, "invalid", { mutants: ["rcptNoDedupe"] });
+rc("the same step document enumerated twice is rejected", [`${RS}:131 (two steps sharing a document id are one document listed twice)`, "SPEC.md:175 (an id is globally unique)"], { enumerate: ["apply", "review", "decide", "decide"] }, "invalid", { mutants: ["rcptNoDedupe"] });
 rc("two documents for one step at one round are rejected", [`${RS}:131 (reject two entries for one step at one round)`], { instances: ["apply", "review", "decide", "decide#1"] }, "invalid", { mutants: ["rcptNoDedupe"] });
 rc("one approver's approvals listed twice do not reach a threshold", [`${RS}:131 (two entries at one round from one issuer MUST be rejected; otherwise a threshold is met by listing one party n times)`], { ceremony: "approve", instances: ["propose", "approve@X", "approve@X#1"] }, "invalid", { mutants: ["rcptNoDedupe"] });
 rc("a threshold the enumerated steps do not meet is not complete, whatever complete says", [`${RS}:132 (the verifier MUST NOT rely on payload.complete)`, `${RP}:36-38 (a receipt whose steps do not satisfy the rule is incomplete however complete is set)`], { ceremony: "approve", instances: ["propose", "approve@X"] }, ["incomplete", "invalid"], { mutants: ["rcptTrustCompleteFlag"] });
@@ -1570,7 +1574,7 @@ rc("a held terminal document without the marker is not complete even where the r
 
 // the digest binds the enactment
 rc("a digest computed with the salt as a prefix is rejected", [`${RS}:109 (the salt is a suffix, not a prefix)`, `${RS}:98 (the formula)`], { digest: { saltAt: "prefix" } }, "invalid", { mutants: ["rcptSaltPrefix"] });
-rc("a digest computed without the document's proof (the task digest) is rejected", [`${RS}:103-105 (the step digest includes the proof and is not the task digest)`, "SPEC.md:559 (the task digest excludes the top-level proof)"], { digest: { withoutProof: true } }, "invalid", { mutants: ["rcptDigestExcludesProof"] });
+rc("a digest computed without the document's proof (the task digest) is rejected", [`${RS}:103-105 (the step digest includes the proof and is not the task digest)`, "SPEC.md:556 (the task digest excludes the top-level proof)"], { digest: { withoutProof: true } }, "invalid", { mutants: ["rcptDigestExcludesProof"] });
 rc("a held step document altered after the receipt enumerated it is rejected even when its issuer signed the alteration", [`${RS}:136 (for every held step document the verifier recomputes the digest and rejects on mismatch)`], { heldMutate: { apply: [{ op: "set", path: "/payload/note", value: "changed" }] }, heldResign: ["apply"] }, "invalid", { mutants: ["rcptNoDigestRecompute"] });
 rc("a held step document signed again with the same content is another document", [`${RS}:103-105 (two documents differing only in signature are two different steps)`, `${RS}:136`], { heldResign: ["apply"] }, "invalid", { mutants: ["rcptNoDigestRecompute"] });
 rc("a receipt that carries a salt other than the one the digests used is rejected", [`${RS}:107 (the salt of the digest is the enactment salt)`, `${RS}:136`], { receipt: { salt: "wrong" } }, "invalid", { mutants: ["rcptNoDigestRecompute"] });
@@ -1596,16 +1600,16 @@ rc("a held step document whose own proof does not verify is rejected", [`${RS}:1
 // points the specification leaves open (CLARIFY)
 rc("a held step document without a proof", [`${RS}:103 (this specification requires each step to carry its own proof)`, `${RS}:138 (rule 11 verifies a held document's proof)`], { docProof: { apply: "none" } }, "invalid",
   { clarify: "The text says each step carries its own proof (spec.md:103) but rule 11 states only that a held document's proof is verified; what a verifier reports for a held document that has none is not stated." });
-rc("a receipt addressed to another party", [`${RS}:150-154 (bearer: no member depends on the receiving party's identity)`, "SPEC.md:1015 (7.2 item 5: reject a document whose recipient is not the consumer)"], { receipt: { mutate: [{ op: "set", path: "/recipient", value: "$S" }] } }, "complete",
+rc("a receipt addressed to another party", [`${RS}:150-154 (bearer: no member depends on the receiving party's identity)`, "SPEC.md:1134 (7.2 item 5: reject a document whose recipient is not the consumer)"], { receipt: { mutate: [{ op: "set", path: "/recipient", value: "$S" }] } }, "complete",
   { clarify: "The specification is a bearer specification, so any verifier may rely on a receipt (spec.md:150-154), but it also says a receipt addressed to one verifier is one that SPEC.md 7.2 item 5 requires every other verifier to reject (spec.md:152); whether a receipt that carries a recipient naming someone else is rejected is not settled." });
-rc("a receipt that carries a threadId no step has", ["SPEC.md:649 (enactment does not replace threadId; threadId scopes one step's exchange)", `${RS}:17-23 (the receipt's parties: recorder issuer, optional verifier recipient)`], { receipt: { mutate: [{ op: "set", path: "/threadId", value: "$id(receipt-thread)" }] } }, "complete",
+rc("a receipt that carries a threadId no step has", ["SPEC.md:650 (enactment does not replace threadId; threadId scopes one step's exchange)", `${RS}:17-23 (the receipt's parties: recorder issuer, optional verifier recipient)`], { receipt: { mutate: [{ op: "set", path: "/threadId", value: "$id(receipt-thread)" }] } }, "complete",
   { clarify: "The receipt is not a step of the enactment it reports on and the specification says nothing about its threadId; a verifier should neither need nor require one. Not stated, so not gating." });
-rc("steps of one enactment that share a single threadId", ["SPEC.md:649 (threadId scopes one step's request/response exchange; the steps of an enactment are typically siblings)"],
+rc("steps of one enactment that share a single threadId", ["SPEC.md:650 (threadId scopes one step's request/response exchange; the steps of an enactment are typically siblings)"],
   { docMutate: { apply: [{ op: "set", path: "/threadId", value: "$id(shared-thread)" }], review: [{ op: "set", path: "/threadId", value: "$id(shared-thread)" }], decide: [{ op: "set", path: "/threadId", value: "$id(shared-thread)" }] } }, "complete",
   { clarify: "SPEC.md 4.11.2 describes the steps as typically separate exchanges but states no rule on their threadIds, and the verifier rules (spec.md:128-138) do not mention them; a verifier that rejected shared or distinct threads would invent a rule. Not gating." });
-rc("a receipt whose parentEnactment is its own enactment", ["SPEC.md:658 (a producer MUST NOT set parentEnactment equal to the document's own enactment)", `${RP}:21-25 (the receipt's parentEnactment is one level, as on the envelope member)`], { receipt: { mutate: [{ op: "set", path: "/payload/parentEnactment", value: "$id(enactment)" }] } }, "invalid",
-  { clarify: "The producer rule is stated for the envelope member (SPEC.md:658) and the receipt's parentEnactment is described as the same member's counterpart; what a verifier does with a receipt that breaks it is not stated." });
-pending("the same receipt presented twice verifies the same way both times", [`${RS}:34 (side effects none: a receipt creates no state at the recipient)`, `${RS}:152 (bearer: evidence only its first recipient may act on is not evidence)`, "SPEC.md:1021 (7.2 item 11 binds the execution of a consequential task)"],
+rc("a receipt whose parentEnactment is its own enactment", ["SPEC.md:659 (a producer MUST NOT set parentEnactment equal to the document's own enactment)", `${RP}:21-25 (the receipt's parentEnactment is one level, as on the envelope member)`], { receipt: { mutate: [{ op: "set", path: "/payload/parentEnactment", value: "$id(enactment)" }] } }, "invalid",
+  { clarify: "The producer rule is stated for the envelope member (SPEC.md:659) and the receipt's parentEnactment is described as the same member's counterpart; what a verifier does with a receipt that breaks it is not stated." });
+pending("the same receipt presented twice verifies the same way both times", [`${RS}:34 (side effects none: a receipt creates no state at the recipient)`, `${RS}:152 (bearer: evidence only its first recipient may act on is not evidence)`, "SPEC.md:1140 (7.2 item 11 binds the execution of a consequential task)"],
   [vr({}, "complete"), vr({}, "complete")],
   { clarify: "SPEC.md 7.2 item 11 keeps a consequential task from executing twice; verifying a receipt executes nothing, and the receipt's side-effect class is none, but the text does not say a verifier must treat a re-presented receipt as a retry rather than a duplicate. Not gating." });
 rc("a step name the definition does not declare", [`${RP}:60-64 (step is the name from the definition)`, `${RS}:131-133 (the rules name no check for an undeclared step)`], { receipt: { mutate: [{ op: "set", path: "/payload/steps/0/step", value: "ghost" }] }, hold: "none" }, "invalid",
@@ -1636,7 +1640,7 @@ for (const id of ["2PC-001", "2PC-004", "2PC-005", "CER-003", "CER-008", "CER-00
 for (const id of ["WSH-001", "WSH-002", "WSH-003", "WSH-004", "WSH-005", "WSH-013", "WSH-017", "WSH-025"]) SUBGROUP_OF[id] = "profile-witness-share";
 for (const id of ["PRF-003", "PRF-005"]) SUBGROUP_OF[id] = "profile-p384";
 const CLARIFY_OF: Record<string, string> = {
-  "WSH-017": "The witness-share profile says a receiver SHOULD be idempotent on the credential digest (docs/10 section 8: one stored credential, a receipt each time). The framework does not decide the case: a redelivery under a new id is a different document, so SPEC.md 7.2 item 11 (SPEC.md:1021, 1033) does not apply. The vector asserts the SHOULD as a requirement (one stored credential after the second delivery). Not gating.",
+  "WSH-017": "The witness-share profile says a receiver SHOULD be idempotent on the credential digest (docs/10 section 8: one stored credential, a receipt each time). The framework does not decide the case: a redelivery under a new id is a different document, so SPEC.md 7.2 item 11 (SPEC.md:1140, 1152) does not apply. The vector asserts the SHOULD as a requirement (one stored credential after the second delivery). Not gating.",
   "PRF-108": "Proof is OPTIONAL on the request where the task declares it so, but that does not oblige a consumer to accept an unsigned request: acceptance is consumer policy (SPEC.md 8.3 proofRequired). VTI accepts unsigned requests only for public tasks. Not gating, as DIS-015.",
   "VRC-PRO-011": "Propose declares proof OPTIONAL, which does not oblige a consumer to accept an unsigned proposal (consumer policy, SPEC.md 8.3); VTI refuses it unless the task is public. Not gating, as DIS-015 and PRF-108.",
   "LIF-002": "The framework writes the duplicate record at accepted (4.12), so a refusal before acceptance need not burn the id, and VTI releases a refused claim; but the text does not state the corrected-resend behaviour (the same scenario as DUP-009, which is CLARIFY). Not gating.",
@@ -1667,8 +1671,8 @@ for (const f of Object.values(files)) {
     if (cl !== undefined) vec.clarify = cl;
     // citations: the proof fixtures rest on the Data Integrity specifications, which the framework only incorporates (SPEC.md 4.7)
     if (/^PRF-(006|007|008|009|010|011|018)$/.test(vec.id)) vec.spec = vec.spec.map((x) => (/^framework 4\.7(\.\d)?$/.test(x) ? "vc-di-eddsa section 3.3 and VC Data Integrity section 2.1 (per fixtures/proof/manifest.json; incorporated by SPEC.md 4.7)" : x)).filter((x, i, a2) => a2.indexOf(x) === i);
-    if (vec.id === "WSH-006" || vec.id === "WSH-010") vec.spec.push("SPEC.md:589-591 (4.9.4 items 2 to 4)");
-    if (vec.id === "WSH-007") vec.spec.push("SPEC.md:588 (4.9.4 item 1)");
+    if (vec.id === "WSH-006" || vec.id === "WSH-010") vec.spec.push("SPEC.md:590-592 (4.9.4 items 2 to 4)");
+    if (vec.id === "WSH-007") vec.spec.push("SPEC.md:589 (4.9.4 item 1)");
     const adv = ADVISORY_MUTANTS[vec.id];
     if (adv !== undefined) {
       vec.advisoryMutants = adv;
@@ -1677,7 +1681,7 @@ for (const f of Object.values(files)) {
     }
     if (TIME_FLAG_DROPPED.includes(vec.id)) delete vec.profileWindow;
     if (vec.id === "2PC-007") {
-      // the 409 for idConflict is the status table's SHOULD (bindings/https/0.3 spec.md:135, 154); the MUST is the idConflict rejection itself (SPEC.md:1021)
+      // the 409 for idConflict is the status table's SHOULD (bindings/https/0.3 spec.md:135, 154); the MUST is the idConflict rejection itself (SPEC.md:1140)
       for (const st of vec.steps) {
         const ex = st.expect;
         if (ex !== undefined && ex.code === "idConflict" && ex.httpStatus === 409) {
@@ -1761,6 +1765,12 @@ function ceremonyChannel(id: string, src: VectorSource): VectorSource {
   files["dtg/cex-push.json"] = pushed;
 }
 const manifest: Manifest = { format: "tt-conformance-manifest/0.1", files: Object.keys(files) };
+// Group HCP (the Human Context Protocol payload-schema tier) is its own suite directory, vectors/hcp, with its own manifest, like vectors/plain: it
+// is built by src/hcp/build.ts from the vendored task specifications (vectors/imported/hcp, provenance in its PROVENANCE.json) and is not part of the core manifest.
+const hcp = buildHcp();
+const hcpRest = buildHcpRest();
+applyClarifyMeta([hcp.file, hcpRest], loadClarifyMeta(resolve(here, "..")));
+applyRecord([hcp.file, hcpRest]);
 const out = resolve(root, process.argv[2] ?? "vectors");
 mkdirSync(join(out, "framework"), { recursive: true });
 mkdirSync(join(out, "ceremony-vrc"), { recursive: true });
@@ -1773,4 +1783,22 @@ labelVersionRole(Object.values(files));
 applyRecord(Object.values(files));
 for (const [name, f] of Object.entries(files)) writeFileSync(join(out, name), JSON.stringify(f, null, 2) + "\n");
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+mkdirSync(join(out, "hcp"), { recursive: true });
+writeFileSync(join(out, "hcp", "hcp.json"), JSON.stringify(hcp.file, null, 2) + "\n");
+writeFileSync(join(out, "hcp", "hcp-rest.json"), JSON.stringify(hcpRest, null, 2) + "\n");
+writeFileSync(join(out, "hcp", "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: ["hcp.json", "hcp-rest.json"] }, null, 2) + "\n");
+writeFileSync(join(out, "hcp", "not-generated.json"), JSON.stringify(hcp.notGenerated, null, 2) + "\n");
+// Group EM-HCP (the producer class for the same task versions) is its own suite directory too, vectors/hcp-emit, built by src/hcp/build-emit.ts.
+const hcpEmit = buildHcpEmit();
+// Group RX-HCP (the reaction class, docs/41 section 4) shares the directory: its own file, built by src/hcp/build-react.ts.
+const hcpReact = buildHcpReact();
+applyClarifyMeta([hcpEmit.file, hcpReact.file], loadClarifyMeta(resolve(here, "..")));
+applyRecord([hcpEmit.file, hcpReact.file]);
+mkdirSync(join(out, "hcp-emit"), { recursive: true });
+writeFileSync(join(out, "hcp-emit", "em-hcp.json"), JSON.stringify(hcpEmit.file, null, 2) + "\n");
+writeFileSync(join(out, "hcp-emit", "rx-hcp.json"), JSON.stringify(hcpReact.file, null, 2) + "\n");
+writeFileSync(join(out, "hcp-emit", "manifest.json"), JSON.stringify({ format: "tt-conformance-manifest/0.1", files: ["em-hcp.json", "rx-hcp.json"] }, null, 2) + "\n");
+console.log(`group RX-HCP: ${hcpReact.count} reaction vectors`);
+console.log(`group EM-HCP: ${hcpEmit.count} vectors (one per HCP task version)`);
+console.log(`group HCP: ${hcp.counts.vectors} vectors (${hcp.counts.steps} checks) for ${hcp.counts.taskVersions} task versions`);
 console.log(`wrote ${Object.values(files).reduce((a, f) => a + f.vectors.length, 0)} vectors in ${Object.keys(files).length} files`);

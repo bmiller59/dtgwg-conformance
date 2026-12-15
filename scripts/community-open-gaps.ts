@@ -66,13 +66,17 @@ export const BANNER =
 
 const readJson = <T>(root: string, rel: string): T => JSON.parse(readFileSync(join(root, rel), "utf8")) as T;
 
-/** Every scenario of every vectors/ceremony-scenarios/fc-*.json file, in id order. */
+/** Groups this page does not cover: the page counts scenarios by the strict VTI-and-wallet rule, and these have no wallet among their participants (FC-HCP: the harness plays the Context Client and the Management Client against VTI's provider, docs/40). */
+export const OUT_OF_SCOPE_GROUPS: readonly string[] = ["FC-HCP"];
+
+/** Every scenario of every vectors/ceremony-scenarios/fc-*.json file (except the out-of-scope groups), in id order. */
 export function loadScenarios(root: string): Scenario[] {
   const dir = join(root, "vectors", "ceremony-scenarios");
   const out: Scenario[] = [];
   for (const f of readdirSync(dir).sort()) {
     if (!/^fc-.*\.json$/.test(f)) continue;
     const file = readJson<{ group: string; scenarios: { id: string; title: string }[] }>(root, `vectors/ceremony-scenarios/${f}`);
+    if (OUT_OF_SCOPE_GROUPS.includes(file.group)) continue;
     for (const s of file.scenarios) out.push({ id: s.id, title: s.title, group: file.group });
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));

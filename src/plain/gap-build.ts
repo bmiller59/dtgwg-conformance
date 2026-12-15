@@ -54,7 +54,7 @@ export function buildGap(g: GapTask, tfCommit: string): Vector[] {
   };
   const gov = [RATIONALE_GOV];
   const order = "SPEC.md 7.2 items 2 and 10 do not order payload validation against the authorisation decision (O-03): malformedRequest, permissionDenied and the task's own standing codes (front matter errorCodes that say the caller lacks standing) are accepted; an object lookup or state code is not, so a consumer that never validates is still caught";
-  const item2 = "SPEC.md:1012 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)";
+  const item2 = "SPEC.md:1131 (7.2 item 2: validate the payload against the schema of the type; framework SPEC.md status draft, spec/body.md:758)";
 
   // R: every required member
   const req = missingRequired(root, raw);
@@ -88,7 +88,7 @@ export function buildGap(g: GapTask, tfCommit: string): Vector[] {
     let roles = false;
     const steps = ex.map((e, i) => { const k = tokenised(e.payload); roles ||= k.roles; return answer(`x${i + 1}`, k.payload); });
     add(`${label}: the request examples in the specification are not refused for an envelope reason (${ex.length})`,
-      ["SPEC.md:1011-1023 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)", "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)", `request examples in the specification of ${t.typeUri} (${src})`, "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)", ...(roles ? gov : [])], steps, [], roles);
+      ["SPEC.md:1130-1142 (7.2 consumer rules 1-13: none of the rejection grounds applies to this request, so a refusal must not carry their codes, section 8.3)", "SPEC.md 4.4.1 (the reply dispositions) and 7.1 item 3 (a response payload validates against the schema of its type)", `request examples in the specification of ${t.typeUri} (${src})`, "Mechanics only: this vector does not assert that the request is authorised or what it does (that is the deployment's governance)", ...(roles ? gov : [])], steps, [], roles);
   }
   return out;
 }
@@ -106,7 +106,7 @@ export function buildGapEmit(g: GapTask, tfCommit: string): Vector {
     spec: [
       `payload schema of ${t.typeUri} (${src})`,
       `declared policy: isProofRequired=${p.isProofRequired}, isRecipientRequired=${p.isRecipientRequired}, isIssuedAtRequired=${p.isIssuedAtRequired}`,
-      "SPEC.md:1015, 1017 and 1137 (7.2 items 5 and 7, 7.3 item 17: a document lacking a REQUIRED recipient, proof or issuedAt is not conforming); SPEC.md 7.2 item 8 (a proof with no recipient on a non-bearer task is malformed)",
+      "SPEC.md:1134, 1136 and 1256 (7.2 items 5 and 7, 7.3 item 17: a document lacking a REQUIRED recipient, proof or issuedAt is not conforming); SPEC.md 7.2 item 8 (a proof with no recipient on a non-bearer task is malformed)",
       "Mechanics only: the suite does not check what the document asks for or whether anyone is authorised to ask (docs/02 section 5)",
     ],
     clarify: null, requires: ["optional:emit", `emit:${t.typeUri}`], ...(canMutate ? { mutants } : {}),
