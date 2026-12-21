@@ -74,9 +74,9 @@ export interface Check {
   agree?: { a: { at: string; thread: string; type: string; nth?: number }; b: { at: string; thread: string; type: string; nth?: number }; member: string; equal?: boolean };
   /**
    * A member of a document that reached `at` on `thread` (docs/43): the newest of `type` (or the `nth`, 0 the first, -1 the newest), read by a dotted path under `payload` (an array
-   * element by its index). Exactly one test: `equals` a JSON value (null included), `present`, `absent`, or an array of `length`. For rules about what an answer carries or leaves out.
+   * element by its index). Exactly one test: `equals` a JSON value (null included), `present`, `absent`, an array of `length`, an array that `includes` (or `excludes`) a value (an element equal to it, or an object element whose `type` is it). The path may select from an array by a member's value (src/ceremony/path.ts, docs/44). For rules about what an answer carries or leaves out.
    */
-  payload?: { type: string; member: string; nth?: number; equals?: unknown; present?: boolean; absent?: boolean; length?: number };
+  payload?: { type: string; member: string; nth?: number; equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown };
   /** The delivery receipt for the credential `step` issued carries the digest of that credential, on the credential's thread, at the issuer. */
   receiptMatches?: { step: string };
 }
@@ -160,8 +160,8 @@ function checkProblems(c: unknown, path: string, who: Set<string>, stepIds: Set<
   }
   if (c.payload !== undefined) {
     const pl = c.payload as unknown;
-    const tests = isObj(pl) ? ["equals", "present", "absent", "length"].filter((k) => k in pl) : [];
-    if (!isObj(pl) || typeof pl.type !== "string" || typeof pl.member !== "string" || tests.length !== 1 || (pl.length !== undefined && !Number.isInteger(pl.length))) out.push(`${path}.payload: {type, member, and exactly one of equals, present, absent, length (an integer)}`);
+    const tests = isObj(pl) ? ["equals", "present", "absent", "length", "includes", "excludes"].filter((k) => k in pl) : [];
+    if (!isObj(pl) || typeof pl.type !== "string" || typeof pl.member !== "string" || tests.length !== 1 || (pl.length !== undefined && !Number.isInteger(pl.length))) out.push(`${path}.payload: {type, member, and exactly one of equals, present, absent, length (an integer), includes, excludes}`);
   }
   if (isObj(c.receiptMatches) && !stepIds.has(String(c.receiptMatches.step))) out.push(`${path}.receiptMatches.step: no step ${String(c.receiptMatches.step)}`);
   return out;

@@ -11,6 +11,7 @@
 // Not modelled (a class-D choice of the suite or of the deployment, or not observable from outside): the audit events, delegations, the duplicate-execution record (so
 // idConflict and the original-response replay), `version` on get (a past version), evidence, credential ingest, conflicts between entries, the completion-only result form.
 import { randomBytes } from "node:crypto";
+import type { AuditInput } from "./hcp-audit.ts";
 
 type Doc = Record<string, any>;
 const isObj = (v: unknown): v is Doc => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -99,6 +100,8 @@ export interface EntryHost {
   grantOfToken(req: Doc, token: unknown): EntryGrant | Doc;
   isManagementClient(did: string): boolean;
   disclosedUnder(grantId: string, n: number): void;
+  /** Append an event to the audit log (hcp-audit.ts; HCP 8.1). */
+  audit(event: AuditInput): void;
 }
 
 interface Entry {
@@ -165,12 +168,14 @@ export class HcpEntryEngine {
 
   // ---- entries/query (QRY) ------------------------------------------------------------------------------------------------------------------------------------
   /** The entries a query discloses under a grant: at most the lesser of maxEntries (default 5) and 20, never padded (QRY Response, HCP 7.2); the relevance method is the provider's (a lexical match). */
-  query(g: EntryGrant, purpose: string, searched: string[], text: string, maxEntries: unknown): Doc[] {
+  query(g: EntryGrant, purpose: string, searched: string[], text: string, maxEntries: unknown, sink?: (disclosed: { entryId: string; version: number; useUntil: string; ref: string }[]) => void): Doc[] {
     const limit = this.m("maxEntriesIgnored") ? 20 : Math.min(typeof maxEntries === "number" ? maxEntries : 5, 20);
     const words = text.toLowerCase().split(/\s+/).filter((w) => w !== "");
     const hits = this.entries.filter((e) => this.disclosable(e, g, purpose) && this.categoriesOf(e).some((c) => searched.includes(c)) && words.some((w) => String(e.content?.value ?? "").toLowerCase().includes(w))).slice(0, limit);
     if (hits.length > 0) this.h.disclosedUnder(g.grantId, hits.length);
-    return hits.map((e) => this.disclosure(e, g));
+    const docs = hits.map((e) => this.disclosure(e, g));
+    sink?.(hits.map((e, i) => ({ entryId: e.id, version: e.version, useUntil: String(docs[i]!.useUntil), ref: String(docs[i]!.ref) })));
+    return docs;
   }
 
   // ---- the shared naming and authority rules (GET, REV, WDR Authorization and Request) --------------------------------------------------------------------------
@@ -211,7 +216,8 @@ export class HcpEntryEngine {
     const t = this.target(req);
     if (!("entry" in t)) return t;
     const { entry: e, grant: g } = t as { entry: Entry | undefined; grant: EntryGrant | null };
-    const out = (entry: Doc, directives: unknown): Doc => this.h.answer(req, `${uri}#response`, { entry, retrievalId: uuid(), minimization: { method: "none" }, directives, respondedAt: iso(this.h.now()) });
+    const retrievalId = uuid();
+    const out = (entry: Doc, directives: unknown): Doc => this.h.answer(req, `${uri}#response`, { entry, retrievalId, minimization: { method: "none" }, directives, respondedAt: iso(this.h.now()) });
     if (g === null) {
       // GET Authorization: the Management Client reads an entry of the Authorizing Principal in any status, as the whole Entry, with directives null (question 42)
       if (e === undefined || (e.status !== "active" && this.m("mcGetActiveOnly"))) return this.denied(req, "no such entry");
@@ -223,6 +229,8 @@ export class HcpEntryEngine {
     if (why !== null || e === undefined) return this.m("getMessageVaries") ? this.h.error(req, "permissionDenied", `The request is not permitted. (${why ?? "none"})`) : this.denied(req, why ?? "no such entry");
     this.h.disclosedUnder(g.grantId, 1);
     const d = this.disclosure(e, g);
+    // GET Side effects (0.3:39): the provider appends a context.read audit event for a get under a grant, naming the entry by its id (ARD Rules carried from HCP, Entries by id)
+    this.h.audit({ type: "context.read", initiator: { role: "context-client", id: g.client }, client: g.client, grantId: g.grantId, categories: e.categories.filter((c) => g.categories.has(c)), purpose: req.payload.purpose ?? null, retrievalId, disclosed: [{ entryId: e.id, version: e.version, useUntil: String(d.useUntil), ref: String(d.ref) }] });
     return out(d, this.m("directivesOmitted") ? undefined : []);
   }
 
@@ -252,6 +260,8 @@ export class HcpEntryEngine {
     if (isObj(req.payload.assertion)) e.assertion = { ...e.assertion, ...req.payload.assertion };
     if (!this.m("reviseKeepsVersion")) e.version += 1;
     e.confirmations = [];
+    // REV Side effects (0.3:37): a new version is stored and the provider appends a context.revised audit event
+    this.h.audit({ type: "context.revised", initiator: g === null ? { role: "management-client", id: String(req.issuer) } : { role: "context-client", id: g.client }, ...(g === null ? {} : { client: g.client, grantId: g.grantId }), entryId: e.id, categories: [...e.categories], purpose: req.payload.purpose ?? null });
     // REV Response: the entry, a Disclosure for a Context Client (its ref unchanged), otherwise the whole Entry
     return this.h.answer(req, `${uri}#response`, { entry: g === null ? this.wholeEntry(e) : this.disclosure(e, g) });
   }
@@ -274,6 +284,8 @@ export class HcpEntryEngine {
     if (e.status === "deleted" && this.m("withdrawRepeatFails")) return this.denied(req, "already withdrawn");
     if (!this.m("withdrawKeepsActive")) e.status = "deleted";
     if (this.m("withdrawHardDeletes")) this.entries.splice(this.entries.indexOf(e), 1);
+    // WDR Side effects (0.3:37): the entry's status becomes deleted and the provider appends a context.withdrawn audit event
+    this.h.audit({ type: "context.withdrawn", initiator: g === null ? { role: "management-client", id: String(req.issuer) } : { role: "context-client", id: g.client }, ...(g === null ? {} : { client: g.client, grantId: g.grantId }), entryId: e.id, categories: [...e.categories], purpose: req.payload.purpose ?? null });
     // WDR Response: the entry as the caller named it (a Context Client gets its ref back, never the id), status deleted, respondedAt; hardDeleted is always false
     const named = g === null ? { entryId: e.id } : this.m("withdrawReturnsId") ? { entryId: e.id } : { ref: this.refOf(e, g) };
     return this.h.answer(req, `${uri}#response`, { ...named, status: "deleted", hardDeleted: false, respondedAt: iso(this.h.now()) });

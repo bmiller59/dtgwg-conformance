@@ -6,6 +6,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Adapter, CeremonyState, ObserveResult } from "../adapter/contract.ts";
 import { digestMultibase } from "../crypto/digest.ts";
+import { arrayIncludes, readPath } from "./path.ts";
 import { TERMINAL_STATES } from "./scenario.ts";
 import type { Check, ReceivedRef, Scenario, ScenarioFile, ScenarioStatus, ScenarioStep } from "./scenario.ts";
 
@@ -118,7 +119,7 @@ async function readReceived(ctx: Ctx, r: ReceivedRef, step: string): Promise<unk
   const last = (res.documents ?? []).at(-1);
   if (last === undefined) throw new Stop("failed", step, `${r.at} received no ${r.type} on the thread to read ${r.member} from`);
   let cur: unknown = (JSON.parse(last) as { payload?: unknown }).payload;
-  for (const k of r.member.split(".")) cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[k] : undefined;
+  cur = readPath(cur, r.member);
   if (cur === undefined) throw new Stop("failed", step, `the ${r.type} that reached ${r.at} has no payload member ${r.member}`);
   return cur;
 }
@@ -190,8 +191,7 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
       const last = (r.documents ?? []).at(x.nth ?? -1);
       if (last === undefined) return undefined;
       let cur: unknown = (JSON.parse(last) as { payload?: unknown }).payload;
-      for (const k of c.agree!.member.split(".")) cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[k] : undefined;
-      return cur;
+      return readPath(cur, c.agree!.member);
     };
     const [x, y] = [await read(c.agree.a), await read(c.agree.b)];
     if (x === undefined || y === undefined) return fail(`${x === undefined ? c.agree.a.at : c.agree.b.at} holds no ${x === undefined ? c.agree.a.type : c.agree.b.type} to read ${c.agree.member} from`);
@@ -204,10 +204,10 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     const doc = (r.documents ?? []).at(q.nth ?? -1);
     if (doc === undefined) return fail(`${c.at} holds no ${q.type} on the thread to read ${q.member} from`);
     let cur: unknown = (JSON.parse(doc) as { payload?: unknown }).payload;
-    for (const k of q.member.split(".")) cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[k] : undefined;
-    const shown = cur === undefined ? "absent" : JSON.stringify(cur);
-    const ok = q.equals !== undefined || "equals" in q ? JSON.stringify(cur) === JSON.stringify(q.equals) && cur !== undefined : q.present === true ? cur !== undefined : q.absent === true ? cur === undefined : Array.isArray(cur) && cur.length === q.length;
-    const want = "equals" in q ? `equal ${JSON.stringify(q.equals)}` : q.present === true ? "be present" : q.absent === true ? "be absent" : `be a list of ${String(q.length)}`;
+    cur = readPath(cur, q.member);
+    const shown = cur === undefined ? "absent" : JSON.stringify(cur).slice(0, 300);
+    const ok = "equals" in q ? JSON.stringify(cur) === JSON.stringify(q.equals) && cur !== undefined : "includes" in q ? arrayIncludes(cur, q.includes) : "excludes" in q ? Array.isArray(cur) && !arrayIncludes(cur, q.excludes) : q.present === true ? cur !== undefined : q.absent === true ? cur === undefined : Array.isArray(cur) && cur.length === q.length;
+    const want = "equals" in q ? `equal ${JSON.stringify(q.equals)}` : "includes" in q ? `include ${JSON.stringify(q.includes)}` : "excludes" in q ? `be a list without ${JSON.stringify(q.excludes)}` : q.present === true ? "be present" : q.absent === true ? "be absent" : `be a list of ${String(q.length)}`;
     return ok ? { id, ok: true, detail: `${q.member} in the ${q.type} at ${c.at} is ${shown}` } : fail(`${q.member} in the ${q.type} at ${c.at} is ${shown}, expected it to ${want}`);
   }
   const at = ctx.who[c.at!]!;

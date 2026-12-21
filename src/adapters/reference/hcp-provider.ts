@@ -27,6 +27,8 @@ import { hcpTaskFor } from "../../hcp/catalog.ts";
 import { payloadErrors } from "../../hcp/validate.ts";
 import { HCP_ENTRY_MUTANTS, HCP_ENTRY_SERVED, HcpEntryEngine } from "./hcp-entries.ts";
 import type { EntryGrant } from "./hcp-entries.ts";
+import { HCP_AUDIT_MUTANTS, HCP_AUDIT_MUTANT_IDS, HCP_AUDIT_SERVED, HcpAuditEngine } from "./hcp-audit.ts";
+import type { AuditInput } from "./hcp-audit.ts";
 
 type Doc = Record<string, any>;
 const S = "https://trusttasks.org/spec/";
@@ -47,13 +49,14 @@ export const HCP_URI = {
   error: `${S}trust-task-error/0.6`,
   consentRequest: `${S}task-consent/request/0.1`,
   consentDecision: `${S}task-consent/decision/0.2`,
+  discovery: `${S}trust-task-discovery/0.4`,
 } as const;
 
 /** The versions of each task family the model serves (the pinned latest, and the older ones the version ladder needs: grants/request 0.1 to 0.3, entries/create 0.1 and 0.2). */
 export const HCP_SERVED: Readonly<Record<string, readonly string[]>> = {
   "hcp/grants/request": ["0.1", "0.2", "0.3"], "hcp/entries/create": ["0.1", "0.2"], "hcp/entries/query": ["0.1"], "hcp/grants/revoke": ["0.1"], "hcp/grants/revoked": ["0.1"],
   "hcp/grants/relinquish": ["0.1"], "hcp/grants/renew": ["0.1"], "hcp/grants/elect": ["0.1"], "hcp/grants/list": ["0.1"], "hcp/grants/read-own": ["0.1"],
-  ...HCP_ENTRY_SERVED,
+  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED,
 };
 /** The Type URI of a served task at a version. */
 export const hcpUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
@@ -114,8 +117,20 @@ export const HCP_PROVIDER_MUTANTS = {
   permissionMessageVaries: "puts the reason into the permissionDenied message (SPEC 8.2.1; Errors tables: one fixed message whatever the reason)",
   // ---- tranche 2 (docs/43): the entries/* tasks, defined with their rules in hcp-entries.ts ----
   ...HCP_ENTRY_MUTANTS,
+  // ---- tranche 3 (docs/44): the audit log, the disclosure summary, what grants/list and read-own show, discovery and duplicate delivery ----
+  ...HCP_AUDIT_MUTANTS,
+  discoveryOmitsServed: "leaves a task version it serves out of its trust-task-discovery answer (census X-17: the provider advertises the tasks it serves through trust-task-discovery, exact versions; grants/list 0.1 Conformance)",
+  discoveryAdvertisesUnserved: "advertises a version of a task family that it does not serve (census X-17: exact versions; a provider never serves another version silently)",
+  listStatusIgnored: "lists grants of every status whatever the status asked for (grants/list 0.1 Request: status lists only grants with that status, absent means active)",
+  listClientNameIsId: "names the client of a listed grant by its opaque identifier (grants/list 0.1 Rules carried from HCP, A recognizable name: client.name MUST be a name the person can recognize)",
+  readOwnNoDirectives: "leaves the directives out of a read-own answer (grants/read-own 0.1 Response: directives is present, empty when none applies; question 42)",
+  renewIssuesSecondGrant: "answers a renewal with a token under a second grant instead of the same grant (grants/renew 0.1 Rules: a renewal gets a token under the same grant; nothing else changes)",
+  duplicateReexecuted: "executes a re-delivered document again instead of answering it with the original response (SPEC 7.2 item 11; entries/query 0.1 question 4: a re-delivered document with the same id and content is not executed twice)",
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
+/** The mutants added in tranche 3 (docs/44): the audit ones (hcp-audit.ts) and the discovery, list, read-own, renew and duplicate ones. Probed in test/hcp-audit.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T3. */
+export const HCP_T3_PROVIDER_MUTANT_IDS = ["discoveryOmitsServed", "discoveryAdvertisesUnserved", "listStatusIgnored", "listClientNameIsId", "readOwnNoDirectives", "renewIssuesSecondGrant", "duplicateReexecuted"] as const satisfies readonly HcpProviderMutant[];
+export const HCP_T3_MUTANT_IDS: readonly HcpProviderMutant[] = [...HCP_AUDIT_MUTANT_IDS, ...HCP_T3_PROVIDER_MUTANT_IDS];
 /** The mutants added for the grant lifecycle (docs/42): probed in test/hcp-lifecycle.test.ts and watched by the BH-HCP scenarios in HCP_BEHAVIOURAL_WATCH. */
 export const HCP_LIFECYCLE_MUTANT_IDS = [
   "servesOtherVersion", "noManagementClientCheck", "persistentGrantAtApproval", "createPurposeOptional", "createPurposeNotApproved", "electAnyone", "electRepeatAccepted", "electNotAwaitingSucceeds",
@@ -170,6 +185,12 @@ export const HCP_BEHAVIOURAL_WATCH_T2: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-058": ["restrictWidensGrant"], "BH-HCP-059": ["setCategoriesAppends", "categoryChangeIgnored"],
 };
 
+/**
+ * The mutants each tranche 3 BH-HCP scenario (BH-HCP-060 onward, audit/read, disclosures/summary, grants list and read-own read-back, discovery and cross-version, docs/44) ends `failed` for.
+ * The generator writes this into the scenario's citations and test/hcp-behavioural-audit.test.ts runs every pair; a probe per mutant in test/hcp-audit.test.ts shows the mutant breaks its rule on a single request.
+ */
+export const HCP_BEHAVIOURAL_WATCH_T3: Readonly<Record<string, readonly HcpProviderMutant[]>> = {};
+
 /** What the provider has to put on an actor's carrier on its own (a consent request to the Management Client, a revocation notice to the client). */
 export interface Push { to: string; doc: Doc }
 export interface Handled { reply: Doc | null; push: Push[] }
@@ -221,7 +242,12 @@ export class HcpProviderModel {
   private readonly ent: HcpEntryEngine;
   /** Grants a context entry was disclosed under (the notice is owed for these), with the client it went to. */
   private readonly disclosed = new Map<string, number>();
-  private readonly notices = new Map<string, { grantId: string; client: string; acknowledged: boolean }>();
+  private readonly notices = new Map<string, { grantId: string; client: string; acknowledged: boolean; sentAt: number }>();
+  /** The audit log and the tasks that read it (hcp-audit.ts). */
+  private readonly aud: HcpAuditEngine;
+  /** The documents already executed, by id, with the original answer (SPEC 7.2 item 11: a re-delivered document with the same id and content is answered with the original and not executed again). */
+  private readonly seen = new Map<string, { doc: string; reply: Doc | null }>();
+  private readonly clientNames = new Map<string, string>();
   private readonly grantIssuedAt = new Map<string, number>();
   private seq = 0;
   /** Everything the model received and sent, for tests and for the oracle's transcript. */
@@ -236,15 +262,24 @@ export class HcpProviderModel {
       has: (id) => this.mutants.has(id), now: () => this.now(), uri: hcpUri, answer: (r, t, p) => this.answer(r, t, p), error: (r, c, m, rt, d) => this.error(r, c, m, rt, d),
       denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u), grantOfToken: (r, t) => this.grantOfToken(r, t),
       isManagementClient: (did) => did === this.managementClient, disclosedUnder: (g, n) => { this.disclosed.set(g, (this.disclosed.get(g) ?? 0) + n); },
+      audit: (e) => this.aud.append(e),
+    });
+    this.aud = new HcpAuditEngine({
+      has: (id) => this.mutants.has(id), now: () => this.now(), uri: hcpUri, providerId: () => this.did, answer: (r, t, p) => this.answer(r, t, p), error: (r, c, m, rt, d) => this.error(r, c, m, rt, d),
+      denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u),
+      tokenCheck: (r, t) => { const g = this.grantOfToken(r, t); return "grantId" in g ? "grant" : g; }, isManagementClient: (did) => did === this.managementClient,
+      grantInfo: (id) => { const g = this.grants.get(id); return g === undefined ? undefined : { client: g.client, clientName: this.clientName(g.client), status: this.grantObject(g).status as "active" | "revoked" | "expired" }; },
+      noticeInfo: (id) => { const n = [...this.notices.values()].find((x) => x.grantId === id); return n === undefined ? ((this.disclosed.get(id) ?? 0) > 0 || !this.grants.has(id) ? undefined : { owed: false, acknowledged: false, sentAt: 0 }) : { owed: true, acknowledged: n.acknowledged, sentAt: n.sentAt }; },
     });
   }
   private m(id: HcpProviderMutant): boolean { return this.mutants.has(id); }
 
   /** The client the provider has registered (GR Errors: an issuer that is not a registered client gets permissionDenied). */
-  registerClient(did: string): void { this.clients.add(did); }
+  registerClient(did: string, name = "Oracle Context Client"): void { this.clients.add(did); this.clientNames.set(did, name); }
+  private clientName(did: string): string { return this.m("listClientNameIsId") ? did : this.clientNames.get(did) ?? "Oracle Context Client"; }
   /** Enrol the Management Client (not spec text: how the person's app is enrolled is the deployment's, EC/RV question 56 only says an enrolled one is authenticated by its proof). */
   configure(managementClient: string | null): void { this.managementClient = managementClient; }
-  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
+  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.aud.reset(); this.seen.clear(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
   /** Test hooks: the state the model keeps, read without a wire. */
   grantsHeld(): number { return this.grants.size; }
   consentRequestsSent(thread: string): number { return this.log.out.filter((d) => d.type === HCP_URI.consentRequest && d.parentThreadId === thread).length; }
@@ -292,7 +327,21 @@ export class HcpProviderModel {
     }
     if (doc.type === `${HCP_URI.grantRevoked}#response`) { this.acknowledge(doc); return done(null); }
     if (response || String(doc.type).endsWith("#response")) return done(null);
+    // SPEC 7.2 item 11 (entries/query 0.1 question 4, entries/create 0.2 Repeated requests): a re-delivered document with the same id and content is answered with the original answer and not executed again
+    const text = JSON.stringify(canon(doc));
+    const earlier = this.seen.get(String(doc.id));
+    if (earlier !== undefined && earlier.doc === text && !this.m("duplicateReexecuted")) return done(earlier.reply);
+    const handled = this.dispatch(doc, slug, ver, push);
+    if (earlier === undefined) this.seen.set(String(doc.id), { doc: text, reply: handled.reply });
+    return handled;
+  }
+
+  private dispatch(doc: Doc, slug: string, ver: string, push: Push[]): Handled {
+    const done = (reply: Doc | null): Handled => ({ reply, push });
+    if (doc.type === HCP_URI.discovery) return done(this.discover(doc));
     switch (slug) {
+      case "hcp/audit/read": return done(this.aud.read(doc, ver));
+      case "hcp/disclosures/summary": return done(this.aud.summary(doc, ver));
       case "hcp/grants/request": return this.grantRequest(doc, push, ver);
       case "hcp/entries/create": return done(this.entriesCreate(doc, ver));
       case "hcp/entries/query": return done(this.entriesQuery(doc));
@@ -396,13 +445,15 @@ export class HcpProviderModel {
     this.grants.set(grant.grantId, grant);
     this.grantIssuedAt.set(grant.grantId, t);
     h.grantId = grant.grantId;
+    // GR Side effects (0.1:33): approval creates a grant and appends a grant.issued audit event, naming the held request's thread (audit/read question 63)
+    this.aud.append({ type: "grant.issued", initiator: { role: "management-client", id: this.managementClient ?? "management-client" }, client: grant.client, grantId: grant.grantId, categories: [...grant.categories], data: { requestThreadId: h.thread, grantType } });
     return grant;
   }
   /** The grant as the response and the list carry it (the shared Grant shape). */
   private grantObject(grant: Grant): Doc {
     const status = grant.status === "revoked" ? "revoked" : grant.expiresAt !== null && this.now() >= grant.expiresAt ? "expired" : "active";
     return {
-      grantId: grant.grantId, subject: { id: "hcp-sub-oracle" }, authorizingPrincipal: { id: "hcp-sub-oracle" }, client: { id: grant.client, name: grant.client, operator: { id: "operator.example", name: "Oracle operator" } },
+      grantId: grant.grantId, subject: { id: "hcp-sub-oracle" }, authorizingPrincipal: { id: "hcp-sub-oracle" }, client: { id: grant.client, name: this.clientName(grant.client), operator: { id: "operator.example", name: "Oracle operator" } },
       access: grant.access, scopes: [...grant.categories].map((c) => `hcp:${c}:read`), grantType: grant.grantType, issuedAt: iso(this.grantIssuedAt.get(grant.grantId) ?? this.now()), ...(grant.expiresAt === null ? {} : { expiresAt: iso(grant.expiresAt) }), status,
     };
   }
@@ -487,6 +538,8 @@ export class HcpProviderModel {
     const issued = req.payload.accessToken === undefined ? null : this.tokens.get(req.payload.accessToken) ?? null;
     const e = this.ent.insert(req.payload, String(req.issuer), issued, this.now());
     const grant = issued === null ? undefined : this.grants.get(issued);
+    // CRT Side effects (0.2:37): a new entry is stored and the provider appends a context.created audit event, naming the entry by its id
+    this.aud.append({ type: "context.created", initiator: grant === undefined ? { role: "management-client", id: String(req.issuer) } : { role: "context-client", id: grant.client }, ...(grant === undefined ? {} : { client: grant.client, grantId: grant.grantId }), entryId: e.id, categories: [...cats], purpose: ver === "0.2" ? req.payload.purpose ?? null : null });
     // CRT Response: a Disclosure carrying the entry's new ref for a Context Client, otherwise the whole Entry
     return this.answer(req, `${hcpUri("hcp/entries/create", ver)}#response`, { entry: grant === undefined ? this.ent.wholeEntry(e) : this.ent.disclosure(e, grant) });
   }
@@ -506,10 +559,25 @@ export class HcpProviderModel {
     // EQ Response: at most the lesser of maxEntries (default 5) and 20, each a Disclosure that withholds id, subject and record; relevance method is the provider's (a lexical match here, declared in minimization.method)
     const t = this.now();
     // QRY Response: each entry a Disclosure (hcp-entries.ts); directives is always present for a Context Client, empty when none applies (question 42)
+    let disclosed: { entryId: string; version: number; useUntil: string; ref: string }[] = [];
+    const entries = this.ent.query(g as EntryGrant, req.payload.purpose, searched, String(req.payload.query), req.payload.maxEntries, (d) => { disclosed = d; });
+    const retrievalId = uuid();
+    // QRY Side effects (0.1:39) and Repeated requests (0.1:340): the provider appends a context.read audit event for every query, with the retrieval's id and every entry disclosed, by id; never the query text (ARD Rules carried from HCP)
+    this.aud.append({ type: "context.read", initiator: { role: "context-client", id: (g as Grant).client }, client: (g as Grant).client, grantId: (g as Grant).grantId, categories: searched, purpose: req.payload.purpose, retrievalId, disclosed, data: { maxEntries: req.payload.maxEntries ?? 5 }, queryText: String(req.payload.query) });
     return this.answer(req, `${HCP_URI.entriesQuery}#response`, {
-      entries: this.ent.query(g as EntryGrant, req.payload.purpose, searched, String(req.payload.query), req.payload.maxEntries),
-      retrievalId: uuid(), minimization: { method: "lexical" }, categoriesSearched: searched, ...(this.m("directivesOmitted") ? {} : { directives: [] }), respondedAt: iso(t),
+      entries,
+      retrievalId, minimization: { method: "lexical" }, categoriesSearched: searched, ...(this.m("directivesOmitted") ? {} : { directives: [] }), respondedAt: iso(t),
     });
+  }
+
+  // ---- trust-task-discovery (census X-17): the provider advertises the tasks it serves, by exact Type URI -----------------------------------------------------------------
+  /** trust-task-discovery 0.4 (payload.schema.json, Request and Response): `patterns` are slug globs ORed, absent or empty means every task; `supportedTypes` lists bare Type URIs, one per task version served. */
+  private discover(req: Doc): Doc {
+    const patterns: string[] = isObj(req.payload) && Array.isArray(req.payload.patterns) && req.payload.patterns.length > 0 ? req.payload.patterns : ["*"];
+    const fits = (slug: string): boolean => patterns.some((p) => p === "*" || (p.endsWith("/*") ? slug.startsWith(p.slice(0, -1)) : p === slug));
+    const types = Object.entries(HCP_SERVED).filter(([slug]) => fits(slug)).flatMap(([slug, vs]) => vs.filter((v) => !(this.m("discoveryOmitsServed") && v === vs.at(-1) && vs.length > 1)).map((v) => hcpUri(slug, v)));
+    if (this.m("discoveryAdvertisesUnserved")) types.push(...Object.keys(HCP_SERVED).filter(fits).map((slug) => hcpUri(slug, "9.9")));
+    return this.answer(req, `${HCP_URI.discovery}#response`, { supportedTypes: types });
   }
 
   // ---- hcp/grants/revoke and hcp/grants/revoked ------------------------------------------------------------------------------------------------------------
@@ -528,13 +596,16 @@ export class HcpProviderModel {
     // RV Repeated requests (question 15): an unknown grantId is permissionDenied
     if (grant === undefined) return out(this.m("revokeUnknownSucceeds") ? this.answer(req, `${HCP_URI.grantRevoke}#response`, {}) : this.denied(req, "unknown grant"));
     if (grant.status === "revoked") {
-      // RV Repeated requests: an already-revoked grant succeeds idempotently, with no second notice
+      // RV Repeated requests: an already-revoked grant succeeds idempotently, with no second notice and no second grant.revoked audit event
       if (this.m("noticeOnRepeat")) this.notify(grant, push);
+      if (this.m("auditRepeatRevokeAppends")) this.auditRevoked(grant, { role: "management-client", id: String(req.issuer) });
       return out(this.m("repeatRevokeFails") ? this.denied(req, "already revoked") : this.answer(req, `${HCP_URI.grantRevoke}#response`, {}));
     }
     // RV Repeated requests: revoking an expired grant succeeds with the empty response; the status stays expired and no notice is sent
     if (grant.expiresAt !== null && this.now() >= grant.expiresAt) return out(this.answer(req, `${HCP_URI.grantRevoke}#response`, {}));
     grant.status = "revoked"; // RV Immediate: from here no request under the grant succeeds (checked in grantOfToken on every request)
+    // RV Side effects (0.1:49) and Revocation rules: the provider appends a grant.revoked audit event (HCP 6.2.2), the person's record that access ended
+    this.auditRevoked(grant, { role: "management-client", id: String(req.issuer) });
     // RV Revocation rules, "Notice where a client holds context"; RN Delivery rules, "When a notice is sent": only if the client was disclosed entries under the grant
     if (this.m("noticeWithoutDisclosure") || ((this.disclosed.get(grant.grantId) ?? 0) > 0 && !this.m("noNotice"))) this.notify(grant, push);
     return out(this.answer(req, `${HCP_URI.grantRevoke}#response`, {})); // RV Response: the empty object; the notice is independent of it
@@ -550,7 +621,7 @@ export class HcpProviderModel {
     const target = this.grants.get(req.payload.grantId);
     if (target === undefined) return out(this.denied(req, "unknown grant"));
     const push: Push[] = [];
-    if (!this.m("relinquishKeepsGrant")) target.status = "revoked";
+    if (!this.m("relinquishKeepsGrant")) { target.status = "revoked"; this.auditRevoked(target, { role: "context-client", id: target.client }); } // RLQ Rules carried from HCP, A revocation: a grant.revoked audit event naming the client as initiator
     if (this.m("relinquishSendsNotice")) this.notify(target, push);
     return { reply: this.answer(req, `${HCP_URI.grantRelinquish}#response`, {}), push };
   }
@@ -559,9 +630,11 @@ export class HcpProviderModel {
     if (!this.payloadOk(req, HCP_URI.grantRenew)) return this.malformed(req);
     const grant = this.grants.get(req.payload.grantId);
     if ((grant === undefined || grant.client !== req.issuer) && !(this.m("renewAnyIssuer") && grant !== undefined)) return this.denied(req, "not the client of the grant");
-    const g = grant!;
+    let g = grant!;
     if (g.status === "revoked" && !this.m("renewRevokedIssues")) return this.error(req, "hcp/grants/renew:grantRevoked", "The grant was revoked.");
     if (g.status === "active" && g.expiresAt !== null && this.now() >= g.expiresAt) return this.error(req, "hcp/grants/renew:grantExpired", "The grant has expired.");
+    // grants/renew Rules: a renewal gets a new token under the same grant, nothing else changes
+    if (this.m("renewIssuesSecondGrant")) { const second: Grant = { ...g, grantId: uuid(), tokens: new Set() }; this.grants.set(second.grantId, second); this.grantIssuedAt.set(second.grantId, this.now()); g = second; }
     const token = this.newToken(g);
     const until = g.expiresAt ?? this.now() + 30 * 86_400_000;
     const exp = this.m("renewOutlastsGrant") ? until + 86_400_000 : this.tokenExpiry(g);
@@ -603,7 +676,8 @@ export class HcpProviderModel {
     else return this.denied(req, "neither the management client nor a token holder");
     const want = typeof req.payload.status === "string" ? req.payload.status : "active";
     const limit = typeof req.payload.limit === "number" ? req.payload.limit : 1000;
-    const shown = grants.map((g) => this.grantObject(g)).filter((g) => g.status === want).slice(0, limit);
+    // grants/list Request: status lists only grants with that status; absent means active (HCP 9.4.6)
+    const shown = grants.map((g) => this.grantObject(g)).filter((g) => g.status === want || this.m("listStatusIgnored")).slice(0, limit);
     return this.answer(req, `${HCP_URI.grantList}#response`, { grants: shown });
   }
   /** grants/read-own: the grant the token was issued under, with the client's directives (empty when none). */
@@ -611,21 +685,27 @@ export class HcpProviderModel {
     if (!this.payloadOk(req, HCP_URI.grantReadOwn)) return this.malformed(req);
     const g = this.grantOfToken(req, req.payload.accessToken);
     if (!("grantId" in g)) return this.m("readOwnAnyClient") && g.type === HCP_URI.error && g.payload.code === "permissionDenied" ? this.readOwnOf(req, req.payload.accessToken) : g;
-    return this.answer(req, `${HCP_URI.grantReadOwn}#response`, { grant: this.grantObject(g as Grant), directives: [] });
+    return this.answer(req, `${HCP_URI.grantReadOwn}#response`, { grant: this.grantObject(g as Grant), ...(this.m("readOwnNoDirectives") ? {} : { directives: [] }) });
   }
   private readOwnOf(req: Doc, token: string): Doc {
     const g = this.grants.get(this.tokens.get(token) ?? "")!;
     return this.answer(req, `${HCP_URI.grantReadOwn}#response`, { grant: this.grantObject(g), directives: [] });
   }
+  private auditRevoked(grant: Grant, initiator: AuditInput["initiator"]): void {
+    this.aud.append({ type: "grant.revoked", initiator, client: grant.client, grantId: grant.grantId, categories: [...grant.categories] });
+  }
   /** RN Request: noticeId, grantId, revokedAt, addressed to the client (the provider's own carrier push). */
   private notify(grant: Grant, push: Push[]): void {
     const noticeId = uuid();
-    this.notices.set(noticeId, { grantId: grant.grantId, client: grant.client, acknowledged: false });
+    this.notices.set(noticeId, { grantId: grant.grantId, client: grant.client, acknowledged: false, sentAt: this.now() });
     push.push({ to: grant.client, doc: this.envelope(grant.client, HCP_URI.grantRevoked, noticeId, { noticeId, grantId: grant.grantId, revokedAt: iso(this.now()) }) });
   }
   /** RN Response: the client's acknowledgement is the empty response and is not answered. Only the notified client's acknowledgement counts (RN: the client acknowledges). */
   private acknowledge(doc: Doc): void {
     const n = this.notices.get(String(doc.threadId));
-    if (n !== undefined && n.client === doc.issuer) n.acknowledged = true;
+    if (n === undefined || n.client !== doc.issuer) return;
+    // RVD Delivery rules, Audit: the provider records revocation.notified on the first acknowledgement
+    if (!n.acknowledged) this.aud.append({ type: "revocation.notified", initiator: { role: "hcp-provider", id: this.did }, client: n.client, grantId: n.grantId, data: { outcome: "delivered", attempts: 1 } });
+    n.acknowledged = true;
   }
 }
