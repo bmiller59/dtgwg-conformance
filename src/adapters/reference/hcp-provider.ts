@@ -189,7 +189,16 @@ export const HCP_BEHAVIOURAL_WATCH_T2: Readonly<Record<string, readonly HcpProvi
  * The mutants each tranche 3 BH-HCP scenario (BH-HCP-060 onward, audit/read, disclosures/summary, grants list and read-own read-back, discovery and cross-version, docs/44) ends `failed` for.
  * The generator writes this into the scenario's citations and test/hcp-behavioural-audit.test.ts runs every pair; a probe per mutant in test/hcp-audit.test.ts shows the mutant breaks its rule on a single request.
  */
-export const HCP_BEHAVIOURAL_WATCH_T3: Readonly<Record<string, readonly HcpProviderMutant[]>> = {};
+export const HCP_BEHAVIOURAL_WATCH_T3: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
+  "BH-HCP-060": ["auditContextTokenAllowed"], "BH-HCP-061": ["auditAnyone"], "BH-HCP-062": ["auditSkipsGrantIssued"], "BH-HCP-063": ["auditOmitsNulls"], "BH-HCP-064": ["auditSkipsCreated", "auditSkipsRead"],
+  "BH-HCP-065": ["auditRetrievalIdMismatch", "auditLogsRef", "auditRecordsQueryText"], "BH-HCP-066": ["auditSkipsRevoked", "auditRepeatRevokeAppends"], "BH-HCP-067": ["auditRelinquishByManager", "auditSkipsRevoked"],
+  "BH-HCP-068": ["auditReadAppends"], "BH-HCP-069": ["auditSkipsRevisedWithdrawn"], "BH-HCP-070": ["auditEventTypeIgnored", "auditFilterEmptyIsError"], "BH-HCP-071": ["auditCategoryIgnored", "auditClientIgnored"],
+  "BH-HCP-072": ["auditLimitIgnored", "auditNewestFirst", "auditCursorRepeatsPage", "auditLastPageCursorNull", "auditCursorAlwaysPresent"], "BH-HCP-073": ["auditAnyCursor"], "BH-HCP-074": ["auditRangeExclusive", "auditRangeIgnored"],
+  "BH-HCP-075": ["duplicateReexecuted"], "BH-HCP-076": ["summaryContextTokenAllowed"], "BH-HCP-077": ["summaryAnyone"], "BH-HCP-078": ["summaryClientsWithoutDisclosure", "summaryNoticeOnActive", "summaryCountsWrong"],
+  "BH-HCP-079": ["summaryNoNotice", "summaryStatusStale", "summaryNoticeNeverAcknowledged", "summaryNotificationStale"], "BH-HCP-080": ["auditSkipsNotified"], "BH-HCP-081": ["summaryFilterIgnored", "summaryAnyCursor"],
+  "BH-HCP-082": ["listStatusIgnored", "listClientNameIsId"], "BH-HCP-083": ["listCrossClient"], "BH-HCP-084": ["readOwnNoDirectives", "renewIssuesSecondGrant"], "BH-HCP-085": ["relinquishKeepsGrant"],
+  "BH-HCP-086": ["discoveryOmitsServed", "discoveryAdvertisesUnserved"], "BH-HCP-087": ["servesOtherVersion"], "BH-HCP-088": ["summaryVersionNotEchoed"],
+};
 
 /** What the provider has to put on an actor's carrier on its own (a consent request to the Management Client, a revocation notice to the client). */
 export interface Push { to: string; doc: Doc }
@@ -576,7 +585,8 @@ export class HcpProviderModel {
     const patterns: string[] = isObj(req.payload) && Array.isArray(req.payload.patterns) && req.payload.patterns.length > 0 ? req.payload.patterns : ["*"];
     const fits = (slug: string): boolean => patterns.some((p) => p === "*" || (p.endsWith("/*") ? slug.startsWith(p.slice(0, -1)) : p === slug));
     const types = Object.entries(HCP_SERVED).filter(([slug]) => fits(slug)).flatMap(([slug, vs]) => vs.filter((v) => !(this.m("discoveryOmitsServed") && v === vs.at(-1) && vs.length > 1)).map((v) => hcpUri(slug, v)));
-    if (this.m("discoveryAdvertisesUnserved")) types.push(...Object.keys(HCP_SERVED).filter(fits).map((slug) => hcpUri(slug, "9.9")));
+    // an unserved version advertised: the next version of the audit, list and summary families, which the provider answers with unsupportedVersion
+    if (this.m("discoveryAdvertisesUnserved")) types.push(...[["hcp/audit/read", "0.2"], ["hcp/grants/list", "0.2"], ["hcp/disclosures/summary", "0.3"]].filter(([slug]) => fits(slug!)).map(([slug, v]) => hcpUri(slug!, v!)));
     return this.answer(req, `${HCP_URI.discovery}#response`, { supportedTypes: types });
   }
 

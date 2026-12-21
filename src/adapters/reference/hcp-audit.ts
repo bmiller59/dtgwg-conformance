@@ -29,6 +29,7 @@ export const HCP_AUDIT_MUTANTS = {
   auditSkipsRevoked: "appends no grant.revoked event when a grant is revoked (grants/revoke 0.1 Side effects: the provider records a grant.revoked audit event)",
   auditRepeatRevokeAppends: "appends a second grant.revoked event when an already-revoked grant is revoked again (grants/revoke 0.1 Repeated requests: no second audit event)",
   auditRelinquishByManager: "records a client's relinquishment with the Management Client as initiator (grants/relinquish 0.1 Rules carried from HCP, A revocation: grant.revoked naming the client as initiator)",
+  auditSkipsNotified: "appends no revocation.notified event when the client acknowledges the revocation notice (grants/revoked 0.1 Delivery rules, Audit: the provider records revocation.notified on the first acknowledgement)",
   auditSkipsRevisedWithdrawn: "appends no context.revised or context.withdrawn event for a revision or a withdrawal (entries/revise 0.3 and entries/withdraw 0.3 Side effects)",
   auditLogsRef: "names the disclosed entry by the grant-scoped ref in the log instead of the entry's stable id (ARD Rules carried from HCP, Entries by id: the log never names an entry by the ref a client received)",
   auditRecordsQueryText: "records the text of a query in the context.read event (ARD Rules carried from HCP, Entries by id: the query text of a read is never recorded; HCP 8.2)",
@@ -58,6 +59,7 @@ export const HCP_AUDIT_MUTANTS = {
   summaryNotificationStale: "keeps notification none after the client acknowledged the notice (DSM Response: notification is delivered, abandoned or none for the most recent notice)",
   summaryFilterIgnored: "ignores the client, category and from/to filters of the summary (DSM Request: each summary is computed only from the disclosures that match)",
   summaryAnyCursor: "takes a cursor it did not issue as a first-page request instead of malformedRequest (DSM Request and Errors: a provider MUST NOT accept a cursor it did not issue)",
+  summaryVersionNotEchoed: "answers a 0.1 summary request with the 0.2 form and type (DSM Changes from 0.1: version 0.2 only adds, so a 0.1 request is answered as 0.1 and an older document is unchanged)",
   summaryStatusStale: "shows a revoked grant as active in the summary (DSM Response: grants carry each grant's status)",
 } as const;
 export type HcpAuditMutant = keyof typeof HCP_AUDIT_MUTANTS;
@@ -108,7 +110,7 @@ export class HcpAuditEngine {
 
   /** Append one event (HCP 8.1, 8.2). Each mutant that "appends no X" drops the event here. */
   append(a: AuditInput): void {
-    const skip: Record<string, HcpAuditMutant> = { "grant.issued": "auditSkipsGrantIssued", "context.created": "auditSkipsCreated", "context.read": "auditSkipsRead", "grant.revoked": "auditSkipsRevoked", "context.revised": "auditSkipsRevisedWithdrawn", "context.withdrawn": "auditSkipsRevisedWithdrawn" };
+    const skip: Record<string, HcpAuditMutant> = { "grant.issued": "auditSkipsGrantIssued", "context.created": "auditSkipsCreated", "context.read": "auditSkipsRead", "grant.revoked": "auditSkipsRevoked", "revocation.notified": "auditSkipsNotified", "context.revised": "auditSkipsRevisedWithdrawn", "context.withdrawn": "auditSkipsRevisedWithdrawn" };
     const s = skip[a.type];
     if (s !== undefined && this.m(s)) return;
     const now = this.h.now();
@@ -188,8 +190,10 @@ export class HcpAuditEngine {
 
   // ---- hcp/disclosures/summary (DSM) ------------------------------------------------------------------------------------------------------------------------------------
   summary(req: Doc, ver: string): Doc {
+    const asked = this.h.uri("hcp/disclosures/summary", ver);
+    if (!this.h.payloadOk(req, asked)) return this.h.malformed(req);
+    if (ver === "0.1" && this.m("summaryVersionNotEchoed")) ver = "0.2";
     const uri = this.h.uri("hcp/disclosures/summary", ver);
-    if (!this.h.payloadOk(req, uri)) return this.h.malformed(req);
     const refused = this.authorize(req, "summaryContextTokenAllowed", "summaryAnyone");
     if (refused !== null) return refused;
     const p = req.payload;
@@ -240,7 +244,7 @@ export class HcpAuditEngine {
       client: { id: client, name: info?.clientName ?? client, operator: { id: "operator.example", name: "Oracle operator" } }, grants,
       categories: [...new Set(rs.flatMap((r) => r.event.categories as string[]))], purposes: [...new Set(rs.map((r) => r.event.purpose).filter((x) => typeof x === "string"))],
       entries: this.m("summaryCountsWrong") ? rs.length : new Set(ids).size, retrievals: rs.length,
-      firstAt: iso(Math.min(...times)), lastAt: iso(Math.max(...times)),
+      firstAt: iso(times.length === 0 ? 0 : Math.min(...times)), lastAt: iso(times.length === 0 ? 0 : Math.max(...times)),
       usableUntil: delivered ? iso(lastNotice!.sentAt) : rs.flatMap((r) => (r.event.disclosed ?? []).map((d: Doc) => String(d.useUntil))).sort().at(-1) ?? null,
       notification: delivered ? "delivered" : "none",
     };

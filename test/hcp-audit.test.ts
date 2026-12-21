@@ -52,6 +52,12 @@ const PROBES: Record<string, (w: World) => Promise<void>> = {
     const f = await fixture(w); await w.send(w.doc(w.client, HCP_URI.grantRelinquish, { grantId: f.grantId, accessToken: f.token }));
     const e = ofType(events(await audit(w)), "grant.revoked"); assert.equal(e.length, 1); assert.equal(e[0]!.participants.initiator.role, "context-client"); assert.equal(e[0]!.participants.initiator.id, w.client.did);
   },
+  async auditSkipsNotified(w) {
+    const f = await fixture(w); await revokeIt(w, f.grantId);
+    const notice = (await w.inbox(w.client.did)).find((d) => d.type === HCP_URI.grantRevoked)!; await w.send(w.doc(w.client, `${HCP_URI.grantRevoked}#response`, {}, { thread: notice.threadId }));
+    const e = ofType(events(await audit(w)), "revocation.notified"); assert.equal(e.length, 1); assert.equal(e[0]!.grantId, f.grantId);
+  },
+  async summaryVersionNotEchoed(w) { await fixture(w); assert.equal((await summary(w, {}, w.manager, "0.1"))!.type, `${DS("0.1")}#response`); },
   async auditSkipsRevisedWithdrawn(w) {
     const f = await fixture(w); const rev = hcpUri("hcp/entries/revise", "0.2"), wd = hcpUri("hcp/entries/withdraw", "0.2");
     await w.send(w.doc(w.manager, rev, { entryId: f.entryId, expectedVersion: 1, content: { profile: "https://hcp.example/spec/content/text", value: "Prefers an aisle seat" }, reason: "corrected" }));
@@ -109,7 +115,7 @@ const PROBES: Record<string, (w: World) => Promise<void>> = {
   },
   async discoveryAdvertisesUnserved(w) {
     const r = (await w.send(w.doc(w.client, HCP_URI.discovery, { patterns: ["hcp/*"] })))!; const t: string[] = r.payload.supportedTypes;
-    assert.ok(t.includes(AR) && t.includes(hcpUri("hcp/grants/list", "0.1"))); assert.ok(!t.some((u) => /\/9\.9$/.test(u)), "an unserved version");
+    assert.ok(t.includes(AR) && t.includes(hcpUri("hcp/grants/list", "0.1"))); assert.ok(![AR.replace("0.1", "0.2"), hcpUri("hcp/grants/list", "0.2"), DS("0.3")].some((u) => t.includes(u)), "an unserved version");
     assert.ok(t.every((u) => u.startsWith("https://trusttasks.org/spec/hcp/")), "the pattern narrows the answer");
   },
   async listStatusIgnored(w) {
