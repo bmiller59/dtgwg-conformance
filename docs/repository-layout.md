@@ -37,6 +37,7 @@ What each folder holds, in more detail than the README's folder overview. Every 
 | [docs/README.md](README.md) | The documentation index, with reading paths. |
 | [docs/community/](community/index.md) | The way in for contributors. |
 | [platforms.md](../platforms.md) | The platforms measured, their role and adapters. |
+| [docs/49-hcp-coverage.md](49-hcp-coverage.md) | What the HCP vectors cover, as separate measures, and what they do not show. |
 | [docs/37-vector-completeness.md](37-vector-completeness.md) | The completion vectors and how their coverage is measured. |
 | [docs/38-vector-record.md](38-vector-record.md) | The vector record fields, and the mode and reach vocabulary. |
 | [docs/tf-alignment.md](tf-alignment.md) | How the suite uses the Trust Tasks repository and how to check it. |

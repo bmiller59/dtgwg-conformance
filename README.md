@@ -190,7 +190,7 @@ Nothing is filed or sent from this repository on anyone's behalf.
 | `test/` | The suite's own tests (`npm test`). |
 | `exceptions/` | Recorded differences, each with a reason, an owner and an expiry date. |
 | `results/` | Results tooling and review records; run records and dated results are kept outside the repository. |
-| `docs/` | The reference ([index](docs/README.md)); [docs/community/](docs/community/index.md) is the way in for contributors. |
+| `docs/` | The reference ([index](docs/README.md)); [docs/49](docs/49-hcp-coverage.md) states the HCP coverage by measure; [docs/community/](docs/community/index.md) is the way in for contributors. |
 
 ## Licence and credit
 
