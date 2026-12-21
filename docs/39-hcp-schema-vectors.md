@@ -61,6 +61,15 @@ Counted from `vectors/hcp/hcp.json` and `vectors/hcp/not-generated.json` (the te
 
 `src/adapters/reference/reference.ts` implements `validatePayload` over the vendored schemas (formats asserted). Its mutants, defined in `src/hcp/validate.ts`, each break one thing: `hcpNoValidation`, `hcpRejectAll`, `hcpOpenPayload` (ignores `additionalProperties: false`), `hcpIgnoreRequired`, `hcpLooseValues` (ignores patterns, lengths, bounds, enumerations, constants and `format`) and `hcpWrongRole` (checks responses under the request schema). The generator computes, for each vector, the mutants that make a step give the wrong verdict and names exactly those, so a vector never names a mutant it does not catch.
 
+## Which platforms measure it
+
+An adapter declares `payloadValidate` only where the platform's own validation code can be called; the suite's validator is never used for a platform (that would measure the suite against itself).
+
+- **Reference oracle**: declares it (the suite's own validator, as above).
+- **VTI** (HCP row, `src/adapters/vti-hcp`): declares it. The in-process host route `/ctl/hcp/validate-payload` (`src/adapters/vti-inprocess/rust/src/hcp.rs`, built with the `hcp` host feature) looks the schema up in VTI's own index (`vti_specs::schema_index::schema_for`: the bare Type URI for a request, `#response` for a response) and checks the payload with `vta_sdk::schema_cache::check`, the two calls the VTA's dispatch gate makes. The schemas are VTI's own pinned copy (`vti-specs-hcp`), not the vendored task-force files, so a difference between the two is a finding about versions or the check. A type VTI holds no schema for is an adapter error, not a verdict. Not measured: the gate's wiring (the vectors call the check directly, not through a dispatched document).
+- **keyring** (tessero-keyring): does not declare it; SKIP is reach, not failure. No shipped keyring code applies an HCP payload schema (docs/41 section 3).
+- **truststackers**: no HCP adapter (reach).
+
 The stateful HCP provider role (grant, query, revoke, notice) has its own reference oracle, `src/adapters/reference/hcp-provider.ts`; see docs/40.
 
 ## Refreshing
