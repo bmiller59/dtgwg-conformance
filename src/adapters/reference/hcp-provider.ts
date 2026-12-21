@@ -29,7 +29,7 @@ import { HCP_ENTRY_MUTANTS, HCP_ENTRY_SERVED, HcpEntryEngine } from "./hcp-entri
 import type { EntryGrant } from "./hcp-entries.ts";
 import { HCP_AUDIT_MUTANTS, HCP_AUDIT_MUTANT_IDS, HCP_AUDIT_SERVED, HcpAuditEngine } from "./hcp-audit.ts";
 import type { AuditInput, HcpAuditMutant } from "./hcp-audit.ts";
-import { HCP_GOV_MUTANTS, HCP_GOV_MUTANT_IDS, HCP_GOV_SERVED, HcpGovernanceEngine } from "./hcp-governance.ts";
+import { HCP_GOV_MUTANTS, HCP_GOV_MUTANT_IDS, HCP_RN_MUTANTS, HCP_GOV_SERVED, HcpGovernanceEngine } from "./hcp-governance.ts";
 import type { HcpGovMutant } from "./hcp-governance.ts";
 import { HCP_SHARE_MUTANTS, HCP_SHARE_SERVED, HcpShareEngine } from "./hcp-onescan.ts";
 import { HCP_TRANSFER_MUTANTS, HCP_TRANSFER_MUTANT_IDS, HCP_TRANSFER_SERVED, HcpTransferEngine } from "./hcp-transfer.ts";
@@ -44,6 +44,7 @@ export const HCP_URI = {
   entriesQuery: `${S}hcp/entries/query/0.1`,
   grantRevoke: `${S}hcp/grants/revoke/0.1`,
   grantRevoked: `${S}hcp/grants/revoked/0.1`,
+  removalNotice: `${S}hcp/management-client/removal-notice/0.1`,
   grantRelinquish: `${S}hcp/grants/relinquish/0.1`,
   grantRenew: `${S}hcp/grants/renew/0.1`,
   grantElect: `${S}hcp/grants/elect/0.1`,
@@ -154,6 +155,7 @@ export const HCP_PROVIDER_MUTANTS = {
   renewIssuesSecondGrant: "answers a renewal with a token under a second grant instead of the same grant (grants/renew 0.1 Rules: a renewal gets a token under the same grant; nothing else changes)",
   // ---- tranche 4 (docs/45): the governance tasks, defined with their rules in hcp-governance.ts ----
   ...HCP_GOV_MUTANTS,
+  ...HCP_RN_MUTANTS,
   // ---- tranche 5 (docs/46): export, import and the chunked transfer, defined with their rules in hcp-transfer.ts ----
   ...HCP_TRANSFER_MUTANTS,
   // ---- tranche 6 (docs/47): the rules that need a moving clock (the test clock, capability hcpTestClock) ----
@@ -388,6 +390,7 @@ export class HcpProviderModel {
       denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u), uri: hcpUri,
       tokenCheck: (r, t) => { const g = this.grantOfToken(r, t); return "grantId" in g ? "grant" : g; }, config: () => this.managementClient, admins: () => [...this.adminSet],
       audit: (e) => this.aud.append(e), endGrantsUnder: (id, push) => this.endGrantsUnder(id, push),
+      envelope: (to, type, thread, payload) => this.envelope(to, type, thread, payload), clients: () => [...this.clients],
     });
     this.gov.wipe = () => this.ent.reset();
     this.shr = new HcpShareEngine({
@@ -409,13 +412,18 @@ export class HcpProviderModel {
   registerClient(did: string, name = "Oracle Context Client"): void { this.clients.add(did); this.clientNames.set(did, name); }
   private clientName(did: string): string { return this.m("listClientNameIsId") ? did : this.clientNames.get(did) ?? "Oracle Context Client"; }
   /** Enrol the Management Client (not spec text: how the person's app is enrolled is the deployment's, EC/RV question 56 only says an enrolled one is authenticated by its proof). */
-  configure(managementClient: string | null, more: { contextSources?: unknown; delegations?: unknown } = {}): void { this.managementClient = managementClient; this.gov.configure(more); }
+  configure(managementClient: string | null, more: { contextSources?: unknown; delegations?: unknown } = {}): Push[] {
+    const before = this.managementClient, push: Push[] = [];
+    this.managementClient = managementClient; this.gov.configure(more); this.gov.configChanged(before, push);
+    return push;
+  }
   /** Register an administrator of the provider, unrestricted in scope (deployment: not spec text, MCS Definitions leaves the access policy to the provider). */
   registerAdmin(did: string): void { this.adminSet.add(did); }
   reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.aud.reset(); this.gov.reset(); this.xfr.reset(); this.adminSet.clear(); this.refsOf.clear(); this.seen.clear(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
   /** Test hooks: the state the model keeps, read without a wire. */
   grantsHeld(): number { return this.grants.size; }
   consentRequestsSent(thread: string): number { return this.log.out.filter((d) => d.type === HCP_URI.consentRequest && d.parentThreadId === thread).length; }
+  removalAcknowledged(threadId: string): boolean | undefined { return this.gov.noticeAcknowledged(threadId); }
   noticeAcknowledged(noticeId: string): boolean | undefined { return this.notices.get(noticeId)?.acknowledged; }
 
   private sign(body: Doc): Doc {
@@ -459,6 +467,7 @@ export class HcpProviderModel {
       ver = "0.1";
     }
     if (doc.type === `${HCP_URI.grantRevoked}#response`) { this.acknowledge(doc); return done(null); }
+    if (doc.type === `${HCP_URI.removalNotice}#response`) { this.gov.acknowledge(doc); return done(null); }
     if (response || String(doc.type).endsWith("#response")) return done(null);
     // SPEC 7.2 item 11 (entries/query 0.1 question 4, entries/create 0.2 Repeated requests): a re-delivered document with the same id and content is answered with the original answer and not executed again
     const text = JSON.stringify(canon(doc));
@@ -502,7 +511,7 @@ export class HcpProviderModel {
       case "hcp/context-sources/get": return done(this.gov.contextSourcesGet(doc));
       case "hcp/context-sources/set": return done(this.gov.contextSourcesSet(doc));
       case "hcp/management-client/get": return done(this.gov.managementClientGet(doc));
-      case "hcp/management-client/set": return done(this.gov.managementClientSet(doc));
+      case "hcp/management-client/set": return done(this.gov.managementClientSet(doc, push));
       case "hcp/delegations/list": return done(this.gov.delegationsList(doc));
       case "hcp/delegations/end": return done(this.gov.delegationsEnd(doc, push));
       case "hcp/shares/report": return done(this.shr.report(doc));
@@ -526,6 +535,7 @@ export class HcpProviderModel {
   /** What the provider sends on its own once time has passed (the notices it retries, docs/47): called when the test clock moves. */
   tick(): Push[] {
     const push: Push[] = [];
+    this.gov.tick(push);
     const t = this.now();
     for (const [noticeId, n] of this.notices) {
       if ((n.acknowledged && !this.m("noticeRetriedAfterAck")) || n.abandoned || this.m("noticeNotRetried")) continue;
