@@ -30,7 +30,6 @@ import type { EntryGrant } from "./hcp-entries.ts";
 import { HCP_AUDIT_MUTANTS, HCP_AUDIT_MUTANT_IDS, HCP_AUDIT_SERVED, HcpAuditEngine } from "./hcp-audit.ts";
 import type { AuditInput, HcpAuditMutant } from "./hcp-audit.ts";
 import { HCP_GOV_MUTANTS, HCP_GOV_MUTANT_IDS, HCP_RN_MUTANTS, HCP_GOV_SERVED, HcpGovernanceEngine } from "./hcp-governance.ts";
-import type { HcpGovMutant } from "./hcp-governance.ts";
 import { HCP_FETCH_MUTANTS, HCP_FETCH_SERVED, HCP_SHARE_MUTANTS, HCP_SHARE_SERVED, HcpShareEngine } from "./hcp-onescan.ts";
 import { HCP_TRANSFER_MUTANTS, HCP_TRANSFER_MUTANT_IDS, HCP_TRANSFER_SERVED, HcpTransferEngine } from "./hcp-transfer.ts";
 import type { HcpTransferMutant } from "./hcp-transfer.ts";
@@ -198,7 +197,7 @@ export const HCP_T7_MUTANT_IDS: readonly string[] = [...Object.keys(HCP_SHARE_MU
 /** The mutants added in tranche 5 (docs/46): the export, import and transfer engine's (hcp-transfer.ts). Probed in test/hcp-transfer.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T5. */
 export const HCP_T5_MUTANT_IDS: readonly HcpTransferMutant[] = HCP_TRANSFER_MUTANT_IDS;
 /** The mutants added in tranche 4 (docs/45): the governance engine's (hcp-governance.ts). Probed in test/hcp-governance.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T4. */
-export const HCP_T4_MUTANT_IDS: readonly HcpGovMutant[] = HCP_GOV_MUTANT_IDS;
+export const HCP_T4_MUTANT_IDS: typeof HCP_GOV_MUTANT_IDS = HCP_GOV_MUTANT_IDS;
 /** The mutants added in tranche 3 (docs/44): the audit ones (hcp-audit.ts) and the discovery, list, read-own, renew and duplicate ones. Probed in test/hcp-audit.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T3. */
 export const HCP_T3_PROVIDER_MUTANT_IDS = ["discoveryOmitsServed", "discoveryAdvertisesUnserved", "listStatusIgnored", "listClientNameIsId", "readOwnNoDirectives", "renewIssuesSecondGrant", "duplicateReexecuted"] as const satisfies readonly HcpProviderMutant[];
 export type HcpT3Mutant = HcpAuditMutant | (typeof HCP_T3_PROVIDER_MUTANT_IDS)[number];
