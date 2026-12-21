@@ -11,6 +11,9 @@ export const T = {
   grantsRequest: `${S}hcp/grants/request/0.1`,
   grantsRevoke: `${S}hcp/grants/revoke/0.1`,
   grantsRevoked: `${S}hcp/grants/revoked/0.1`,
+  removalNotice: `${S}hcp/management-client/removal-notice/0.1`,
+  fetchRequest: `${S}hcp/grants/fetch-request/0.1`,
+  grantsIssued: `${S}hcp/grants/issued/0.1`,
   grantsList: `${S}hcp/grants/list/0.1`,
   entriesCreate: `${S}hcp/entries/create/0.1`,
   entriesQuery: `${S}hcp/entries/query/0.1`,
@@ -53,8 +56,8 @@ export function buildDocument(signer: Ed25519Signer, o: BuildOptions): Record<st
 }
 
 /** The grant request of the demo: read access to one category for one purpose. */
-export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temporary" | "persistent", write = false): Record<string, unknown> {
-  return { access: [{ type: "https://hcp.example/spec/authorization/context-access", actions: write ? ["read", "write"] : ["read"], categories: ["preferences"], purposes: [{ code: purpose, description: "Book travel the way you like it" }] }], ...(grantType === undefined ? {} : { grantType }) };
+export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temporary" | "persistent", write = false, onwardSharing?: { domains?: string[] }): Record<string, unknown> {
+  return { access: [{ type: "https://hcp.example/spec/authorization/context-access", actions: write ? ["read", "write"] : ["read"], categories: ["preferences"], purposes: [{ code: purpose, description: "Book travel the way you like it" }], ...(onwardSharing === undefined ? {} : { onwardSharing }) }], ...(grantType === undefined ? {} : { grantType }) };
 }
 /** The Type URI of a task of the family at a version (the actors send older and newer versions where a scenario asks, docs/42). */
 export const taskUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
@@ -166,3 +169,13 @@ export function importInitiatePayload(bytes: Buffer, chunkSize: number, o: { bad
     ...extra,
   };
 }
+
+// ---- tranche 7 (docs/48): the onward-sharing report ----
+/** What the scenario names for an hcp/shares/report document: the recipient organization, the entry refs (the ones a query returned, or the ones the scenario writes), the purpose and the token. */
+export interface ShareReportArgs { token: string; refs: string[]; purpose?: string; domain?: string; name?: string; sharedAt?: string }
+export const shareReportPayload = (a: ShareReportArgs): Record<string, unknown> => ({
+  recipient: { domain: a.domain ?? "restaurants.example", name: a.name ?? "Example Bistro" }, refs: a.refs, purpose: a.purpose ?? PURPOSE, sharedAt: a.sharedAt ?? nowSeconds(), accessToken: a.token,
+});
+
+/** The requestId a site's code carries in the scenarios (22 or more base64url characters, the fetch-request schema's bound; a fixed value because a scenario scans one code). */
+export const FETCH_REQUEST_ID = "Zk3p9Qx1Vb7LmN4aRt8UyAeW5cH2";

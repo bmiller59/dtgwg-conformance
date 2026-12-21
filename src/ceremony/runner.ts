@@ -150,6 +150,9 @@ function skipReason(s: Scenario, group: string, slot: string, caps: Ctx["caps"][
   const decl = s.participants[slot]!;
   for (const r of decl.requires) {
     if (r === "optional:hcpTestClock" && !caps.optional.includes("hcpTestClock")) return "needs a test clock";
+    if (r === "optional:hcpSecondManager" && !caps.optional.includes("hcpSecondManager")) return "needs a second Management Client key the harness can enrol";
+    if (r === "optional:hcpFetchSite" && !caps.optional.includes("hcpFetchSite")) return "needs a site the provider can fetch a request from";
+    if (r === "optional:hcpOnwardSharing" && !caps.optional.includes("hcpOnwardSharing")) return "needs a provider that takes an onward-sharing request";
     const ok = r.startsWith("optional:") ? caps.optional.includes(r.slice(9)) : r.startsWith("https://") ? caps.supportedTypes.includes(r) : true;
     if (!ok) return `${slot} (${caps.name}) does not offer ${r}`;
   }

@@ -23,6 +23,7 @@ export class HcpOracle {
   private readonly keys = new Map<string, ResolvedKey>();
   private readonly agents = new Set<string>();
   private readonly admins = new Set<string>();
+  private readonly extraAdmins = new Set<string>();
   private readonly byRole = new Map<string, string>();
   private readonly inbox = new Map<string, Doc[]>();
   private readonly signer = ed25519Signer(seedOf(PROVIDER_SEED));
@@ -45,6 +46,7 @@ export class HcpOracle {
     this.offsetMs = 0;
     this.model.reset();
     this.inbox.clear();
+    this.extraAdmins.clear();
     for (const a of this.agents) this.model.registerClient(a);
     for (const a of this.admins) this.model.registerAdmin(a);
   }
@@ -60,7 +62,11 @@ export class HcpOracle {
     const b = body as Doc;
     switch (path) {
       case "hcp/actor": return this.registerActor(String(b.name), String(b.kind), Number(b.seed));
-      case "hcp/configure": this.model.configure(typeof b.managementClient === "string" ? b.managementClient : null, { contextSources: b.contextSources, delegations: b.delegations }); return { ok: true };
+      case "hcp/configure": this.deliver(this.model.configure(typeof b.managementClient === "string" ? b.managementClient : null, { contextSources: b.contextSources, delegations: b.delegations })); return { ok: true };
+      // a further administrator of the provider, unrestricted in scope: a second Management Client key can then be listed (a deployment fact, not spec text); cleared by a reset
+      // a site offers its signed request under a requestId (the site's side of leg B; the model cannot call an actor)
+      case "hcp/site-offer": this.model.registerOffer(String(b.requestId), b.request as Doc, typeof b.site === "string" ? b.site : undefined); return { ok: true };
+      case "hcp/admin": this.extraAdmins.add(String(b.did)); this.model.registerAdmin(String(b.did)); return { ok: true };
       case "hcp/inbox": return { documents: this.inbox.get(this.byRole.get(String(b.as)) ?? String(b.as)) ?? [] };
       case "hcp/send": {
         const h = this.model.handle(b.doc as Doc);
@@ -96,7 +102,7 @@ export class HcpOracleProvider implements Adapter {
     return {
       name: this.label, implementation: "reference-hcp-provider", version: "suite reference, HCP provider role (docs/40)", tierMax: 1, bindings: ["in-process"],
       supportedTypes: Object.entries(HCP_SERVED).flatMap(([slug, vs]) => vs.map((v) => hcpUri(slug, v))), carriers: [], cryptosuites: ["eddsa-jcs-2022"],
-      optional: ["trigger.hcpSetup", "hcpHeldContext", ...(this.clock ? ["hcpTestClock"] : [])], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
+      optional: ["trigger.hcpSetup", "hcpHeldContext", "hcpOnwardSharing", "hcpSecondManager", "hcpFetchSite", ...(this.clock ? ["hcpTestClock"] : [])], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
       pins: { framework: "0.6.0", error: "0.6", binding: "none" }, ceremonyRoles: [{ ceremony: "FC-HCP", roles: ["provider"] }, { ceremony: "BH-HCP", roles: ["provider"] }],
     } as Capabilities;
   }
@@ -111,6 +117,7 @@ export class HcpOracleProvider implements Adapter {
   async reset(): Promise<void> { this.peers.clear(); this.oracle.reset(); }
   async connect(p: ConnectParams): Promise<ConnectResult> { this.peers.add(p.peer.vid); return { connected: true }; }
   async trigger(action: string, args: Record<string, unknown> = {}): Promise<{ documents: string[] }> {
+    if (action === "hcp.admin") { await this.oracle.ctl("hcp/admin", args); return { documents: [] }; }
     if (action !== "hcp.configure") throw new Error(`trigger ${action}: not offered by the reference HCP provider`);
     await this.oracle.ctl("hcp/configure", args);
     return { documents: [] };
