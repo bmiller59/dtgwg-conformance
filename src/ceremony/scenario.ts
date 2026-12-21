@@ -76,7 +76,12 @@ export interface Check {
    * A member of a document that reached `at` on `thread` (docs/43): the newest of `type` (or the `nth`, 0 the first, -1 the newest), read by a dotted path under `payload` (an array
    * element by its index). Exactly one test: `equals` a JSON value (null included), `present`, `absent`, an array of `length`, an array that `includes` (or `excludes`) a value (an element equal to it, or an object element whose `type` is it). The path may select from an array by a member's value (src/ceremony/path.ts, docs/44). For rules about what an answer carries or leaves out.
    */
-  payload?: { type: string; member: string; nth?: number; equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown };
+  payload?: { type: string; member: string; nth?: number; equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown; /** The value is present and its text does not contain this text. */ lacks?: string; /** The value is one of these. */ oneOf?: unknown[] };
+  /**
+   * A chunked transfer read the way the specification has the client read it (docs/46): the descriptor of the export/initiate (`export`) or import/finalize (`result`) answer on `thread`, and every get-chunk answer on that thread for its bundle,
+   * verified against the manifest and the whole digest; with a `member` (dotted path into the reassembled JSON) and exactly one test, a member of the reassembled document too.
+   */
+  transfer?: { kind: "export" | "result"; member?: string; equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown; lacks?: string; oneOf?: unknown[] };
   /** The delivery receipt for the credential `step` issued carries the digest of that credential, on the credential's thread, at the issuer. */
   receiptMatches?: { step: string };
 }
@@ -147,8 +152,8 @@ function receivedProblems(v: unknown, path: string, who: Set<string>): string[] 
 function checkProblems(c: unknown, path: string, who: Set<string>, stepIds: Set<string>): string[] {
   if (!isObj(c)) return [`${path}: not an object`];
   const out: string[] = [];
-  const kinds = ["ceremony", "received", "stored", "receiptMatches", "reply", "agree", "payload"].filter((k) => c[k] !== undefined);
-  if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply, agree, payload (got ${kinds.join(", ") || "none"})`);
+  const kinds = ["ceremony", "received", "stored", "receiptMatches", "reply", "agree", "payload", "transfer"].filter((k) => c[k] !== undefined);
+  if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply, agree, payload, transfer (got ${kinds.join(", ") || "none"})`);
   if (c.at !== undefined && !who.has(String(c.at))) out.push(`${path}.at: ${String(c.at)} is not a participant`);
   if (c.at === undefined && c.receiptMatches === undefined && c.reply === undefined && c.agree === undefined) out.push(`${path}: at is required`);
   if (c.ceremony !== undefined && !(CEREMONY_STATES as readonly string[]).includes(String(c.ceremony))) out.push(`${path}.ceremony: unknown state ${String(c.ceremony)}`);
@@ -160,8 +165,14 @@ function checkProblems(c: unknown, path: string, who: Set<string>, stepIds: Set<
   }
   if (c.payload !== undefined) {
     const pl = c.payload as unknown;
-    const tests = isObj(pl) ? ["equals", "present", "absent", "length", "includes", "excludes"].filter((k) => k in pl) : [];
-    if (!isObj(pl) || typeof pl.type !== "string" || typeof pl.member !== "string" || tests.length !== 1 || (pl.length !== undefined && !Number.isInteger(pl.length))) out.push(`${path}.payload: {type, member, and exactly one of equals, present, absent, length (an integer), includes, excludes}`);
+    const tests = isObj(pl) ? ["equals", "present", "absent", "length", "includes", "excludes", "lacks", "oneOf"].filter((k) => k in pl) : [];
+    if (!isObj(pl) || typeof pl.type !== "string" || typeof pl.member !== "string" || tests.length !== 1 || (pl.length !== undefined && !Number.isInteger(pl.length))) out.push(`${path}.payload: {type, member, and exactly one of equals, present, absent, length (an integer), includes, excludes, lacks (a text), oneOf (a list)}`);
+    else if ((pl.lacks !== undefined && typeof pl.lacks !== "string") || (pl.oneOf !== undefined && !Array.isArray(pl.oneOf))) out.push(`${path}.payload: lacks is a text and oneOf a list`);
+  }
+  if (c.transfer !== undefined) {
+    const tr = c.transfer as unknown;
+    const tests = isObj(tr) ? ["equals", "present", "absent", "length", "includes", "excludes", "lacks", "oneOf"].filter((k) => k in tr) : [];
+    if (!isObj(tr) || (tr.kind !== "export" && tr.kind !== "result") || tests.length > 1 || (tests.length === 1) !== (typeof tr.member === "string")) out.push(`${path}.transfer: {kind: export or result, and either neither or both of member and exactly one test}`);
   }
   if (isObj(c.receiptMatches) && !stepIds.has(String(c.receiptMatches.step))) out.push(`${path}.receiptMatches.step: no step ${String(c.receiptMatches.step)}`);
   return out;

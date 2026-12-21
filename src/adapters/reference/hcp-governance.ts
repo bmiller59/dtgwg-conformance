@@ -364,6 +364,27 @@ export class HcpGovernanceEngine {
     }
   }
 
+  // ---- export and import (docs/46, hcp-transfer.ts) ------------------------------------------------------------------------------------------------------------
+  /** The Context Subject's standing rules, directives and delegations as an export carries them (export 0.1 Rules carried from HCP: the delegations, ended ones included, as a record). */
+  exportRules(): Doc[] { return structuredClone(this.rules) as unknown as Doc[]; }
+  exportDirectives(): Doc[] { return structuredClone(this.directives) as unknown as Doc[]; }
+  exportDelegations(): Doc[] { return this.delegations.map((d) => this.delegationObject(d)); }
+  /** Apply an imported standing rule or directive as the Context Subject's own, keeping its id and recording it (import 0.2 Rules carried from HCP, Standing rules and delegations); one held under the id is not overwritten. true when it was loaded. */
+  loadRule(r: Doc): boolean {
+    if (this.rules.some((x) => x.ruleId === r.ruleId)) return false;
+    this.rules.push({ ruleId: r.ruleId, effect: "deny", ...(r.operators === undefined ? {} : { operators: r.operators }), ...(r.requires === undefined ? {} : { requires: r.requires }), ...(r.categories === undefined ? {} : { categories: r.categories }), setBy: "context-subject", createdAt: typeof r.createdAt === "string" ? r.createdAt : iso(this.h.now()) });
+    return true;
+  }
+  loadDirective(d: Doc): boolean {
+    if (this.directives.some((x) => x.directiveId === d.directiveId)) return false;
+    this.directives.push({ directiveId: d.directiveId, action: d.action, effect: d.effect, text: d.text, ...(d.categories === undefined ? {} : { categories: d.categories }), ...(d.operators === undefined ? {} : { operators: d.operators }), setBy: "context-subject", createdAt: typeof d.createdAt === "string" ? d.createdAt : iso(this.h.now()) });
+    return true;
+  }
+  /** Establish a delegation from an import (the defect importEstablishesDelegations). */
+  loadDelegation(d: Doc): void { this.delegations.push({ delegationId: String(d.delegationId ?? uuid()), ...d } as DelegationSeed); }
+  heldRules(): number { return this.rules.length; }
+  heldDirectives(): number { return this.directives.length; }
+
   // ---- delegations ----------------------------------------------------------------------------------------------------------------------------------------
   private delegationObject(d: DelegationSeed): Doc {
     const { grantsUnder, ...rest } = d; void grantsUnder;

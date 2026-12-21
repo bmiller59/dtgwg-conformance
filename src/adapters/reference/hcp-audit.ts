@@ -106,6 +106,8 @@ export class HcpAuditEngine {
   reset(): void { this.log.length = 0; this.cursors.clear(); }
   private m(id: HcpAuditMutant): boolean { return this.h.has(id); }
   count(): number { return this.log.length; }
+  /** Every event as an export's `audit` carries it (export 0.1 Response, audit: each a shared AuditEvent). */
+  exportEvents(): Doc[] { return this.log.map((s) => s.event); }
   countOf(type: string): number { return this.log.filter((s) => s.event.eventType === type).length; }
 
   /** Append one event (HCP 8.1, 8.2). Each mutant that "appends no X" drops the event here. */

@@ -31,6 +31,8 @@ import { HCP_AUDIT_MUTANTS, HCP_AUDIT_MUTANT_IDS, HCP_AUDIT_SERVED, HcpAuditEngi
 import type { AuditInput, HcpAuditMutant } from "./hcp-audit.ts";
 import { HCP_GOV_MUTANTS, HCP_GOV_MUTANT_IDS, HCP_GOV_SERVED, HcpGovernanceEngine } from "./hcp-governance.ts";
 import type { HcpGovMutant } from "./hcp-governance.ts";
+import { HCP_TRANSFER_MUTANTS, HCP_TRANSFER_MUTANT_IDS, HCP_TRANSFER_SERVED, HcpTransferEngine } from "./hcp-transfer.ts";
+import type { HcpTransferMutant } from "./hcp-transfer.ts";
 
 type Doc = Record<string, any>;
 const S = "https://trusttasks.org/spec/";
@@ -58,11 +60,11 @@ export const HCP_URI = {
 export const HCP_SERVED: Readonly<Record<string, readonly string[]>> = {
   "hcp/grants/request": ["0.1", "0.2", "0.3"], "hcp/entries/create": ["0.1", "0.2"], "hcp/entries/query": ["0.1"], "hcp/grants/revoke": ["0.1"], "hcp/grants/revoked": ["0.1"],
   "hcp/grants/relinquish": ["0.1"], "hcp/grants/renew": ["0.1"], "hcp/grants/elect": ["0.1"], "hcp/grants/list": ["0.1"], "hcp/grants/read-own": ["0.1"],
-  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED, ...HCP_GOV_SERVED,
+  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED, ...HCP_GOV_SERVED, ...HCP_TRANSFER_SERVED,
 };
 /** The Type URI of a served task at a version. */
 export const hcpUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
-const TYPE_RE = /^https:\/\/trusttasks\.org\/spec\/(hcp\/[a-z-]+\/[a-z-]+)\/(\d+\.\d+)(#response)?$/;
+const TYPE_RE = /^https:\/\/trusttasks\.org\/spec\/(hcp\/[a-z-]+(?:\/[a-z-]+)?)\/(\d+\.\d+)(#response)?$/;
 const KNOWN_FAMILIES = new Set(Object.keys(HCP_SERVED));
 
 /** The one `message` every `permissionDenied` carries, whatever the reason (EQ/EC/RV Errors tables; GR Errors; SPEC 8.2.1: derived from the code, never from internal state). */
@@ -130,9 +132,13 @@ export const HCP_PROVIDER_MUTANTS = {
   renewIssuesSecondGrant: "answers a renewal with a token under a second grant instead of the same grant (grants/renew 0.1 Rules: a renewal gets a token under the same grant; nothing else changes)",
   // ---- tranche 4 (docs/45): the governance tasks, defined with their rules in hcp-governance.ts ----
   ...HCP_GOV_MUTANTS,
+  // ---- tranche 5 (docs/46): export, import and the chunked transfer, defined with their rules in hcp-transfer.ts ----
+  ...HCP_TRANSFER_MUTANTS,
   duplicateReexecuted: "executes a re-delivered document again instead of answering it with the original response (SPEC 7.2 item 11; entries/query 0.1 question 4: a re-delivered document with the same id and content is not executed twice)",
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
+/** The mutants added in tranche 5 (docs/46): the export, import and transfer engine's (hcp-transfer.ts). Probed in test/hcp-transfer.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T5. */
+export const HCP_T5_MUTANT_IDS: readonly HcpTransferMutant[] = HCP_TRANSFER_MUTANT_IDS;
 /** The mutants added in tranche 4 (docs/45): the governance engine's (hcp-governance.ts). Probed in test/hcp-governance.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T4. */
 export const HCP_T4_MUTANT_IDS: readonly HcpGovMutant[] = HCP_GOV_MUTANT_IDS;
 /** The mutants added in tranche 3 (docs/44): the audit ones (hcp-audit.ts) and the discovery, list, read-own, renew and duplicate ones. Probed in test/hcp-audit.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T3. */
@@ -282,6 +288,8 @@ export class HcpProviderModel {
   private readonly aud: HcpAuditEngine;
   /** The governance tasks (hcp-governance.ts). */
   private readonly gov: HcpGovernanceEngine;
+  /** The export, import and chunked transfer tasks (hcp-transfer.ts). */
+  private readonly xfr: HcpTransferEngine;
   /** The administrators of the provider unrestricted in scope (the deployment's: the harness's Management Client is one). */
   private readonly adminSet = new Set<string>();
   /** The documents already executed, by id, with the original answer (SPEC 7.2 item 11: a re-delivered document with the same id and content is answered with the original and not executed again). */
@@ -301,7 +309,7 @@ export class HcpProviderModel {
       has: (id) => this.mutants.has(id), now: () => this.now(), uri: hcpUri, answer: (r, t, p) => this.answer(r, t, p), error: (r, c, m, rt, d) => this.error(r, c, m, rt, d),
       denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u), grantOfToken: (r, t) => this.grantOfToken(r, t),
       isManagementClient: (did) => did === this.managementClient, disclosedUnder: (g, n) => { this.disclosed.set(g, (this.disclosed.get(g) ?? 0) + n); },
-      audit: (e) => this.aud.append(e),
+      audit: (e) => this.aud.append(e), erased: (id) => this.xfr.onHardDelete(id),
     });
     this.aud = new HcpAuditEngine({
       has: (id) => this.mutants.has(id), now: () => this.now(), uri: hcpUri, providerId: () => this.did, answer: (r, t, p) => this.answer(r, t, p), error: (r, c, m, rt, d) => this.error(r, c, m, rt, d),
@@ -317,6 +325,11 @@ export class HcpProviderModel {
       audit: (e) => this.aud.append(e), endGrantsUnder: (id, push) => this.endGrantsUnder(id, push),
     });
     this.gov.wipe = () => this.ent.reset();
+    this.xfr = new HcpTransferEngine({
+      has: (id) => this.mutants.has(id), now: () => this.now(), providerId: () => this.did, uri: hcpUri, answer: (r, t, p) => this.answer(r, t, p), error: (r, c, m, rt, d) => this.error(r, c, m, rt, d),
+      denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u), tokenCheck: (r, t) => { const g = this.grantOfToken(r, t); return "grantId" in g ? "grant" : g; },
+      isManagementClient: (did) => did === this.managementClient, entries: this.ent, gov: this.gov, auditEvents: () => this.aud.exportEvents(), audit: (e) => this.aud.append(e),
+    });
   }
   private m(id: HcpProviderMutant): boolean { return this.mutants.has(id); }
 
@@ -327,7 +340,7 @@ export class HcpProviderModel {
   configure(managementClient: string | null, more: { contextSources?: unknown; delegations?: unknown } = {}): void { this.managementClient = managementClient; this.gov.configure(more); }
   /** Register an administrator of the provider, unrestricted in scope (deployment: not spec text, MCS Definitions leaves the access policy to the provider). */
   registerAdmin(did: string): void { this.adminSet.add(did); }
-  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.aud.reset(); this.gov.reset(); this.adminSet.clear(); this.seen.clear(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
+  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.aud.reset(); this.gov.reset(); this.xfr.reset(); this.adminSet.clear(); this.seen.clear(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
   /** Test hooks: the state the model keeps, read without a wire. */
   grantsHeld(): number { return this.grants.size; }
   consentRequestsSent(thread: string): number { return this.log.out.filter((d) => d.type === HCP_URI.consentRequest && d.parentThreadId === thread).length; }
@@ -388,6 +401,14 @@ export class HcpProviderModel {
     const done = (reply: Doc | null): Handled => ({ reply, push });
     if (doc.type === HCP_URI.discovery) return done(this.discover(doc));
     switch (slug) {
+      case "hcp/export": return done(this.xfr.export(doc));
+      case "hcp/export/initiate": return done(this.xfr.exportInitiate(doc));
+      case "hcp/import": return done(this.xfr.import(doc, ver));
+      case "hcp/import/initiate": return done(this.xfr.importInitiate(doc));
+      case "hcp/import/finalize": return done(this.xfr.finalize(doc));
+      case "hcp/transfer/get-chunk": return done(this.xfr.getChunk(doc));
+      case "hcp/transfer/put-chunk": return done(this.xfr.putChunk(doc));
+      case "hcp/transfer/end": return done(this.xfr.end(doc));
       case "hcp/audit/read": return done(this.aud.read(doc, ver));
       case "hcp/disclosures/summary": return done(this.aud.summary(doc, ver));
       case "hcp/grants/request": return this.grantRequest(doc, push, ver);

@@ -18,6 +18,7 @@ const isObj = (v: unknown): v is Doc => typeof v === "object" && v !== null && !
 const iso = (ms: number): string => new Date(Math.floor(ms / 1000) * 1000).toISOString().replace(".000Z", "Z");
 const uuid = (): string => { const h = randomBytes(16).toString("hex"); return `urn:uuid:${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; };
 const HOUR_MS = 3_600_000;
+const canonOf = (v: unknown): unknown => (Array.isArray(v) ? v.map(canonOf) : isObj(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canonOf(v[k])])) : v);
 
 /** Deliberate defects of the entry tasks, each breaking one rule (a model probe in test/hcp-entries.test.ts and a BH-HCP scenario each; docs/43). */
 export const HCP_ENTRY_MUTANTS = {
@@ -102,20 +103,26 @@ export interface EntryHost {
   disclosedUnder(grantId: string, n: number): void;
   /** Append an event to the audit log (hcp-audit.ts; HCP 8.1). */
   audit(event: AuditInput): void;
+  /** An entry was hard-deleted (the transfer engine ends every live transfer whose bytes hold it: export/initiate, Chunked transfer, Life and cleanup). */
+  erased?(entryId: string, entry: unknown): void;
 }
 
 interface Entry {
   id: string; seq: number; schema: string; subject: Doc; content: Doc; assertion: Doc; provenance: Doc; categories: string[]; created: string[];
   permittedPurposes: string[] | null; status: "active" | "deleted"; version: number; confirmations: Doc[]; recordedAt: number;
+  /** The superseded versions (whole entries as they stood), oldest first: what an export holds under includeVersions (export 0.1 Request, includeVersions). */
+  history: Doc[];
 }
 
 export class HcpEntryEngine {
   private readonly entries: Entry[] = [];
+  /** The ids of the entries a hard deletion erased (HDL: unrecoverable; an import refuses them). */
+  private readonly erased = new Set<string>();
   private seq = 0;
   private readonly h: EntryHost;
   constructor(host: EntryHost) { this.h = host; }
-  reset(): void { this.entries.length = 0; }
-  private m(id: HcpEntryMutant): boolean { return this.h.has(id); }
+  reset(): void { this.entries.length = 0; this.erased.clear(); }
+  private m(id: HcpEntryMutant | string): boolean { return this.h.has(id); }
   count(): number { return this.entries.length; }
 
   /** Store a created entry (entries/create): the provider assigns id, status active and version 1 (CRT Request: the provider assigns them and never takes them from a request). */
@@ -124,11 +131,48 @@ export class HcpEntryEngine {
     const e: Entry = {
       id: uuid(), seq: ++this.seq, schema: payload.schema, subject: payload.subject, content: payload.content, assertion: payload.assertion, categories: [...cats], created: [...cats],
       provenance: { ...(payload.record?.provenance ?? {}), assertedBy: payload.record?.provenance?.assertedBy ?? { id: payload.subject?.id ?? "hcp-sub-oracle", assurance: "authenticated" }, assertedAt: iso(now), submittedByClient: { id: issuer, name: issuer, operator: { id: "operator.example", name: "Oracle operator" } }, authorizedUnder: grantId ?? "management-client", recordedByProvider: "oracle", recordedAt: iso(now) },
-      permittedPurposes: null, status: "active", version: 1, confirmations: [], recordedAt: now,
+      permittedPurposes: null, status: "active", version: 1, confirmations: [], recordedAt: now, history: [],
     };
     this.entries.push(e);
     return e;
   }
+
+  // ---- export and import (docs/46, hcp-transfer.ts) -------------------------------------------------------------------------------------------------------------
+  /** The entries an export holds (export 0.1 Rules carried from HCP, Default content): the current version of every entry not hard-deleted, whatever its status, oldest first; `excludeDeleted` leaves out those whose status is deleted; the superseded versions where asked. */
+  exportEntries(excludeDeleted: boolean, withVersions: boolean): { entries: Doc[]; versions: Doc[] } {
+    const held = this.entries.filter((e) => !(excludeDeleted && e.status === "deleted" && !this.m("exportExcludeDeletedIgnored")) && !(e.status === "deleted" && this.m("exportOmitsDeleted")));
+    const stale = this.m("exportKeepsErased") ? [...this.kept] : [];
+    return { entries: [...held.map((e) => this.exported(e)), ...stale], versions: withVersions ? this.entries.filter((e) => held.includes(e)).flatMap((e) => e.history.map((h) => ({ "@context": ["https://hcp.example/contexts/v2"], ...h }))) : [] };
+  }
+  private readonly kept: Doc[] = [];
+  /** The Entry as an export carries it (HCP 4.2: the whole entry, each with its status). */
+  private exported(e: Entry): Doc { return { "@context": ["https://hcp.example/contexts/v2"], ...this.wholeEntry(e) }; }
+  /** The ids of the entries an export holds now (for the transfer to end when one is erased). */
+  holds(id: string): boolean { return this.entries.some((e) => e.id === id); }
+  /** Was the entry erased by a hard deletion. */
+  wasErased(id: string): boolean { return this.erased.has(id); }
+  /** The entry the provider holds under an id, as the Management Client reads it (undefined when none). */
+  wholeById(id: string): Doc | undefined { const e = this.entries.find((x) => x.id === id); return e === undefined ? undefined : this.wholeEntry(e); }
+  /** Does the provider hold this entry's content (an exact duplicate: the same content, assertion, categories, version and status, import 0.2 Outcomes, skipped). */
+  sameAsHeld(id: string, x: Doc): boolean {
+    const e = this.entries.find((y) => y.id === id);
+    return e !== undefined && JSON.stringify(canonOf([e.schema, e.content, e.assertion, e.categories, e.version, e.status])) === JSON.stringify(canonOf([x.schema, x.content, x.assertion, x.classification?.categories ?? [], x.record?.version ?? 1, x.record?.status ?? "active"]));
+  }
+  /** Load an imported entry as exported: id, version, status, assertion and provenance (confirmations included) preserved (import 0.2 Rules carried from HCP, Provenance is preserved), the categories as the import settled them. */
+  loadImported(x: Doc, categories: string[]): void {
+    const { confirmations, ...provenance } = (x.record?.provenance ?? {}) as Doc;
+    const keepsOwn = this.m("importRewritesProvenance");
+    const e: Entry = {
+      id: x.id, seq: ++this.seq, schema: x.schema, subject: x.subject, content: x.content, assertion: keepsOwn ? { ...x.assertion, declarationType: "person-declared" } : x.assertion, categories: [...categories], created: [...categories],
+      provenance: keepsOwn ? { source: "person-input", assertedBy: { id: "importer", assurance: "authenticated" }, assertedAt: iso(this.h.now()) } : provenance, permittedPurposes: x.classification?.permittedPurposes ?? null,
+      status: this.m("importReinstatesDeleted") ? "active" : (x.record?.status ?? "active"), version: x.record?.version ?? 1, confirmations: Array.isArray(confirmations) ? confirmations : [], recordedAt: this.h.now(), history: [],
+    };
+    this.entries.push(e);
+  }
+  /** Replace the content of a held entry (the defect importOverwrites). */
+  overwrite(id: string, x: Doc): void { const e = this.entries.find((y) => y.id === id); if (e !== undefined) { e.content = x.content; e.assertion = x.assertion; e.version = x.record?.version ?? e.version; } }
+  /** Keep a copy of an erased entry that an export wrongly still holds (the defect exportKeepsErased). */
+  keepCopy(e: unknown): void { this.kept.push({ "@context": ["https://hcp.example/contexts/v2"], ...this.wholeEntry(e as Entry) }); }
 
   // ---- shapes -----------------------------------------------------------------------------------------------------------------------------------------------
   /** The whole Entry (a Management Client's view; GET Response). */
@@ -256,6 +300,7 @@ export class HcpEntryEngine {
     // REV Errors: expectedVersion is not the current version -> hcp:versionConflict, retryable false, nothing changed; authorization is checked first
     if (req.payload.expectedVersion !== e.version && !this.m("reviseNoVersionCheck")) return this.tooLate(req, e);
     // REV Request: content is the revised content, whole; the new version starts with no confirmations (HCP 3.8); an omitted declarationType means unchanged
+    e.history.push(this.wholeEntry(e));
     e.content = this.m("revisePartialMerge") ? { ...e.content, ...req.payload.content } : req.payload.content;
     if (isObj(req.payload.assertion)) e.assertion = { ...e.assertion, ...req.payload.assertion };
     if (!this.m("reviseKeepsVersion")) e.version += 1;
@@ -332,7 +377,7 @@ export class HcpEntryEngine {
     if (e !== undefined && e.status !== "active" && this.m("hardDeleteActiveOnly")) return this.denied(req, "not active");
     if (e === undefined) return this.m("hardDeleteRepeatSucceeds") ? this.h.answer(req, `${uri}#response`, { entryId: req.payload.entryId, hardDeleted: true, respondedAt: iso(this.h.now()) }) : this.denied(req, "no such entry");
     // HDL Rules carried from HCP, Outcome and Any status: an entry in any status may be hard-deleted; it is unrecoverable and never returned again by any operation
-    if (this.m("hardDeleteKeepsEntry")) e.status = "deleted"; else this.entries.splice(this.entries.indexOf(e), 1);
+    if (this.m("hardDeleteKeepsEntry")) e.status = "deleted"; else { this.entries.splice(this.entries.indexOf(e), 1); this.erased.add(e.id); if (this.m("exportKeepsErased")) this.keepCopy(e); this.h.erased?.(e.id, e); }
     // HDL (hard-delete/0.1/spec.md:52) Side effects: the provider appends a context.hardDeleted audit event naming the entry by its id (HCP 8.1)
     if (!this.h.has("auditSkipsHardDeleted")) this.h.audit({ type: "context.hardDeleted", initiator: { role: "management-client", id: String(req.issuer) }, entryId: e.id, categories: [...e.categories] });
     return this.h.answer(req, `${uri}#response`, { entryId: e.id, hardDeleted: true, respondedAt: iso(this.h.now()) });

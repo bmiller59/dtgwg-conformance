@@ -156,6 +156,48 @@ function skipReason(s: Scenario, group: string, slot: string, caps: Ctx["caps"][
   return null;
 }
 
+/** The test a `payload` or `transfer` check puts on a value read from a document: exactly one of equals, present, absent, length, includes, excludes, lacks (a text or a list that does not contain a text) and oneOf. */
+export function valueTest(cur: unknown, q: { equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown; lacks?: string; oneOf?: unknown[] }): { ok: boolean; want: string } {
+  if ("equals" in q) return { ok: JSON.stringify(cur) === JSON.stringify(q.equals) && cur !== undefined, want: `equal ${JSON.stringify(q.equals)}` };
+  if ("includes" in q) return { ok: arrayIncludes(cur, q.includes), want: `include ${JSON.stringify(q.includes)}` };
+  if ("excludes" in q) return { ok: Array.isArray(cur) && !arrayIncludes(cur, q.excludes), want: `be a list without ${JSON.stringify(q.excludes)}` };
+  if ("lacks" in q) return { ok: cur !== undefined && !JSON.stringify(cur).includes(String(q.lacks)), want: `be present and not contain ${JSON.stringify(q.lacks)}` };
+  if ("oneOf" in q) return { ok: (q.oneOf ?? []).some((v) => JSON.stringify(v) === JSON.stringify(cur)) && cur !== undefined, want: `be one of ${JSON.stringify(q.oneOf)}` };
+  if (q.present === true) return { ok: cur !== undefined, want: "be present" };
+  if (q.absent === true) return { ok: cur === undefined, want: "be absent" };
+  return { ok: Array.isArray(cur) && cur.length === q.length, want: `be a list of ${String(q.length)}` };
+}
+
+const b64u = (b: Uint8Array): string => Buffer.from(b).toString("base64url");
+/** The DigestMultibase of one chunk's raw bytes: base64url multibase ("u") of the sha2-256 multihash (the backup family's chunk digest). */
+export const chunkDigest = (bytes: Uint8Array): string => `u${b64u(new Uint8Array([0x12, 0x20, ...createHash("sha256").update(bytes).digest()]))}`;
+
+/**
+ * Reads a chunked transfer the way the specification has the Management Client read it (hcp/export/initiate, Chunked transfer, the algorithm reused from the backup family): the manifest is
+ * consistent (chunkCount is ceil(size / chunkSize), one digest per chunk, chunkSize within 16384 and 262144, at most 4096 chunks), every chunk was retrieved, each carries the digest the manifest
+ * states for its index and its bytes hash to it, every chunk but the last is exactly chunkSize bytes and the last between 1 and chunkSize, and the reassembled bytes match expectedSizeBytes and
+ * expectedSha256 and are one JSON text. A problem is the first rule broken.
+ */
+export function verifyTransfer(d: Record<string, any>, chunks: Record<string, any>[]): { problem?: string; size?: number; document?: unknown } {
+  const m = d.chunks as { chunkSize: number; chunkCount: number; chunkDigests: string[] } | undefined;
+  if (d.algorithm !== "chunkedTrustTask" || m === undefined) return { problem: `the descriptor names the algorithm ${String(d.algorithm)} and has ${m === undefined ? "no" : "a"} manifest` };
+  if (!Number.isInteger(m.chunkSize) || m.chunkSize < 16384 || m.chunkSize > 262144) return { problem: `chunkSize ${String(m.chunkSize)} is outside 16384 to 262144` };
+  if (m.chunkCount !== Math.ceil(d.expectedSizeBytes / m.chunkSize) || m.chunkCount > 4096 || m.chunkDigests.length !== m.chunkCount) return { problem: `the manifest is inconsistent: ${String(d.expectedSizeBytes)} bytes in chunks of ${m.chunkSize} is ${Math.ceil(d.expectedSizeBytes / m.chunkSize)} chunk(s), the manifest says ${m.chunkCount} with ${m.chunkDigests.length} digest(s)` };
+  const bytes: Buffer[] = [];
+  for (let i = 0; i < m.chunkCount; i++) {
+    const p = chunks.find((c) => c.index === i);
+    if (p === undefined) return { problem: `chunk ${i} of ${m.chunkCount} was never retrieved` };
+    const raw = Buffer.from(String(p.data), "base64url");
+    if (p.digestMultibase !== m.chunkDigests[i] || chunkDigest(raw) !== m.chunkDigests[i]) return { problem: `chunk ${i} does not carry, or does not hash to, the digest the manifest states for it` };
+    if (i < m.chunkCount - 1 ? raw.length !== m.chunkSize : raw.length < 1 || raw.length > m.chunkSize) return { problem: `chunk ${i} is ${raw.length} bytes, the manifest says ${m.chunkSize}` };
+    bytes.push(raw);
+  }
+  const all = Buffer.concat(bytes);
+  if (all.length !== d.expectedSizeBytes) return { problem: `the reassembled bytes are ${all.length}, the descriptor says ${String(d.expectedSizeBytes)}` };
+  if (createHash("sha256").update(all).digest("hex") !== d.expectedSha256) return { problem: "the reassembled bytes do not hash to expectedSha256" };
+  try { return { size: all.length, document: JSON.parse(all.toString("utf8")) as unknown }; } catch { return { problem: "the reassembled bytes are not one JSON text" }; }
+}
+
 const thread = (ctx: Ctx, name: string | undefined, step: string): string => {
   const t = ctx.threads[name ?? "thread"];
   if (t === undefined) throw new Stop("failed", step, `no thread captured as ${name ?? "thread"}`);
@@ -206,9 +248,25 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     let cur: unknown = (JSON.parse(doc) as { payload?: unknown }).payload;
     cur = readPath(cur, q.member);
     const shown = cur === undefined ? "absent" : JSON.stringify(cur).slice(0, 300);
-    const ok = "equals" in q ? JSON.stringify(cur) === JSON.stringify(q.equals) && cur !== undefined : "includes" in q ? arrayIncludes(cur, q.includes) : "excludes" in q ? Array.isArray(cur) && !arrayIncludes(cur, q.excludes) : q.present === true ? cur !== undefined : q.absent === true ? cur === undefined : Array.isArray(cur) && cur.length === q.length;
-    const want = "equals" in q ? `equal ${JSON.stringify(q.equals)}` : "includes" in q ? `include ${JSON.stringify(q.includes)}` : "excludes" in q ? `be a list without ${JSON.stringify(q.excludes)}` : q.present === true ? "be present" : q.absent === true ? "be absent" : `be a list of ${String(q.length)}`;
-    return ok ? { id, ok: true, detail: `${q.member} in the ${q.type} at ${c.at} is ${shown}` } : fail(`${q.member} in the ${q.type} at ${c.at} is ${shown}, expected it to ${want}`);
+    const t = valueTest(cur, q);
+    return t.ok ? { id, ok: true, detail: `${q.member} in the ${q.type} at ${c.at} is ${shown}` } : fail(`${q.member} in the ${q.type} at ${c.at} is ${shown}, expected it to ${t.want}`);
+  }
+  if (c.transfer !== undefined) {
+    const q = c.transfer;
+    const th = thread(ctx, c.thread, step);
+    const docs = async (type: string): Promise<Record<string, any>[]> => ((await ctx.who[c.at!]!.a.observe({ query: "received", threadId: th, type })).documents ?? []).map((d) => JSON.parse(d) as Record<string, any>);
+    const holder = q.kind === "export" ? "export/initiate" : "import/finalize";
+    const answer = (await docs(`https://trusttasks.org/spec/hcp/${holder}/0.1#response`)).at(-1);
+    const descriptor = q.kind === "export" ? answer?.payload?.descriptor : answer?.payload?.result;
+    if (descriptor === undefined) return fail(`${c.at} holds no ${holder} answer with a descriptor on the thread`);
+    const chunks = (await docs("https://trusttasks.org/spec/hcp/transfer/get-chunk/0.1#response")).map((d) => d.payload as Record<string, any>).filter((p) => p.bundleId === descriptor.bundleId);
+    const read = verifyTransfer(descriptor, chunks);
+    if (read.problem !== undefined) return fail(read.problem);
+    if (q.member === undefined) return { id, ok: true, detail: `${read.size} bytes in ${descriptor.chunks.chunkCount} chunk(s) verified against the manifest and the whole digest` };
+    const cur = readPath(read.document, q.member);
+    const shown = cur === undefined ? "absent" : JSON.stringify(cur).slice(0, 300);
+    const t = valueTest(cur, q);
+    return t.ok ? { id, ok: true, detail: `${q.member} in the reassembled ${q.kind} is ${shown}` } : fail(`${q.member} in the reassembled ${q.kind} is ${shown}, expected it to ${t.want}`);
   }
   const at = ctx.who[c.at!]!;
   // an executor that issues one request per approver (each its own signed document with its own id) has each approver file its request under that id:
