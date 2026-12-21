@@ -15,6 +15,7 @@
 //   POST /ctl/policy            {enforcement?, approverSets?}: the deployment's policy configuration (`policy.enforcement`, `policy.approver_sets`), the config a VTA reads at boot and a real operator sets in its config file; the policy rules themselves are written over the wire with `policy/upsert`
 //   POST /ctl/hcp/actor         (cargo feature `hcp`, transports mode) {name, kind: agent|keyring, seed}: a carrier identity with a mediator account and a session (agent over TSP, keyring over DIDComm)
 //   POST /ctl/hcp/configure     {managementClient?, contextSources?}: the deployment's HCP configuration
+//   POST /ctl/hcp/context       {id}: the VTA holds a context of that id (what `hcp/context-sources/set` checks; `configure` also holds the contexts its sources name)
 //   POST /ctl/hcp/send          {as, doc, replyTimeoutSecs?}: carry a signed document unchanged and return the reply
 //   POST /ctl/hcp/inbox         {as, waitSecs?}: the documents pushed to the actor so far
 //   POST /ctl/hcp/clock         {advanceSecs}: move the operation budget's manual clock
@@ -491,6 +492,7 @@ async fn main() {
         app = app
             .route("/ctl/hcp/actor", post(hcp::actor))
             .route("/ctl/hcp/configure", post(hcp::configure))
+            .route("/ctl/hcp/context", post(hcp::context))
             .route("/ctl/hcp/send", post(hcp::send))
             .route("/ctl/hcp/inbox", post(hcp::inbox))
             .route("/ctl/hcp/clock", post(hcp::clock_advance))
