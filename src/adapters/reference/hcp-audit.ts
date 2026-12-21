@@ -99,7 +99,7 @@ const PAGE = 100;
 
 export class HcpAuditEngine {
   private readonly log: Stored[] = [];
-  private readonly cursors = new Map<string, { key: string; offset: number }>();
+  private readonly cursors = new Map<string, { key: string; offset: number; at: number }>();
   private seq = 0;
   private readonly h: AuditHost;
   constructor(host: AuditHost) { this.h = host; }
@@ -129,6 +129,9 @@ export class HcpAuditEngine {
     this.log.push({ seq: ++this.seq, at: now, event, client: a.client ?? null, read: a.type === "context.read", ids: (a.disclosed ?? []).map((d) => d.entryId) });
   }
 
+  /** ARD Rules carried from HCP, Cursors: a cursor is valid for at least 300 seconds; this provider keeps it 15 minutes (its own choice). */
+  private live<T extends { at: number }>(c: T | undefined): T | undefined { return c !== undefined && this.h.now() - c.at > (this.h.has("auditCursorShortLived") ? 60_000 : 900_000) ? undefined : c; }
+
   // ---- who may read -----------------------------------------------------------------------------------------------------------------------------------------
   /** ARD and DSM Authorization (question 56): with a token, a Context Client's grant never authorizes the task; with none, only the enrolled Management Client's proof. null when the caller may read. */
   private authorize(req: Doc, tokenMutant: HcpAuditMutant, anyoneMutant: HcpAuditMutant): Doc | null {
@@ -152,7 +155,7 @@ export class HcpAuditEngine {
     // ARD Request, Errors: a cursor the provider did not issue is malformedRequest (a server-side handle, so that nothing of the log's size or a position can be read from it, Rules carried from HCP, Cursors)
     let offset = 0;
     if (p.cursor !== undefined) {
-      const c = this.cursors.get(p.cursor);
+      const c = this.live(this.cursors.get(p.cursor));
       if (c === undefined && !this.m("auditAnyCursor")) return this.h.malformed(req);
       if (c !== undefined && c.key !== key) return this.h.malformed(req);
       if (c !== undefined && !this.m("auditCursorRepeatsPage")) offset = c.offset;
@@ -165,7 +168,7 @@ export class HcpAuditEngine {
     const page = rows.slice(offset, offset + size);
     const more = offset + size < rows.length;
     let nextCursor: string | null | undefined;
-    if (more || this.m("auditCursorAlwaysPresent")) { nextCursor = `c-${randomBytes(12).toString("hex")}`; this.cursors.set(nextCursor, { key, offset: offset + size }); } else if (this.m("auditLastPageCursorNull")) nextCursor = null;
+    if (more || this.m("auditCursorAlwaysPresent")) { nextCursor = `c-${randomBytes(12).toString("hex")}`; this.cursors.set(nextCursor, { key, offset: offset + size, at: this.h.now() }); } else if (this.m("auditLastPageCursorNull")) nextCursor = null;
     // ARD Rules carried from HCP, No event is appended: reading the log records nothing (a re-delivered read is absorbed by SPEC 7.2 item 11 like any other request)
     if (this.m("auditReadAppends")) this.append({ type: "audit.read", initiator: { role: "management-client", id: String(req.issuer) } });
     return this.h.answer(req, `${uri}#response`, { events: page.map((s) => this.shown(s.event)), ...(nextCursor === undefined ? {} : { nextCursor }) });
@@ -202,7 +205,7 @@ export class HcpAuditEngine {
     const key = JSON.stringify([p.client, p.category, p.from, p.to]);
     let offset = 0;
     if (p.cursor !== undefined) {
-      const c = this.cursors.get(p.cursor);
+      const c = this.live(this.cursors.get(p.cursor));
       if (c === undefined && !this.m("summaryAnyCursor")) return this.h.malformed(req);
       if (c !== undefined) offset = c.offset;
     }
@@ -218,7 +221,7 @@ export class HcpAuditEngine {
     const size = Math.min(typeof p.limit === "number" ? p.limit : PAGE, PAGE);
     const page = clients.slice(offset, offset + size);
     let nextCursor: string | undefined;
-    if (offset + size < clients.length) { nextCursor = `c-${randomBytes(12).toString("hex")}`; this.cursors.set(nextCursor, { key, offset: offset + size }); }
+    if (offset + size < clients.length) { nextCursor = `c-${randomBytes(12).toString("hex")}`; this.cursors.set(nextCursor, { key, offset: offset + size, at: this.h.now() }); }
     return this.h.answer(req, `${uri}#response`, { clients: page, ...(nextCursor === undefined ? {} : { nextCursor }) });
   }
   /** DSM Response: the client, its grants (grantId, status and, in 0.2, notice on a revoked one), categories, purposes, entries (distinct) and retrievals, firstAt, lastAt, usableUntil and notification. */

@@ -26,11 +26,15 @@ export class HcpOracle {
   private readonly byRole = new Map<string, string>();
   private readonly inbox = new Map<string, Doc[]>();
   private readonly signer = ed25519Signer(seedOf(PROVIDER_SEED));
+  /** How far the test clock has been moved from the real one (docs/47): the provider's whole notion of time is `now()` plus this. */
+  private offsetMs = 0;
+  private readonly realNow: () => number;
 
   constructor(opts: { mutants?: readonly string[]; now?: () => number; holdLifetimeMs?: number } = {}) {
+    this.realNow = opts.now ?? Date.now;
     this.model = new HcpProviderModel({
       did: this.signer.did, signer: this.signer, resolve: (vm) => this.keys.get(vm) ?? null,
-      ...(opts.mutants === undefined ? {} : { mutants: opts.mutants }), ...(opts.now === undefined ? {} : { now: opts.now }), ...(opts.holdLifetimeMs === undefined ? {} : { holdLifetimeMs: opts.holdLifetimeMs }),
+      ...(opts.mutants === undefined ? {} : { mutants: opts.mutants }), now: () => this.realNow() + this.offsetMs, ...(opts.holdLifetimeMs === undefined ? {} : { holdLifetimeMs: opts.holdLifetimeMs }),
     });
   }
 
@@ -38,11 +42,18 @@ export class HcpOracle {
 
   /** A fresh provider, as a reset gives one: no holds, grants, entries or inbox; the identities the actors registered stay known. */
   reset(): void {
+    this.offsetMs = 0;
     this.model.reset();
     this.inbox.clear();
     for (const a of this.agents) this.model.registerClient(a);
     for (const a of this.admins) this.model.registerAdmin(a);
   }
+
+  /** Move the provider's clock forward (the test clock, docs/47); what the provider then sends on its own (a notice it retries) goes to the inboxes. */
+  advanceClock(ms: number): void { this.offsetMs += ms; this.deliver(this.model.tick()); }
+  /** Set the provider's clock to an instant; never backwards. */
+  setClockTo(atMs: number): void { this.advanceClock(Math.max(0, atMs - (this.realNow() + this.offsetMs))); }
+  private deliver(push: { to: string; doc: Doc }[]): void { for (const p of push) this.inbox.set(p.to, [...(this.inbox.get(p.to) ?? []), p.doc]); }
 
   /** The routes the harness actors use: `hcp/actor` (register an identity), `hcp/configure`, `hcp/inbox`, `hcp/send`. */
   readonly ctl: OracleCtl = async (path, body = {}) => {
@@ -53,7 +64,7 @@ export class HcpOracle {
       case "hcp/inbox": return { documents: this.inbox.get(this.byRole.get(String(b.as)) ?? String(b.as)) ?? [] };
       case "hcp/send": {
         const h = this.model.handle(b.doc as Doc);
-        for (const p of h.push) this.inbox.set(p.to, [...(this.inbox.get(p.to) ?? []), p.doc]);
+        this.deliver(h.push);
         return { reply: h.reply };
       }
       default: throw new Error(`oracle: no route ${path}`);
@@ -83,14 +94,14 @@ export class HcpOracleProvider implements Adapter {
     return {
       name: this.label, implementation: "reference-hcp-provider", version: "suite reference, HCP provider role (docs/40)", tierMax: 1, bindings: ["in-process"],
       supportedTypes: Object.entries(HCP_SERVED).flatMap(([slug, vs]) => vs.map((v) => hcpUri(slug, v))), carriers: [], cryptosuites: ["eddsa-jcs-2022"],
-      optional: ["trigger.hcpSetup", "hcpHeldContext"], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
+      optional: ["trigger.hcpSetup", "hcpHeldContext", "hcpTestClock"], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
       pins: { framework: "0.6.0", error: "0.6", binding: "none" }, ceremonyRoles: [{ ceremony: "FC-HCP", roles: ["provider"] }, { ceremony: "BH-HCP", roles: ["provider"] }],
     } as Capabilities;
   }
   async provision(): Promise<Record<string, ProvisionedRole>> { return { peer: { vid: this.oracle.did, transportAddress: "in-process", keyCustody: "iut" } }; }
   async trust(): Promise<void> { /* the oracle's registry holds the actors' keys */ }
-  async setClock(): Promise<void> { throw new Error("not supported"); }
-  async advance(): Promise<void> { throw new Error("not supported"); }
+  async setClock(iso: string): Promise<void> { this.oracle.setClockTo(Date.parse(iso)); }
+  async advance(ms: number): Promise<void> { this.oracle.advanceClock(ms); }
   async restart(): Promise<void> { /* in memory */ }
   async snapshot(): Promise<string> { return String(this.oracle.model.grantsHeld()); }
   async diff(id: string): Promise<{ changed: boolean }> { return { changed: id !== (await this.snapshot()) }; }

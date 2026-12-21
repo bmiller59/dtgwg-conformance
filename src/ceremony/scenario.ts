@@ -50,6 +50,11 @@ export interface StepDo {
    * Re-send a document a participant already built (docs/26), to the same recipient, unchanged (`same`: a replay), without its proof (`stripProof`), with one payload value altered
    * after signing under a fresh id (`tamper`: only the proof can refuse it) or under the same id (`conflict`). The runner signs nothing; the recipient's answer is read by a `reply` check.
    */
+  /**
+   * Move a participant's clock (the provider's: a rule that depends on time, docs/47). `advanceMs` moves it forward by that much; `toInstant` (a `$received` reference to an RFC 3339 instant a document stated, such as an `electBy`
+   * or an `expiresAt`) sets it to that instant plus `offsetMs` (default one second after). A participant that does not offer `hcpTestClock` is skipped by the scenario's `requires`, never failed.
+   */
+  clock?: { by: string; advanceMs?: number; toInstant?: unknown; offsetMs?: number };
   replay?: { step: string; by: string; to: string; mode: "same" | "stripProof" | "tamper" | "conflict"; /** Which document the step built (continuations included), default the first. */ index?: number };
 }
 /** Where a scenario takes its governance from: the participant whose declared essential governance fixes k and the approver set, and the slots that stand for the members of that set (in order; the first is the requester). The scenario fixes no role name and no k. */
@@ -213,8 +218,8 @@ export function validateScenarioFile(f: unknown): string[] {
     for (const [j, st] of (s.steps as unknown[]).entries()) {
       const sp = `${p}.steps[${j}]`;
       if (!isObj(st) || !isObj(st.do)) { out.push(`${sp}: {id, do}`); continue; }
-      const dos = ["connect", "decide", "initiate", "approve", "relayPushed", "replay"].filter((k) => (st.do as Record<string, unknown>)[k] !== undefined);
-      if (dos.length !== 1) out.push(`${sp}.do: exactly one of connect, decide, initiate, approve, relayPushed, replay`);
+      const dos = ["connect", "decide", "initiate", "approve", "relayPushed", "replay", "clock"].filter((k) => (st.do as Record<string, unknown>)[k] !== undefined);
+      if (dos.length !== 1) out.push(`${sp}.do: exactly one of connect, decide, initiate, approve, relayPushed, replay, clock`);
       const d = st.do as { connect?: unknown; decide?: Record<string, unknown>; initiate?: Record<string, unknown> };
       out.push(...receivedProblems((d.decide?.args ?? d.initiate?.args), `${sp}.do.args`, who));
       if (d.connect !== undefined && d.connect !== "all") out.push(`${sp}.do.connect: "all"`);
@@ -228,6 +233,11 @@ export function validateScenarioFile(f: unknown): string[] {
       if (rp !== undefined) {
         if (!who.has(String(rp.from)) || !who.has(String(rp.to)) || rp.from === rp.to) out.push(`${sp}.do.relayPushed: from and to are two participants`);
         if (!isObj(st.source)) out.push(`${sp}.source: a step that sends a document cites its task (source with tfRef and hashes)`);
+      }
+      const clk = (st.do as { clock?: Record<string, unknown> }).clock;
+      if (clk !== undefined) {
+        if (!who.has(String(clk.by)) || (Number.isInteger(clk.advanceMs) ? 1 : 0) + (clk.toInstant !== undefined ? 1 : 0) !== 1 || (clk.offsetMs !== undefined && !Number.isInteger(clk.offsetMs))) out.push(`${sp}.do.clock: {by (participant), and exactly one of an integer advanceMs and toInstant (a $received reference), offsetMs an integer}`);
+        out.push(...receivedProblems(clk.toInstant, `${sp}.do.clock.toInstant`, who));
       }
       const rpl = (st.do as { replay?: Record<string, unknown> }).replay;
       if (rpl !== undefined) {

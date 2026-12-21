@@ -256,6 +256,8 @@ export class HcpTransferEngine {
     if (t.owner !== String(req.issuer) && !this.m("bindingNotChecked")) return notFound(true);
     if (!kinds.includes(t.kind) && !this.m("wrongKindServed")) return notFound(true);
     if (t.ended) return { refusal: this.fail(req, slug, "terminalState", "The transfer has ended.") };
+    // EXI Chunked transfer, Life and cleanup: a transfer ends at its expiresAt (the first of transfer/end, expiresAt, the end of the authority); the provider discards what it held and refuses the later tasks
+    if (this.h.now() >= t.expiresAt && !this.h.has("transferNeverExpires")) { this.discard(t); return { refusal: this.fail(req, slug, "terminalState", "The transfer has ended.") }; }
     // EXI Chunked transfer, Binding: the provider MUST end a transfer, and refuse its later tasks with terminalState, once the authority that opened it has ended (the enrolment withdrawn)
     if (!this.h.isManagementClient(t.owner) && !this.m("authorityNotChecked")) { this.discard(t); return { refusal: this.fail(req, slug, "terminalState", "The transfer has ended.") }; }
     return { t };

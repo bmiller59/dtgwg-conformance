@@ -149,6 +149,7 @@ function note(ctx: Ctx, step: string, kind: TranscriptEntry["kind"], from: strin
 function skipReason(s: Scenario, group: string, slot: string, caps: Ctx["caps"][string]): string | null {
   const decl = s.participants[slot]!;
   for (const r of decl.requires) {
+    if (r === "optional:hcpTestClock" && !caps.optional.includes("hcpTestClock")) return "needs a test clock";
     const ok = r.startsWith("optional:") ? caps.optional.includes(r.slice(9)) : r.startsWith("https://") ? caps.supportedTypes.includes(r) : true;
     if (!ok) return `${slot} (${caps.name}) does not offer ${r}`;
   }
@@ -312,6 +313,14 @@ async function doStep(ctx: Ctx, step: Scenario["steps"][number]): Promise<void> 
   if (step.do.decide !== undefined) {
     const d = step.do.decide;
     await ctx.who[d.by]!.a.trigger(d.action, (await subst(ctx, d.args, step.id)) as Record<string, unknown>);
+    return;
+  }
+  if (step.do.clock !== undefined) {
+    const k = step.do.clock, a = ctx.who[k.by]!.a;
+    if (k.toInstant === undefined) { await a.advance(k.advanceMs!); return; }
+    const at = Date.parse(String(await subst(ctx, k.toInstant, step.id)));
+    if (!Number.isFinite(at)) throw new Stop("failed", step.id, `${k.by}: the clock cannot be set to ${JSON.stringify(k.toInstant)}, which is not an instant a document stated`);
+    await a.setClock(new Date(at + (k.offsetMs ?? 1000)).toISOString());
     return;
   }
   if (step.do.relayPushed !== undefined) {

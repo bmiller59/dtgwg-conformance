@@ -74,6 +74,27 @@ const HOUR_MS = 3_600_000;
 const HCP_GOV_URI = (slug: string): string => hcpUri(slug, "0.1");
 
 /** Deliberate defects of the model, each breaking one rule; a ceremony scenario or a model test must end `failed` / red for each (docs/40 section 3). */
+/** The mutants added in tranche 6 (docs/47): each breaks one rule that depends on time. Probed in test/hcp-clock.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T6. */
+export const HCP_CLOCK_MUTANTS = {
+  postApprovalWindowShort: "ends the post-approval window after ten minutes instead of an hour, so a resubmission 30 minutes after the response is refused (grants/request 0.3 After approval: within the hour the same grant and a new token)",
+  electByHoldsForever: "keeps a persistent request awaiting the election after electBy has passed instead of issuing the grant temporary (grants/request 0.3 rule 7: when electBy passes with no election, the provider issues the grant temporary, election none)",
+  electAfterClosedSucceeds: "accepts an election that arrives after electBy and issues the grant the person chose (grants/elect Errors: the request's electBy passed before the election arrived: electionClosed, the grant was issued temporary)",
+  electClosesEarly: "closes the election an hour before electBy, so an election just before electBy is refused (grants/elect: the person may elect until electBy)",
+  renewExpiredIssues: "issues a token on the renewal of a temporary grant that has expired instead of grantExpired (grants/renew, When a grant can be renewed: an expired temporary grant is grantExpired)",
+  expiredTokenAccepted: "accepts the token of a grant whose expiresAt has passed (entries/query Errors: an expired token is hcp:invalidToken; a token never outlasts its grant)",
+  expiredStatusActive: "shows a grant whose expiresAt has passed as active in the list (grants/list Request: status expired lists the grants that have expired)",
+  revokeExpiredFails: "answers the revocation of an expired grant with an error instead of the empty response (grants/revoke Repeated requests: revoking an expired grant succeeds)",
+  revokeExpiredRevokes: "marks an expired grant revoked, appends a grant.revoked event and sends a notice when it is revoked (grants/revoke Repeated requests: the status stays expired and no notice is sent)",
+  noticeNotRetried: "sends a revocation notice once and never again when the client does not acknowledge it (grants/revoked Delivery rules, Retries: at least 5 attempts over at least one hour)",
+  noticeRetriesTooFew: "gives up on an unacknowledged revocation notice after four attempts (grants/revoked Delivery rules, Retries: at least 5 attempts over at least one hour)",
+  noticeRetriedAfterAck: "keeps retrying a revocation notice after the client acknowledged it (grants/revoked Delivery rules, Retries: until it receives an acknowledgement)",
+  noticeAttemptNewNoticeId: "gives each retry of a revocation notice a new noticeId (grants/revoked Delivery rules, Retries: every attempt carries the notice's payload unchanged, so the same noticeId)",
+  noticeAbandonNotRecorded: "records no revocation.notified event when it abandons a notice that was never acknowledged (grants/revoked Delivery rules, Audit: recorded on the first acknowledgement or when it abandons delivery)",
+  noticeRetriedPast24h: "keeps making delivery attempts more than 24 hours after the notice's first attempt (grants/revoked Delivery rules, Retries: no attempt more than 24 hours after the first)",
+  auditCursorShortLived: "stops accepting an audit cursor 60 seconds after it issued it (audit/read Rules carried from HCP, Cursors: opaque, valid for at least 300 seconds)",
+  transferNeverExpires: "keeps serving a transfer after its expiresAt has passed (export/initiate Chunked transfer, Life and cleanup: a transfer ends at its expiresAt and its later tasks are refused)",
+} as const;
+export const HCP_CLOCK_MUTANT_IDS = Object.keys(HCP_CLOCK_MUTANTS) as (keyof typeof HCP_CLOCK_MUTANTS)[];
 export const HCP_PROVIDER_MUTANTS = {
   grantWithoutHold: "answers a new grant request with the grant at once, without asking the person (GR rule 1, SPEC 8.6 a hold is a next step)",
   holdAsError: "answers a held request with an error instead of a next step (GR rule 1: MUST NOT answer it with an error response)",
@@ -134,6 +155,8 @@ export const HCP_PROVIDER_MUTANTS = {
   ...HCP_GOV_MUTANTS,
   // ---- tranche 5 (docs/46): export, import and the chunked transfer, defined with their rules in hcp-transfer.ts ----
   ...HCP_TRANSFER_MUTANTS,
+  // ---- tranche 6 (docs/47): the rules that need a moving clock (the test clock, capability hcpTestClock) ----
+  ...HCP_CLOCK_MUTANTS,
   duplicateReexecuted: "executes a re-delivered document again instead of answering it with the original response (SPEC 7.2 item 11; entries/query 0.1 question 4: a re-delivered document with the same id and content is not executed twice)",
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
@@ -302,7 +325,7 @@ export class HcpProviderModel {
   private readonly ent: HcpEntryEngine;
   /** Grants a context entry was disclosed under (the notice is owed for these), with the client it went to. */
   private readonly disclosed = new Map<string, number>();
-  private readonly notices = new Map<string, { grantId: string; client: string; acknowledged: boolean; sentAt: number }>();
+  private readonly notices = new Map<string, { grantId: string; client: string; acknowledged: boolean; sentAt: number; attempts: number; abandoned: boolean; reason?: string; revokedAt: string }>();
   /** The audit log and the tasks that read it (hcp-audit.ts). */
   private readonly aud: HcpAuditEngine;
   /** The governance tasks (hcp-governance.ts). */
@@ -469,6 +492,29 @@ export class HcpProviderModel {
     return task !== undefined && isObj(doc.payload) && payloadErrors(task, "request", doc.payload).length === 0;
   }
 
+  /** What the provider sends on its own once time has passed (the notices it retries, docs/47): called when the test clock moves. */
+  tick(): Push[] {
+    const push: Push[] = [];
+    const t = this.now();
+    for (const [noticeId, n] of this.notices) {
+      if ((n.acknowledged && !this.m("noticeRetriedAfterAck")) || n.abandoned || this.m("noticeNotRetried")) continue;
+      // grants/revoked Delivery rules, Retries: a further attempt, with exponential backoff (attempts at 0, 1, 3, 7, 15 ... minutes after the first), at least 5 attempts over at least one hour,
+      // each a new document with a fresh id and issuedAt (the time of that attempt) carrying the notice's threadId and payload unchanged; no attempt more than 24 hours after the first
+      for (;;) {
+        const at = n.sentAt + (2 ** n.attempts - 1) * 60_000;
+        if (at > t || n.attempts >= (this.m("noticeRetriesTooFew") ? 4 : 64) || (at - n.sentAt > 86_400_000 && !this.m("noticeRetriedPast24h"))) break;
+        n.attempts++;
+        push.push({ to: n.client, doc: this.envelope(n.client, HCP_URI.grantRevoked, noticeId, { noticeId: this.m("noticeAttemptNewNoticeId") ? uuid() : noticeId, grantId: n.grantId, revokedAt: n.revokedAt, ...(n.reason === undefined ? {} : { reason: n.reason }) }, { issuedAt: iso(at) }) });
+      }
+      // grants/revoked Delivery rules, Retries and Audit: delivery not acknowledged 24 hours after the first attempt is abandoned, and revocation.notified is recorded then
+      if (!n.acknowledged && t - n.sentAt >= 86_400_000) {
+        n.abandoned = true;
+        if (!this.m("noticeAbandonNotRecorded")) this.aud.append({ type: "revocation.notified", initiator: { role: "hcp-provider", id: this.did }, client: n.client, grantId: n.grantId, data: { outcome: "abandoned", attempts: n.attempts } });
+      }
+    }
+    return push;
+  }
+
   // ---- hcp/grants/request -------------------------------------------------------------------------------------------------------------------------------
   private grantRequest(req: Doc, push: Push[], ver: string): Handled {
     const out = (reply: Doc): Handled => ({ reply, push });
@@ -504,12 +550,12 @@ export class HcpProviderModel {
     }
     if (hold.state === "awaitingElection") {
       // GR 0.3 rule 7: the hold continues until the person elects or electBy passes; at electBy the grant is issued temporary and election is none
-      if (this.now() <= hold.electBy) return out(this.holdReply(req, hold));
+      if (this.now() <= hold.electBy || this.m("electByHoldsForever")) return out(this.holdReply(req, hold));
       this.issueGrant(hold, "temporary"); hold.election = "none"; hold.state = "approved";
     }
     if (hold.state === "approved") return out(this.grantResponse(req, hold)); // GR Response: the next resubmission after approval gets the response
     // state granted: GR "After approval"
-    if (this.now() - (hold.respondedAt ?? 0) > HOUR_MS && !this.m("noPostApprovalWindow")) return out(this.denied(req, "after the hour"));
+    if (this.now() - (hold.respondedAt ?? 0) > (this.m("postApprovalWindowShort") ? 600_000 : HOUR_MS) && !this.m("noPostApprovalWindow")) return out(this.denied(req, "after the hour"));
     const grant = this.grants.get(hold.grantId ?? "");
     if ((grant === undefined || grant.status !== "active") && !this.m("resubmitAfterRevokeIssuesToken")) return out(this.denied(req, "grant not active"));
     return out(this.grantResponse(req, hold));
@@ -553,7 +599,7 @@ export class HcpProviderModel {
   }
   /** The grant as the response and the list carry it (the shared Grant shape). */
   private grantObject(grant: Grant): Doc {
-    const status = grant.status === "revoked" ? "revoked" : grant.status === "expired" ? "expired" : grant.expiresAt !== null && this.now() >= grant.expiresAt ? "expired" : "active";
+    const status = grant.status === "revoked" ? "revoked" : grant.status === "expired" ? "expired" : grant.expiresAt !== null && this.now() >= grant.expiresAt && !this.m("expiredStatusActive") ? "expired" : "active";
     return {
       grantId: grant.grantId, subject: { id: "hcp-sub-oracle" }, authorizingPrincipal: { id: "hcp-sub-oracle" }, client: { id: grant.client, name: this.clientName(grant.client), operator: { id: "operator.example", name: "Oracle operator" } },
       access: grant.access, scopes: [...grant.categories].map((c) => `hcp:${c}:read`), grantType: grant.grantType, issuedAt: iso(this.grantIssuedAt.get(grant.grantId) ?? this.now()), ...(grant.expiresAt === null ? {} : { expiresAt: iso(grant.expiresAt) }), status,
@@ -607,7 +653,7 @@ export class HcpProviderModel {
     const grant = id === undefined ? undefined : this.grants.get(id);
     if (grant === undefined) return this.m("unknownTokenAccepted") ? this.anyGrant(req) ?? this.invalidToken(req) : this.invalidToken(req);
     if (grant.status !== "active" && !this.m("revokedTokenStillWorks")) return this.invalidToken(req);
-    if (grant.expiresAt !== null && this.now() >= grant.expiresAt) return this.invalidToken(req);
+    if (grant.expiresAt !== null && this.now() >= grant.expiresAt && !this.m("expiredTokenAccepted")) return this.invalidToken(req);
     if (grant.client !== req.issuer && !this.m("tokenNotBound")) return this.denied(req, "token issued to another client");
     return grant;
   }
@@ -708,7 +754,7 @@ export class HcpProviderModel {
       return out(this.m("repeatRevokeFails") ? this.denied(req, "already revoked") : this.answer(req, `${HCP_URI.grantRevoke}#response`, {}));
     }
     // RV Repeated requests: revoking an expired grant succeeds with the empty response; the status stays expired and no notice is sent
-    if (grant.expiresAt !== null && this.now() >= grant.expiresAt) return out(this.answer(req, `${HCP_URI.grantRevoke}#response`, {}));
+    if (grant.expiresAt !== null && this.now() >= grant.expiresAt && !this.m("revokeExpiredRevokes")) return out(this.m("revokeExpiredFails") ? this.denied(req, "expired grant") : this.answer(req, `${HCP_URI.grantRevoke}#response`, {}));
     grant.status = "revoked"; // RV Immediate: from here no request under the grant succeeds (checked in grantOfToken on every request)
     // RV Side effects (0.1:49) and Revocation rules: the provider appends a grant.revoked audit event (HCP 6.2.2), the person's record that access ended
     this.auditRevoked(grant, { role: "management-client", id: String(req.issuer) });
@@ -738,7 +784,7 @@ export class HcpProviderModel {
     if ((grant === undefined || grant.client !== req.issuer) && !(this.m("renewAnyIssuer") && grant !== undefined)) return this.denied(req, "not the client of the grant");
     let g = grant!;
     if (g.status === "revoked" && !this.m("renewRevokedIssues")) return this.error(req, "hcp/grants/renew:grantRevoked", "The grant was revoked.");
-    if (g.status === "active" && g.expiresAt !== null && this.now() >= g.expiresAt) return this.error(req, "hcp/grants/renew:grantExpired", "The grant has expired.");
+    if (g.status === "active" && g.expiresAt !== null && this.now() >= g.expiresAt && !this.m("renewExpiredIssues")) return this.error(req, "hcp/grants/renew:grantExpired", "The grant has expired.");
     // grants/renew Rules: a renewal gets a new token under the same grant, nothing else changes
     if (this.m("renewIssuesSecondGrant")) { const second: Grant = { ...g, grantId: uuid(), tokens: new Set() }; this.grants.set(second.grantId, second); this.grantIssuedAt.set(second.grantId, this.now()); g = second; }
     const token = this.newToken(g);
@@ -760,7 +806,7 @@ export class HcpProviderModel {
       return this.error(req, "hcp/grants/elect:alreadyElected", "An election was already made.", false, { grantId: gr?.grantId, grantType: gr?.grantType });
     }
     if (hold.state !== "awaitingElection") return notAwaiting();
-    if (this.now() > hold.electBy) {
+    if ((this.m("electClosesEarly") ? this.now() > hold.electBy - HOUR_MS : this.now() > hold.electBy) && !this.m("electAfterClosedSucceeds")) {
       const gr = this.issueGrant(hold, "temporary"); hold.election = "none"; hold.state = "approved";
       return this.error(req, "hcp/grants/elect:electionClosed", "The election came too late.", false, { grantId: gr.grantId });
     }
@@ -812,7 +858,7 @@ export class HcpProviderModel {
   }
   private notify(grant: Grant, push: Push[], reason?: string): void {
     const noticeId = uuid();
-    this.notices.set(noticeId, { grantId: grant.grantId, client: grant.client, acknowledged: false, sentAt: this.now() });
+    this.notices.set(noticeId, { grantId: grant.grantId, client: grant.client, acknowledged: false, sentAt: this.now(), attempts: 1, abandoned: false, revokedAt: iso(this.now()), ...(reason === undefined ? {} : { reason }) });
     push.push({ to: grant.client, doc: this.envelope(grant.client, HCP_URI.grantRevoked, noticeId, { noticeId, grantId: grant.grantId, revokedAt: iso(this.now()), ...(reason === undefined ? {} : { reason }) }) });
   }
   /** RN Response: the client's acknowledgement is the empty response and is not answered. Only the notified client's acknowledgement counts (RN: the client acknowledges). */
@@ -820,7 +866,7 @@ export class HcpProviderModel {
     const n = this.notices.get(String(doc.threadId));
     if (n === undefined || n.client !== doc.issuer) return;
     // RVD Delivery rules, Audit: the provider records revocation.notified on the first acknowledgement
-    if (!n.acknowledged) this.aud.append({ type: "revocation.notified", initiator: { role: "hcp-provider", id: this.did }, client: n.client, grantId: n.grantId, data: { outcome: "delivered", attempts: 1 } });
+    if (!n.acknowledged) this.aud.append({ type: "revocation.notified", initiator: { role: "hcp-provider", id: this.did }, client: n.client, grantId: n.grantId, data: { outcome: "delivered", attempts: n.attempts } });
     n.acknowledged = true;
   }
 }
