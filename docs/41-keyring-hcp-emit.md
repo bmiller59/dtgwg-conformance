@@ -32,7 +32,7 @@ The versions keyring does not emit are SKIP, in two classes with different meani
 - **role absent** (`notOffered` with evidence, so "not applicable"): the task belongs to the provider or to a token-bearing client, which keyring is not.
 - **not built yet** (`notOffered` without evidence, so "not reached"): no keyring code names the version; keyring could build it.
 
-Group **HCP** (the 220 payload-schema vectors, [docs/39](39-hcp-schema-vectors.md)) needs the helper `validatePayload`, which keyring does not ship; those vectors are SKIP with the cited reason, never a pass.
+Group **HCP** (the 220 payload-schema vectors, [docs/39](39-hcp-schema-vectors.md)) needs the helper `validatePayload`, which keyring does not offer: no shipped keyring code applies an HCP payload schema. Keyring has a generic Ajv validator (`packages/trust-tasks/src/validator.ts`), but only the generic Trust Task pipeline and the witness server use it, with a spec the caller supplies; no HCP task is registered with it and the HCP code does not call it. Handing it the suite's schemas would measure Ajv, not keyring. Those vectors are SKIP, reach and not failure, with the cited reason (evidence in `PAYLOAD_VALIDATE_NOT_OFFERED`, `src/adapters/keyring/capabilities.ts`), never a pass.
 
 ### What the producer class does and does not show
 
