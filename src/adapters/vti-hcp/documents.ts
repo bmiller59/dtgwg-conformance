@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The Trust Task documents the harness's two HCP actors send (the Context Client and the Management Client): type URIs, payloads, and the
 // signing. The documents are built and signed here, in TypeScript, with the suite's own proof code (src/crypto/proof.ts); the host only carries them.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { ed25519Signer, ed25519SignerAs, seedOf } from "../../crypto/didkey.ts";
 import type { Ed25519Signer } from "../../crypto/didkey.ts";
 import { signDocument } from "../../crypto/proof.ts";
@@ -129,3 +129,40 @@ export const GOVERNANCE_TASKS: Readonly<Record<string, string>> = {
 };
 /** What the scenario names for a governance document: its payload members, and the access token where it presents one. */
 export const governancePayload = (payload: Record<string, unknown> | undefined, token: string | undefined): Record<string, unknown> => ({ ...(payload ?? {}), ...(token === undefined ? {} : { accessToken: token }) });
+
+// ---- tranche 5 (docs/46): export, import and the chunked transfer. The actor builds the document and the bytes the scenario describes, wrong or right; it never decides ----
+/** The step kinds of the export, import and transfer tasks, the family each builds a document of and the version it uses unless the scenario names another. */
+export const TRANSFER_TASKS: Readonly<Record<string, { slug: string; version: string }>> = {
+  "export": { slug: "hcp/export", version: "0.1" }, "export-initiate": { slug: "hcp/export/initiate", version: "0.1" }, "import": { slug: "hcp/import", version: "0.2" },
+  "import-initiate": { slug: "hcp/import/initiate", version: "0.1" }, "import-finalize": { slug: "hcp/import/finalize", version: "0.1" },
+  "transfer-get-chunk": { slug: "hcp/transfer/get-chunk", version: "0.1" }, "transfer-put-chunk": { slug: "hcp/transfer/put-chunk", version: "0.1" }, "transfer-end": { slug: "hcp/transfer/end", version: "0.1" },
+};
+/** One entry of an export the scenario spells (the id, the value and what the scenario wants the import to meet). `pad` adds that many characters to the value. */
+export interface FixtureEntry { id: string; value?: string; pad?: number; categories?: string[]; status?: string; version?: number; declarationType?: string; confidence?: string }
+/** An HCP export document built from a spec (what an exporting provider would have written), for a scenario to upload or import. */
+export interface ExportFixture { entries?: FixtureEntry[]; rules?: Record<string, unknown>[]; directives?: Record<string, unknown>[]; delegations?: Record<string, unknown>[] }
+const CTX = "https://hcp.example/contexts/v2";
+export function fixtureEntry(e: FixtureEntry): Record<string, unknown> {
+  return {
+    "@context": [CTX], schema: "https://hcp.example/spec/entry/2.0", id: e.id, subject: { id: "did:web:person.example" },
+    content: { profile: "https://hcp.example/spec/content/text", value: `${e.value ?? "Prefers a window seat"}${e.pad === undefined ? "" : ` ${"y".repeat(e.pad)}`}` }, assertion: { declarationType: e.declarationType ?? "person-declared", ...(e.confidence === undefined ? {} : { confidence: e.confidence }) },
+    classification: { categories: e.categories ?? ["preferences"] },
+    record: { status: e.status ?? "active", version: e.version ?? 1, provenance: { assertedBy: { id: "did:web:person.example", assurance: "authenticated" }, assertedAt: "2026-08-03T07:15:00Z", source: "person-input", recordedByProvider: "https://other.provider.example", recordedAt: "2026-08-03T07:15:01Z" } },
+  };
+}
+export const exportFixture = (f: ExportFixture): Record<string, unknown> => ({
+  "@context": [CTX], type: "ContextExport", schema: "https://hcp.example/spec/export/2.0", subject: { id: "did:web:person.example" }, exportedBy: "https://other.provider.example", exportedAt: "2026-11-25T09:00:02Z",
+  entries: (f.entries ?? []).map(fixtureEntry), rules: f.rules ?? [], ...(f.directives === undefined ? {} : { directives: f.directives }), ...(f.delegations === undefined ? {} : { delegations: f.delegations }),
+});
+/** The digest of one chunk's raw bytes: base64url multibase of the sha2-256 multihash (the backup family's chunk digest). */
+export const chunkDigestMultibase = (bytes: Uint8Array): string => `u${Buffer.from([0x12, 0x20, ...createHash("sha256").update(bytes).digest()]).toString("base64url")}`;
+export const chunkParts = (bytes: Buffer, size: number): Buffer[] => Array.from({ length: Math.max(1, Math.ceil(bytes.length / size)) }, (_, i) => bytes.subarray(i * size, (i + 1) * size));
+/** The import/initiate payload for `bytes`: the manifest the bytes make, with the member the scenario asks to get wrong. */
+export function importInitiatePayload(bytes: Buffer, chunkSize: number, o: { badSha?: boolean; badCount?: boolean; fewDigests?: boolean }, extra: Record<string, unknown>): Record<string, unknown> {
+  const parts = chunkParts(bytes, chunkSize), digests = parts.map(chunkDigestMultibase);
+  return {
+    expectedSha256: o.badSha === true ? createHash("sha256").update("not the upload").digest("hex") : createHash("sha256").update(bytes).digest("hex"), expectedSizeBytes: bytes.length,
+    chunks: { chunkSize, chunkCount: o.badCount === true ? parts.length + 1 : parts.length, chunkDigests: o.fewDigests === true ? digests.slice(0, -1) : o.badCount === true ? [...digests, chunkDigestMultibase(Buffer.from("extra"))] : digests },
+    ...extra,
+  };
+}

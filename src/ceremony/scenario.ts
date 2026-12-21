@@ -76,7 +76,7 @@ export interface Check {
    * A member of a document that reached `at` on `thread` (docs/43): the newest of `type` (or the `nth`, 0 the first, -1 the newest), read by a dotted path under `payload` (an array
    * element by its index). Exactly one test: `equals` a JSON value (null included), `present`, `absent`, an array of `length`, an array that `includes` (or `excludes`) a value (an element equal to it, or an object element whose `type` is it). The path may select from an array by a member's value (src/ceremony/path.ts, docs/44). For rules about what an answer carries or leaves out.
    */
-  payload?: { type: string; member: string; nth?: number; equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown; /** The value is present and its text does not contain this text. */ lacks?: string; /** The value is one of these. */ oneOf?: unknown[] };
+  payload?: { type: string; member: string; nth?: number; equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown; /** The value is absent, or its text does not contain this text. */ lacks?: string; /** The value is one of these. */ oneOf?: unknown[] };
   /**
    * A chunked transfer read the way the specification has the client read it (docs/46): the descriptor of the export/initiate (`export`) or import/finalize (`result`) answer on `thread`, and every get-chunk answer on that thread for its bundle,
    * verified against the manifest and the whole digest; with a `member` (dotted path into the reassembled JSON) and exactly one test, a member of the reassembled document too.

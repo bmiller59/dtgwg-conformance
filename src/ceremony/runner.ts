@@ -161,7 +161,7 @@ export function valueTest(cur: unknown, q: { equals?: unknown; present?: boolean
   if ("equals" in q) return { ok: JSON.stringify(cur) === JSON.stringify(q.equals) && cur !== undefined, want: `equal ${JSON.stringify(q.equals)}` };
   if ("includes" in q) return { ok: arrayIncludes(cur, q.includes), want: `include ${JSON.stringify(q.includes)}` };
   if ("excludes" in q) return { ok: Array.isArray(cur) && !arrayIncludes(cur, q.excludes), want: `be a list without ${JSON.stringify(q.excludes)}` };
-  if ("lacks" in q) return { ok: cur !== undefined && !JSON.stringify(cur).includes(String(q.lacks)), want: `be present and not contain ${JSON.stringify(q.lacks)}` };
+  if ("lacks" in q) return { ok: cur === undefined || !JSON.stringify(cur).includes(String(q.lacks)), want: `be absent or not contain ${JSON.stringify(q.lacks)}` };
   if ("oneOf" in q) return { ok: (q.oneOf ?? []).some((v) => JSON.stringify(v) === JSON.stringify(cur)) && cur !== undefined, want: `be one of ${JSON.stringify(q.oneOf)}` };
   if (q.present === true) return { ok: cur !== undefined, want: "be present" };
   if (q.absent === true) return { ok: cur === undefined, want: "be absent" };

@@ -25,7 +25,7 @@ import { cited } from "../../adapter/contract.ts";
 import { loadHcpTasks, TYPE_GATED_SLUGS } from "../../hcp/catalog.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
-import { GOVERNANCE_TASKS, OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, governancePayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
+import { GOVERNANCE_TASKS, TRANSFER_TASKS, chunkDigestMultibase, chunkParts, exportFixture, importInitiatePayload, OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, governancePayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
 import type { AuditTaskArgs, EntryTaskArgs } from "./documents.ts";
 import type { Identity } from "./documents.ts";
 
@@ -50,7 +50,9 @@ export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-cr
   // tranche 3 (docs/44): the audit log, the disclosure summary and discovery
   "audit-read", "disclosures-summary", "discovery",
   // tranche 4 (docs/45): the governance tasks (the document is built member for member as the scenario names it)
-  ...Object.keys(GOVERNANCE_TASKS)] as const;
+  ...Object.keys(GOVERNANCE_TASKS),
+  // tranche 5 (docs/46): export, import and the chunked transfer (the document and the bytes are built as the scenario names them)
+  ...Object.keys(TRANSFER_TASKS)] as const;
 export const BEHAVIOURAL_GROUP = "BH-HCP";
 
 export interface HcpConfig extends InprocessConfig {
@@ -149,6 +151,8 @@ interface Held { dir: "in" | "out"; doc: Record<string, unknown> }
 export class HcpActor implements Adapter {
   protected identity: Identity | undefined;
   protected held: Held[] = [];
+  /** The bytes of each upload this actor opened with import/initiate, by the thread of the transfer (docs/46): put-chunk takes its chunks from them. */
+  protected uploads = new Map<string, { bytes: Buffer; chunkSize: number }>();
   protected providerDid = "";
   protected readonly role: "client" | "manager";
   protected readonly ctl: Ctl;
@@ -203,7 +207,7 @@ export class HcpActor implements Adapter {
   async restart(): Promise<void> { /* nothing to restart */ }
   async verifyProof(): Promise<{ valid: boolean }> { throw new Error("verifyProof: not offered by the HCP harness actor"); }
   async trigger(): Promise<{ documents: string[] }> { return { documents: [] }; }
-  async reset(): Promise<void> { this.held = []; this.providerDid = ""; }
+  async reset(): Promise<void> { this.held = []; this.uploads.clear(); this.providerDid = ""; }
   async connect(params: ConnectParams): Promise<ConnectResult> {
     if (params.role === "provider") this.providerDid = params.peer.vid;
     return { connected: true };
@@ -246,6 +250,21 @@ export class HcpActor implements Adapter {
     return undefined;
   }
 
+  /** The bytes of an export (or an import's result) this actor retrieved with get-chunk on `thread`, in index order (the descriptor is the newest export/initiate or import/finalize answer on it). */
+  protected reassemble(thread: string): Buffer {
+    const answer = [...this.held].reverse().find((h) => h.dir === "in" && h.doc.threadId === thread && /\/hcp\/(export\/initiate|import\/finalize)\/0\.1#response$/.test(String(h.doc.type)));
+    const pl = answer !== undefined && isObject(answer.doc.payload) ? answer.doc.payload : {};
+    const d = (isObject(pl.descriptor) ? pl.descriptor : isObject(pl.result) ? pl.result : undefined) as Record<string, any> | undefined;
+    if (d === undefined) throw new Error(`reassemble: no descriptor was received on thread ${thread}`);
+    const parts: Buffer[] = [];
+    for (let i = 0; i < d.chunks.chunkCount; i++) {
+      const c = [...this.held].reverse().find((h) => h.dir === "in" && String(h.doc.type).endsWith("/hcp/transfer/get-chunk/0.1#response") && isObject(h.doc.payload) && h.doc.payload.bundleId === d.bundleId && h.doc.payload.index === i);
+      if (c === undefined || !isObject(c.doc.payload)) throw new Error(`reassemble: chunk ${i} of ${d.bundleId} was not retrieved`);
+      parts.push(Buffer.from(String(c.doc.payload.data), "base64url"));
+    }
+    return Buffer.concat(parts);
+  }
+
   async initiate(p: InitiateParams): Promise<InitiateResult> {
     const id = await this.ensure();
     const a = p.args ?? {};
@@ -256,6 +275,7 @@ export class HcpActor implements Adapter {
       return { threadId: doc.threadId, documents: [JSON.stringify(doc)], sent: false };
     };
     const t = p.thread === undefined ? {} : { threadId: p.thread };
+    const t0 = t;
     const ver = str("version");
     const bool = (k: string): boolean => a[k] === true;
     switch (p.kind) {
@@ -280,7 +300,7 @@ export class HcpActor implements Adapter {
       case "entries-create": {
         const version = ver ?? "0.1";
         const purpose = version === "0.2" && !bool("omitPurpose") ? str("purpose") ?? PURPOSE : undefined;
-        return mk({ type: taskUri("hcp/entries/create", version), recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat", { ...(str("token") === undefined ? {} : { token: str("token")! }), ...(purpose === undefined ? {} : { purpose }), ...(str("category") === undefined ? {} : { category: str("category")! }), ...(str("token") === undefined || this.latestGrantSubject() === undefined ? {} : { subject: this.latestGrantSubject()! }), ...(str("language") === undefined ? {} : { language: str("language")! }), ...(str("confidence") === undefined ? {} : { confidence: str("confidence")! }), ...(Array.isArray(a.permittedPurposes) ? { permittedPurposes: a.permittedPurposes as string[] } : {}) }), ...t });
+        return mk({ type: taskUri("hcp/entries/create", version), recipient: p.to, payload: entryPayload(`${str("value") ?? "Prefers a window seat"}${typeof a.pad === "number" ? ` ${"y".repeat(a.pad)}` : ""}`, { ...(str("token") === undefined ? {} : { token: str("token")! }), ...(purpose === undefined ? {} : { purpose }), ...(str("category") === undefined ? {} : { category: str("category")! }), ...(str("token") === undefined || this.latestGrantSubject() === undefined ? {} : { subject: this.latestGrantSubject()! }), ...(str("language") === undefined ? {} : { language: str("language")! }), ...(str("confidence") === undefined ? {} : { confidence: str("confidence")! }), ...(Array.isArray(a.permittedPurposes) ? { permittedPurposes: a.permittedPurposes as string[] } : {}) }), ...t });
       }
       case "grants-revoke": {
         const grantId = str("grantId") ?? this.latestGrantId();
@@ -313,6 +333,42 @@ export class HcpActor implements Adapter {
       case "directives-set": case "directives-list": case "directives-remove": case "rules-set": case "rules-list": case "rules-remove": case "context-sources-get": case "context-sources-set":
       case "management-client-get": case "management-client-set": case "delegations-list": case "delegations-end":
         return mk({ type: taskUri(GOVERNANCE_TASKS[p.kind]!, ver ?? "0.1"), recipient: p.to, payload: governancePayload(isObject(a.payload) ? a.payload : undefined, str("token")), ...t });
+      case "export": case "export-initiate": case "import": case "import-finalize": case "transfer-get-chunk": case "transfer-end": {
+        // docs/46: the document the scenario asks for, member for member (the actor never decides who may do what); an import may carry an export the actor builds from the scenario's fixture
+        const t = TRANSFER_TASKS[p.kind]!;
+        const payload: Record<string, unknown> = { ...(isObject(a.payload) ? a.payload : {}), ...(str("token") === undefined ? {} : { accessToken: str("token") }) };
+        if (p.kind === "import" && isObject(a.fixture)) payload.export = exportFixture(a.fixture);
+        return mk({ type: taskUri(t.slug, ver ?? t.version), recipient: p.to, payload, ...t0 });
+      }
+      case "import-initiate": {
+        // the upload is the bytes of the export the scenario builds (`fixture`), or those of an export retrieved on another thread (`fromThread`); the manifest is the one the bytes make unless the scenario names a defect
+        let bytes: Buffer;
+        if (isObject(a.fixture)) bytes = Buffer.from(JSON.stringify(exportFixture(a.fixture)), "utf8");
+        else if (str("fromThread") !== undefined) bytes = this.reassemble(str("fromThread")!);
+        else throw new Error("import-initiate: the scenario names no upload (fixture or fromThread)");
+        const chunkSize = typeof a.chunkSize === "number" ? a.chunkSize : 16384;
+        const payload = { ...importInitiatePayload(bytes, chunkSize, { ...(bool("badSha") ? { badSha: true } : {}), ...(bool("badCount") ? { badCount: true } : {}), ...(bool("fewDigests") ? { fewDigests: true } : {}) }, isObject(a.payload) ? a.payload : {}), ...(str("token") === undefined ? {} : { accessToken: str("token") }) };
+        const doc = mk({ type: taskUri("hcp/import/initiate", ver ?? "0.1"), recipient: p.to, payload, ...t0 });
+        this.uploads.set(doc.threadId ?? "", { bytes, chunkSize });
+        return doc;
+      }
+      case "transfer-put-chunk": {
+        // a chunk of the upload opened on this thread (or `uploadThread`), as the manifest has it, or the chunk the scenario spoils (`flip`: one byte changed; `short`: cut short), or literal bytes (`text`)
+        const up = this.uploads.get(str("uploadThread") ?? p.thread ?? "");
+        const index = typeof a.index === "number" ? a.index : 0;
+        let data: Buffer, digest: string;
+        if (str("text") !== undefined) { data = Buffer.from(str("text")!, "utf8"); digest = chunkDigestMultibase(data); }
+        else {
+          if (up === undefined) throw new Error("transfer-put-chunk: no upload was opened on this thread");
+          const parts = chunkParts(up.bytes, up.chunkSize);
+          const whole = parts[Math.min(index, parts.length - 1)]!;
+          digest = chunkDigestMultibase(whole);
+          data = bool("flip") ? Buffer.from(whole.map((b, i) => (i === 3 ? b ^ 1 : b))) : bool("short") ? whole.subarray(0, 100) : whole;
+          if (typeof a.digestOf === "number") digest = chunkDigestMultibase(parts[a.digestOf]!);
+        }
+        const payload = { ...(isObject(a.payload) ? a.payload : {}), bundleId: str("bundleId"), index, digestMultibase: digest, data: data.toString("base64url") };
+        return mk({ type: taskUri("hcp/transfer/put-chunk", ver ?? "0.1"), recipient: p.to, payload, ...t0 });
+      }
       case "discovery":
         return mk({ type: T.discovery, recipient: p.to, payload: discoveryPayload(Array.isArray(a.patterns) ? (a.patterns as string[]) : undefined), ...t });
       case "grants-list":
