@@ -212,11 +212,11 @@ const s132 = scenario(132, {
   terminal: "completed", reads: ["K"], completion: completed("a1", "K", pl("K", "i", R("import"), "outcomes", { length: 2 }), pl("K", "i", R("import"), "outcomes.0.outcome", { equals: "imported" }), pl("K", "i", R("import"), "outcomes.0.id", { equals: E1 }), entriesAfter(2), events("a1", 1)),
 });
 const s133 = scenario(133, {
-  doc: "46", census: "IMP-03", title: "an imported entry keeps its provenance and its declarationType, as the exporting provider recorded them",
+  doc: "46", census: "IMP-03", title: "an imported entry keeps its provenance (who asserted it, when, and the provider that recorded it) and its declarationType, as the exporting provider recorded them",
   spec: [T("import/0.2/spec.md:558 (Rules carried from HCP, Provenance is preserved; HCP 3.11 invariant 15)")],
   source: sx("import"), requires: needs("import", "export"),
-  steps: [...setup, imp("import", "i", { entries: [EN(E1, "alpha", { declarationType: "model-inferred", confidence: "medium" })] }), readBack()],
-  terminal: "completed", reads: ["K"], completion: completed("z", "K", pl("K", "z", R("export"), "export.entries.0.assertion.declarationType", { equals: "model-inferred" }), pl("K", "z", R("export"), "export.entries.0.record.provenance.recordedByProvider", { equals: "https://other.provider.example" }), pl("K", "z", R("export"), "export.entries.0.id", { equals: E1 })),
+  steps: [...setup, imp("import", "i", { entries: [EN(E1, "alpha", { declarationType: "person-declared" })] }), readBack()],
+  terminal: "completed", reads: ["K"], completion: completed("z", "K", pl("K", "z", R("export"), "export.entries.0.assertion.declarationType", { equals: "person-declared" }), pl("K", "z", R("export"), "export.entries.0.record.provenance.recordedByProvider", { equals: "https://other.provider.example" }), pl("K", "z", R("export"), "export.entries.0.id", { equals: E1 })),
 });
 const s134 = scenario(134, {
   doc: "46", census: "IMP-04", title: "a dry run answers each entry's outcome, states dryRun, and changes nothing: the person's context is as before and the log holds no context.imported event",
