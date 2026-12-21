@@ -170,7 +170,7 @@ const s180 = scenario(180, {
 const s181 = scenario(181, {
   doc: "48", census: "GFR-04", title: "the site hands over no request under the requestId the code carried: the fetch is refused with notFetched, retryable true",
   spec: [T("grants/fetch-request/0.1/spec.md:52 (notFetched: the provider could not obtain the request from the site)"), T("grants/fetch-request/0.1/spec.md:222 (errors table: notFetched, retryable true)")],
-  clarify: q77, source: sFR, requires: [FR],
+  clarify: q77, source: sFR, requires: [FR, SITE_GATE],
   steps: [...setup, legA("ask", "K", "f", SITE, [MCP_ERR("notFetched", "K")])],
   terminal: "refused", reads: ["K"], completion: { thread: "f", assert: [{ at: "K", thread: "f", ceremony: "refused" }, pl("K", "f", ERR, "retryable", { equals: true })] },
 });
