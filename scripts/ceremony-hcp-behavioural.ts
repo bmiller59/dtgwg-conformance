@@ -7,7 +7,7 @@
 import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scenario.ts";
 import { SCENARIO_FORMAT } from "../src/ceremony/scenario.ts";
 import { hcpSource } from "../src/hcp/source.ts";
-import { HCP_BEHAVIOURAL_WATCH } from "../src/adapters/reference/hcp-provider.ts";
+import { HCP_BEHAVIOURAL_WATCH, HCP_BEHAVIOURAL_WATCH_T2 } from "../src/adapters/reference/hcp-provider.ts";
 import { VTI_NOTE, approve, base, createEntry, granted, queryEntries, request, resubmit, revoke, setup } from "./ceremony-hcp.ts";
 
 const S = "https://trusttasks.org/spec/";
@@ -16,35 +16,36 @@ const U = (slug: string, v: string): string => `${S}${slug}/${v}`;
 const GR = U("hcp/grants/request", "0.1"), GR3 = U("hcp/grants/request", "0.3"), EQ = U("hcp/entries/query", "0.1"), EC = U("hcp/entries/create", "0.1"), EC2 = U("hcp/entries/create", "0.2");
 const RV = U("hcp/grants/revoke", "0.1"), RN = U("hcp/grants/revoked", "0.1"), RL = U("hcp/grants/relinquish", "0.1"), RW = U("hcp/grants/renew", "0.1"), EL = U("hcp/grants/elect", "0.1");
 const GL = U("hcp/grants/list", "0.1"), RO = U("hcp/grants/read-own", "0.1");
-const NEXT = `${S}trust-task-next-step/0.1`, ERR = `${S}trust-task-error/0.6`;
+export const NEXT = `${S}trust-task-next-step/0.1`, ERR = `${S}trust-task-error/0.6`;
 const src = (slug: string, v: string) => hcpSource(`hcp/${slug}`, v, PROFILE);
 const sGR = src("grants/request", "0.1"), sGR3 = src("grants/request", "0.3"), sEQ = src("entries/query", "0.1"), sEC = src("entries/create", "0.1"), sEC2 = src("entries/create", "0.2"), sRV = src("grants/revoke", "0.1");
 const sRL = src("grants/relinquish", "0.1"), sRW = src("grants/renew", "0.1"), sEL = src("grants/elect", "0.1"), sGL = src("grants/list", "0.1"), sRO = src("grants/read-own", "0.1");
-const T = (s: string): string => `TF specs/hcp/${s}`;
-const step = (s: ScenarioStep): ScenarioStep => s;
+export const T = (s: string): string => `TF specs/hcp/${s}`;
+export const step = (s: ScenarioStep): ScenarioStep => s;
 const STATUS = "A scenario result here is a scenario outcome of a refusal or security path, never a conformance count (docs/42).";
 
 const TOKEN = { $received: { at: "C", type: `${GR}#response`, thread: "g", member: "accessToken" } };
 const TOKEN3 = { $received: { at: "C", type: `${GR3}#response`, thread: "g", member: "accessToken" } };
 const GRANT_ID = { $received: { at: "C", type: `${GR}#response`, thread: "g", member: "grant.grantId" } };
-const UNKNOWN_GRANT = "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff";
+export const UNKNOWN_GRANT = "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff";
 const UNKNOWN_THREAD = "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6afe";
 
-const err = (code: string, thread: string, at = "C"): Check => ({ at, thread, received: { type: ERR, code, count: 1 } });
-const got = (type: string, thread: string, at = "C", count = 1): Check => ({ at, thread, received: { type, count } });
+export const err = (code: string, thread: string, at = "C"): Check => ({ at, thread, received: { type: ERR, code, count: 1 } });
+export const got = (type: string, thread: string, at = "C", count = 1): Check => ({ at, thread, received: { type, count } });
 /** One document a participant builds and sends to the provider, with the checks on what comes back. */
-const act = (id: string, source: ScenarioStep["source"], by: "C" | "K", kind: string, capture: string, args: Record<string, unknown>, expect: Check[], thread?: string): ScenarioStep =>
+export const act = (id: string, source: ScenarioStep["source"], by: "C" | "K", kind: string, capture: string, args: Record<string, unknown>, expect: Check[], thread?: string): ScenarioStep =>
   step({ id, source, do: { initiate: { by, to: "P", kind, ...(thread === undefined ? { capture } : { thread }), args } }, expect });
 
-const watch = (id: string): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/42): ${(HCP_BEHAVIOURAL_WATCH[id] ?? []).join(", ")}`;
-const PENDING = "CLARIFY (pending HCP confirmation): the rule is the family's own reading of HCP, not HCP text; the specification marks it so (see the cited question)";
+const watch = (id: string, doc = "42"): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/${doc}): ${((HCP_BEHAVIOURAL_WATCH[id] ?? HCP_BEHAVIOURAL_WATCH_T2[id]) ?? []).join(", ")}`;
+export const PENDING = "CLARIFY (pending HCP confirmation): the rule is the family's own reading of HCP, not HCP text; the specification marks it so (see the cited question)";
 
-function scenario(n: number, o: { census: string; title: string; spec: string[]; source: ScenarioStep["source"]; steps: ScenarioStep[]; terminal: "completed" | "refused"; reads: string[]; completion: { thread: string; assert: Check[] }; requires?: string[]; noMc?: boolean; clarify?: string }): Scenario {
+export function scenario(n: number, o: { doc?: "42" | "43"; census: string; title: string; spec: string[]; source: ScenarioStep["source"]; steps: ScenarioStep[]; terminal: "completed" | "refused"; reads: string[]; completion: { thread: string; assert: Check[] }; requires?: string[]; noMc?: boolean; clarify?: string }): Scenario {
   const id = `BH-HCP-${String(n).padStart(3, "0")}`;
+  const doc = o.doc ?? "42";
   const requires = ["optional:trigger.hcpSetup", GR, EQ, EC, RV, ...(o.requires ?? [])];
   return {
     id, title: o.title,
-    spec: [`Census ${o.census} (docs/42)`, ...o.spec, ...(o.clarify === undefined ? [] : [o.clarify]), VTI_NOTE, STATUS, watch(id)],
+    spec: [`Census ${o.census} (docs/${doc})`, ...o.spec, ...(o.clarify === undefined ? [] : [o.clarify]), VTI_NOTE, doc === "42" ? STATUS : STATUS.replace("docs/42", `docs/${doc}`), watch(id, doc)],
     source: o.source!, ...base, participants: { ...base.participants, P: { role: "provider", requires } },
     reads: o.reads, steps: o.steps, allowedTerminals: [o.terminal], completion: o.completion,
   };

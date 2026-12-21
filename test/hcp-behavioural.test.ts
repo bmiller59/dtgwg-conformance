@@ -5,12 +5,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HCP_BEHAVIOURAL_WATCH, HCP_LIFECYCLE_MUTANT_IDS, HCP_PROVIDER_MUTANTS } from "../src/adapters/reference/hcp-provider.ts";
+import { HCP_BEHAVIOURAL_WATCH, HCP_BEHAVIOURAL_WATCH_T2, HCP_LIFECYCLE_MUTANT_IDS, HCP_PROVIDER_MUTANTS } from "../src/adapters/reference/hcp-provider.ts";
 import { validateScenarioFile } from "../src/ceremony/scenario.ts";
 import { ROOT } from "./helpers.ts";
 import { bhFiles, playOracle } from "./hcp-play.ts";
 
 const ids = bhFiles.flatMap((f) => f.scenarios.map((s) => s.id));
+/** Tranche 1 (docs/42) and tranche 2 (docs/43, test/hcp-behavioural-entries.test.ts) name their mutants in separate tables; together they cover every scenario. */
+const WATCH = { ...HCP_BEHAVIOURAL_WATCH, ...HCP_BEHAVIOURAL_WATCH_T2 };
 
 describe("BH-HCP: the behavioural scenarios against the reference HCP provider", () => {
   it("the file is a valid scenario file of group BH-HCP with ids BH-HCP-NNN", () => {
@@ -32,17 +34,19 @@ describe("BH-HCP: the behavioural scenarios against the reference HCP provider",
       assert.ok(s.spec.some((x) => x.startsWith("Census ")), `${s.id}: census row`);
       const line = s.spec.find((x) => x.startsWith("Oracle mutants"));
       assert.ok(line !== undefined, s.id);
-      for (const m of HCP_BEHAVIOURAL_WATCH[s.id] ?? []) assert.ok(line.includes(m), `${s.id}: ${m}`);
-      assert.ok((HCP_BEHAVIOURAL_WATCH[s.id] ?? []).length > 0, `${s.id}: a scenario no mutant breaks is not proven`);
+      for (const m of WATCH[s.id] ?? []) assert.ok(line.includes(m), `${s.id}: ${m}`);
+      assert.ok((WATCH[s.id] ?? []).length > 0, `${s.id}: a scenario no mutant breaks is not proven`);
     }
-    assert.deepEqual(Object.keys(HCP_BEHAVIOURAL_WATCH), ids);
-    for (const ms of Object.values(HCP_BEHAVIOURAL_WATCH)) for (const m of ms) assert.ok(m in HCP_PROVIDER_MUTANTS, m);
+    assert.deepEqual(Object.keys(WATCH), ids);
+    assert.deepEqual(Object.keys(HCP_BEHAVIOURAL_WATCH), ids.slice(0, 24));
+    for (const ms of Object.values(WATCH)) for (const m of ms) assert.ok(m in HCP_PROVIDER_MUTANTS, m);
   });
   it("every scenario ends as specified against the oracle, never a conformance count", async () => {
     const { run } = await playOracle([], undefined, bhFiles);
     for (const r of run.results) { assert.ok(["completed", "ended-as-specified"].includes(r.status), `${r.id} ${r.status}: ${JSON.stringify(r).slice(0, 600)}`); assert.equal(r.countedAsConformance, false); }
     assert.deepEqual(run.results.map((r) => r.id), ids);
   });
+  // tranche 1 only: the pairs of tranche 2 run in test/hcp-behavioural-entries.test.ts
   for (const [id, mutants] of Object.entries(HCP_BEHAVIOURAL_WATCH)) for (const m of mutants) {
     it(`${m} ends ${id} failed`, async () => {
       const { run } = await playOracle([m], [id], bhFiles);
