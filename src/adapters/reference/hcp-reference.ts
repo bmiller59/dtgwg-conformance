@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import type { Adapter, Capabilities, ConnectParams, ConnectResult, ObserveQuery, ProvisionedRole, SendParams, SendResult } from "../../adapter/contract.ts";
 import { ed25519Signer, seedOf } from "../../crypto/didkey.ts";
 import type { ResolvedKey } from "../../crypto/proof.ts";
-import { HCP_URI, HcpProviderModel } from "./hcp-provider.ts";
+import { HCP_SERVED, HcpProviderModel, HCP_URI, hcpUri } from "./hcp-provider.ts";
 
 type Doc = Record<string, any>;
 const PROVIDER_SEED = 0x7e;
@@ -80,9 +80,9 @@ export class HcpOracleProvider implements Adapter {
   async capabilities(): Promise<Capabilities> {
     return {
       name: this.label, implementation: "reference-hcp-provider", version: "suite reference, HCP provider role (docs/40)", tierMax: 1, bindings: ["in-process"],
-      supportedTypes: [HCP_URI.grantRequest, HCP_URI.entriesQuery, HCP_URI.entriesCreate, HCP_URI.grantRevoke], carriers: [], cryptosuites: ["eddsa-jcs-2022"],
+      supportedTypes: Object.entries(HCP_SERVED).flatMap(([slug, vs]) => vs.map((v) => hcpUri(slug, v))), carriers: [], cryptosuites: ["eddsa-jcs-2022"],
       optional: ["trigger.hcpSetup"], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
-      pins: { framework: "0.6.0", error: "0.6", binding: "none" }, ceremonyRoles: [{ ceremony: "FC-HCP", roles: ["provider"] }],
+      pins: { framework: "0.6.0", error: "0.6", binding: "none" }, ceremonyRoles: [{ ceremony: "FC-HCP", roles: ["provider"] }, { ceremony: "BH-HCP", roles: ["provider"] }],
     } as Capabilities;
   }
   async provision(): Promise<Record<string, ProvisionedRole>> { return { peer: { vid: this.oracle.did, transportAddress: "in-process", keyCustody: "iut" } }; }

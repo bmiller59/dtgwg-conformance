@@ -35,11 +35,27 @@ export const HCP_URI = {
   entriesQuery: `${S}hcp/entries/query/0.1`,
   grantRevoke: `${S}hcp/grants/revoke/0.1`,
   grantRevoked: `${S}hcp/grants/revoked/0.1`,
+  grantRelinquish: `${S}hcp/grants/relinquish/0.1`,
+  grantRenew: `${S}hcp/grants/renew/0.1`,
+  grantElect: `${S}hcp/grants/elect/0.1`,
+  grantList: `${S}hcp/grants/list/0.1`,
+  grantReadOwn: `${S}hcp/grants/read-own/0.1`,
+  mgmtClientSet: `${S}hcp/management-client/set/0.1`,
   nextStep: `${S}trust-task-next-step/0.1`,
   error: `${S}trust-task-error/0.6`,
   consentRequest: `${S}task-consent/request/0.1`,
   consentDecision: `${S}task-consent/decision/0.2`,
 } as const;
+
+/** The versions of each task family the model serves (the pinned latest, and the older ones the version ladder needs: grants/request 0.1 to 0.3, entries/create 0.1 and 0.2). */
+export const HCP_SERVED: Readonly<Record<string, readonly string[]>> = {
+  "hcp/grants/request": ["0.1", "0.2", "0.3"], "hcp/entries/create": ["0.1", "0.2"], "hcp/entries/query": ["0.1"], "hcp/grants/revoke": ["0.1"], "hcp/grants/revoked": ["0.1"],
+  "hcp/grants/relinquish": ["0.1"], "hcp/grants/renew": ["0.1"], "hcp/grants/elect": ["0.1"], "hcp/grants/list": ["0.1"], "hcp/grants/read-own": ["0.1"],
+};
+/** The Type URI of a served task at a version. */
+export const hcpUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
+const TYPE_RE = /^https:\/\/trusttasks\.org\/spec\/(hcp\/[a-z-]+\/[a-z-]+)\/(\d+\.\d+)(#response)?$/;
+const KNOWN_FAMILIES = new Set(Object.keys(HCP_SERVED));
 
 /** The one `message` every `permissionDenied` carries, whatever the reason (EQ/EC/RV Errors tables; GR Errors; SPEC 8.2.1: derived from the code, never from internal state). */
 export const FIXED_DENIED_MESSAGE = "The request is not permitted.";
@@ -71,9 +87,34 @@ export const HCP_PROVIDER_MUTANTS = {
   noNotice: "sends no hcp/grants/revoked notice although the client was disclosed context (RV Revocation rules; RN Delivery rules, When a notice is sent)",
   noticeWithoutDisclosure: "sends the notice although the client was never disclosed any entry (RN Delivery rules, When a notice is sent: only if the client holds entries)",
   noticeOnRepeat: "sends a second notice when an already-revoked grant is revoked again (RV Repeated requests: no second notice)",
+  // ---- tranche 1 (docs/42): the grant lifecycle beyond the first five tasks ----
+  servesOtherVersion: "answers a version of a task it does not serve as if it were the version it serves, instead of unsupportedVersion (framework: a provider never serves a different version silently; census X-16)",
+  noManagementClientCheck: "holds a 0.3 request although no Management Client is configured, instead of refusing it at once with managementClientNotConfigured (grants/request 0.3 rule 8)",
+  persistentGrantAtApproval: "issues the grant when the person approves a persistent request, before any election (grants/elect Persistence; grants/request 0.3 rule 7)",
+  createPurposeOptional: "accepts an entries/create 0.2 request that names no purpose (entries/create 0.2: purpose is REQUIRED)",
+  createPurposeNotApproved: "accepts an entries/create under a token for a purpose the covering grant does not approve (entries/create 0.2 Authorization, HCP 6.1.5.2)",
+  electAnyone: "accepts an election from a sender that is not the enrolled Management Client (grants/elect Errors)",
+  electRepeatAccepted: "answers a second election for the same request with a success instead of alreadyElected (grants/elect Errors)",
+  electNotAwaitingSucceeds: "answers an election for a thread that awaits none with a success instead of notAwaiting (grants/elect Errors)",
+  relinquishAnyGrant: "relinquishes a grant other than the one the token was issued under (grants/relinquish Authorization, HCP 5.2.7)",
+  relinquishKeepsGrant: "answers a relinquishment but leaves the grant and its token in force (grants/relinquish: relinquishment is a revocation)",
+  relinquishSendsNotice: "sends the client an hcp/grants/revoked notice for its own relinquishment (grants/revoked: no notice for a client's own relinquishment)",
+  renewAnyIssuer: "renews a grant for a sender other than the client the grant was issued to (grants/renew Authorization)",
+  renewRevokedIssues: "issues a token on renewal of a revoked or relinquished grant instead of grantRevoked (grants/renew, When a grant can be renewed, rule 1)",
+  renewOutlastsGrant: "issues a renewed token that outlasts the grant's expiresAt (grants/renew: a token never outlasts the grant)",
+  listAnyCaller: "lists the grants for a caller that is neither the Management Client nor a token holder (grants/list Authorization)",
+  listCrossClient: "lists every client's grants to a Context Client token holder, not only its own (grants/list: no cross-client disclosure)",
+  readOwnAnyClient: "answers read-own to a client other than the one the token was issued to (grants/read-own Authorization; token binding, question 22)",
+  repeatRevokeFails: "answers a repeat revocation of an already-revoked grant with an error instead of the empty response (grants/revoke Repeated requests)",
   permissionMessageVaries: "puts the reason into the permissionDenied message (SPEC 8.2.1; Errors tables: one fixed message whatever the reason)",
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
+/** The mutants added for the grant lifecycle (docs/42): probed in test/hcp-lifecycle.test.ts and watched by the BH-HCP scenarios in HCP_BEHAVIOURAL_WATCH. */
+export const HCP_LIFECYCLE_MUTANT_IDS = [
+  "servesOtherVersion", "noManagementClientCheck", "persistentGrantAtApproval", "createPurposeOptional", "createPurposeNotApproved", "electAnyone", "electRepeatAccepted", "electNotAwaitingSucceeds",
+  "relinquishAnyGrant", "relinquishKeepsGrant", "relinquishSendsNotice", "renewAnyIssuer", "renewRevokedIssues", "renewOutlastsGrant", "listAnyCaller", "listCrossClient", "readOwnAnyClient", "repeatRevokeFails",
+] as const satisfies readonly HcpProviderMutant[];
+export type HcpLifecycleMutant = (typeof HCP_LIFECYCLE_MUTANT_IDS)[number];
 export const HCP_PROVIDER_MUTANT_IDS = Object.keys(HCP_PROVIDER_MUTANTS) as HcpProviderMutant[];
 
 /**
@@ -107,11 +148,14 @@ export interface ModelOptions {
 
 interface Hold {
   thread: string; issuer: string; payload: Doc; createdAt: number;
-  state: "pending" | "approved" | "declined" | "granted" | "expired";
+  state: "pending" | "awaitingElection" | "approved" | "declined" | "granted" | "expired";
+  ver: string; grantType: "temporary" | "persistent"; electBy: number;
+  /** How the person's election ended (grants/request 0.3 `election`): set once, by an election or by `electBy` passing. */
+  election?: "persistent" | "declined" | "none";
   consent: { challenge: string; digest: string; thread: string };
   grantId?: string; respondedAt?: number;
 }
-interface Grant { grantId: string; client: string; access: Doc[]; categories: Set<string>; purposes: Set<string>; expiresAt: number; status: "active" | "revoked"; tokens: Set<string>; thread: string }
+interface Grant { grantId: string; client: string; access: Doc[]; categories: Set<string>; purposes: Set<string>; expiresAt: number | null; grantType: "temporary" | "persistent"; status: "active" | "revoked"; tokens: Set<string>; thread: string }
 interface StoredEntry { id: string; ref: string; categories: string[]; value: string; assertion: Doc; createdAt: number }
 
 const isObj = (v: unknown): v is Doc => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -140,6 +184,7 @@ export class HcpProviderModel {
   /** Grants a context entry was disclosed under (the notice is owed for these), with the client it went to. */
   private readonly disclosed = new Map<string, number>();
   private readonly notices = new Map<string, { grantId: string; client: string; acknowledged: boolean }>();
+  private readonly grantIssuedAt = new Map<string, number>();
   private seq = 0;
   /** Everything the model received and sent, for tests and for the oracle's transcript. */
   readonly log: { in: Doc[]; out: Doc[] } = { in: [], out: [] };
@@ -156,7 +201,7 @@ export class HcpProviderModel {
   registerClient(did: string): void { this.clients.add(did); }
   /** Enrol the Management Client (not spec text: how the person's app is enrolled is the deployment's, EC/RV question 56 only says an enrolled one is authenticated by its proof). */
   configure(managementClient: string | null): void { this.managementClient = managementClient; }
-  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.entries.length = 0; this.disclosed.clear(); this.notices.clear(); this.log.in.length = 0; this.log.out.length = 0; }
+  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.entries.length = 0; this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
   /** Test hooks: the state the model keeps, read without a wire. */
   grantsHeld(): number { return this.grants.size; }
   consentRequestsSent(thread: string): number { return this.log.out.filter((d) => d.type === HCP_URI.consentRequest && d.parentThreadId === thread).length; }
@@ -171,7 +216,7 @@ export class HcpProviderModel {
     return this.sign({ id: uuid(), type, issuer: this.did, recipient: to, issuedAt: iso(this.now()), threadId, ...extra, payload });
   }
   private answer(req: Doc, type: string, payload: unknown): Doc { return this.envelope(String(req.issuer), type, String(req.threadId ?? req.id), payload); }
-  private error(req: Doc, code: string, message: string, retryable = false): Doc { return this.answer(req, HCP_URI.error, { code, message, retryable }); }
+  private error(req: Doc, code: string, message: string, retryable = false, details?: Doc): Doc { return this.answer(req, HCP_URI.error, { code, message, retryable, ...(details === undefined ? {} : { details }) }); }
   /** permissionDenied: one fixed message whatever the reason (the reason is only for the mutant and for tests reading the cause). */
   private denied(req: Doc, reason: string): Doc {
     return this.error(req, "permissionDenied", this.m("permissionMessageVaries") ? `${FIXED_DENIED_MESSAGE} (${reason})` : FIXED_DENIED_MESSAGE);
@@ -193,14 +238,30 @@ export class HcpProviderModel {
       const verdict = verifyDocumentProof(doc, { nowMs: this.now(), resolve: this.resolve });
       if (!verdict.valid) return done(this.error(doc, "proofInvalid", "The proof does not verify."));
     }
-    switch (doc.type) {
-      case HCP_URI.grantRequest: return this.grantRequest(doc, push);
-      case HCP_URI.consentDecision: return this.consentDecision(doc, push);
-      case HCP_URI.entriesCreate: return done(this.entriesCreate(doc));
-      case HCP_URI.entriesQuery: return done(this.entriesQuery(doc));
-      case HCP_URI.grantRevoke: return this.grantRevoke(doc, push);
-      case `${HCP_URI.grantRevoked}#response`: this.acknowledge(doc); return done(null);
-      default: return done(String(doc.type).endsWith("#response") ? null : this.error(doc, "unsupportedType", "The task is not supported."));
+    // framework: a type URI of a task family the provider serves, at a version it does not serve, is unsupportedVersion; a provider never serves another version silently
+    const m = TYPE_RE.exec(doc.type);
+    const slug = m?.[1] ?? "";
+    let ver = m?.[2] ?? "";
+    const response = m?.[3] !== undefined;
+    if (m !== null && KNOWN_FAMILIES.has(slug) && !HCP_SERVED[slug]!.includes(ver) && !response) {
+      if (!this.m("servesOtherVersion")) return done(this.error(doc, "unsupportedVersion", "The task version is not supported."));
+      ver = "0.1";
+    }
+    if (doc.type === `${HCP_URI.grantRevoked}#response`) { this.acknowledge(doc); return done(null); }
+    if (response || String(doc.type).endsWith("#response")) return done(null);
+    switch (slug) {
+      case "hcp/grants/request": return this.grantRequest(doc, push, ver);
+      case "hcp/entries/create": return done(this.entriesCreate(doc, ver));
+      case "hcp/entries/query": return done(this.entriesQuery(doc));
+      case "hcp/grants/revoke": return this.grantRevoke(doc, push);
+      case "hcp/grants/relinquish": return this.grantRelinquish(doc);
+      case "hcp/grants/renew": return done(this.grantRenew(doc));
+      case "hcp/grants/elect": return done(this.grantElect(doc));
+      case "hcp/grants/list": return done(this.grantList(doc));
+      case "hcp/grants/read-own": return done(this.grantReadOwn(doc));
+      default:
+        if (doc.type === HCP_URI.consentDecision) return this.consentDecision(doc, push);
+        return done(this.error(doc, "unsupportedType", "The task is not supported."));
     }
   }
 
@@ -210,32 +271,42 @@ export class HcpProviderModel {
   }
 
   // ---- hcp/grants/request -------------------------------------------------------------------------------------------------------------------------------
-  private grantRequest(req: Doc, push: Push[]): Handled {
+  private grantRequest(req: Doc, push: Push[], ver: string): Handled {
     const out = (reply: Doc): Handled => ({ reply, push });
+    const uri = hcpUri("hcp/grants/request", ver);
     // GR Errors: the payload fails the schema -> malformedRequest; an issuer that is not a registered client -> permissionDenied
-    if (!this.payloadOk(req, HCP_URI.grantRequest)) return out(this.malformed(req));
+    if (!this.payloadOk(req, uri)) return out(this.malformed(req));
     if (!this.clients.has(req.issuer)) return out(this.denied(req, "unregistered client"));
     const thread = String(req.threadId);
     const hold = this.holds.get(thread);
     if (hold === undefined) {
+      // GR 0.3 rule 8: a provider that cannot choose a Management Client MUST NOT hold the request and refuses it at once (0.1 and 0.2 hold it)
+      if (ver === "0.3" && this.managementClient === null && !this.m("noManagementClientCheck")) {
+        return out(this.error(req, "hcp/grants/request:managementClientNotConfigured", "No Management Client is configured.", false, { reason: "none", setWith: HCP_URI.mgmtClientSet }));
+      }
       // GR rule 1, SPEC 8.6 "a hold is a next step": a request awaiting the person is held and answered with trust-task-next-step, continuation resubmit, expects naming the request's Type URI
-      const h = this.newHold(req, thread);
+      const h = this.newHold(req, thread, ver);
       this.holds.set(thread, h);
       if (this.m("grantWithoutHold")) { h.state = "approved"; return out(this.grantResponse(req, h)); }
       this.askPerson(h, push);
-      return out(this.m("holdAsError") ? this.error(req, "taskFailed", "The request is held.") : this.holdReply(req));
+      return out(this.m("holdAsError") ? this.error(req, "taskFailed", "The request is held.") : this.holdReply(req, h));
     }
     // GR rule 3: matched by threadId and issuer; another issuer on a held or approved thread is permissionDenied, held request unaffected
     if (hold.issuer !== req.issuer && !this.m("anyIssuerCollects")) return out(this.denied(req, "other issuer"));
     // GR rule 6: a hold has a lifetime; when it passes the policy denies (SPEC 4.13.3 rule 5)
     if (hold.state === "pending" && this.now() - hold.createdAt > this.holdLifetimeMs && !this.m("holdNeverExpires")) hold.state = "expired";
     // GR rule 6 and Errors: a decline, an expired hold, any later resubmission on an ended thread: permissionDenied, never a next step
-    if (hold.state === "declined" || hold.state === "expired") return out(this.m("declineAsNextStep") && hold.state === "declined" ? this.holdReply(req) : this.denied(req, hold.state));
+    if (hold.state === "declined" || hold.state === "expired") return out(this.m("declineAsNextStep") && hold.state === "declined" ? this.holdReply(req, hold) : this.denied(req, hold.state));
     // GR rule 4 and Errors: a resubmission whose payload differs from the held request is malformedRequest; the held request is unaffected
     if (!same(req.payload, hold.payload) && !this.m("resubmitDifferentAccepted")) return out(this.malformed(req));
     if (hold.state === "pending") {
       if (this.m("reAskPerson")) this.askPerson(hold, push);
-      return out(this.m("holdAsError") ? this.error(req, "taskFailed", "The request is held.") : this.holdReply(req)); // GR rule 2: a further next step while the person has not decided
+      return out(this.m("holdAsError") ? this.error(req, "taskFailed", "The request is held.") : this.holdReply(req, hold)); // GR rule 2: a further next step while the person has not decided
+    }
+    if (hold.state === "awaitingElection") {
+      // GR 0.3 rule 7: the hold continues until the person elects or electBy passes; at electBy the grant is issued temporary and election is none
+      if (this.now() <= hold.electBy) return out(this.holdReply(req, hold));
+      this.issueGrant(hold, "temporary"); hold.election = "none"; hold.state = "approved";
     }
     if (hold.state === "approved") return out(this.grantResponse(req, hold)); // GR Response: the next resubmission after approval gets the response
     // state granted: GR "After approval"
@@ -244,45 +315,69 @@ export class HcpProviderModel {
     if ((grant === undefined || grant.status !== "active") && !this.m("resubmitAfterRevokeIssuesToken")) return out(this.denied(req, "grant not active"));
     return out(this.grantResponse(req, hold));
   }
-  private newHold(req: Doc, thread: string): Hold {
+  private newHold(req: Doc, thread: string, ver: string): Hold {
     const challenge = randomBytes(16).toString("hex");
-    return { thread, issuer: req.issuer, payload: req.payload, createdAt: this.now(), state: "pending", consent: { challenge, digest: digestMultibase({ taskType: HCP_URI.grantRequest, payload: req.payload, challenge }), thread: uuid() } };
+    const t = this.now();
+    // GR 0.3 rule 7: electBy is fixed when the request is put to the person, no earlier than the latest time the person can approve
+    return { thread, issuer: req.issuer, payload: req.payload, createdAt: t, state: "pending", ver, grantType: req.payload.grantType === "persistent" ? "persistent" : "temporary", electBy: t + this.holdLifetimeMs + HOUR_MS, consent: { challenge, digest: digestMultibase({ taskType: hcpUri("hcp/grants/request", ver), payload: req.payload, challenge }), thread: uuid() } };
   }
-  private holdReply(req: Doc): Doc {
-    return this.answer(req, HCP_URI.nextStep, { expects: [{ typeUri: `${HCP_URI.grantRequest}#request`, reason: "The request is with the person, who has not decided yet.", hint: { retryAfter: 1 } }], continuation: "resubmit", inResponseTo: { typeUri: `${HCP_URI.grantRequest}#request`, id: req.id } });
+  private holdReply(req: Doc, h: Hold): Doc {
+    const typeUri = `${hcpUri("hcp/grants/request", h.ver)}#request`;
+    const hint: Doc = { retryAfter: 1 };
+    if (h.ver === "0.3" && h.grantType === "persistent") hint.electBy = iso(h.electBy);
+    return this.answer(req, HCP_URI.nextStep, { expects: [{ typeUri, reason: "The request is with the person, who has not decided yet.", hint }], continuation: "resubmit", inResponseTo: { typeUri, id: req.id } });
   }
   /** The person is asked through the Management Client's task-consent exchange nested in the held thread (GR "The provider asks the person through its own modality": parentThreadId = the held threadId). */
   private askPerson(h: Hold, push: Push[]): void {
     if (this.managementClient === null) return;
-    const doc = this.envelope(this.managementClient, HCP_URI.consentRequest, h.consent.thread, { challenge: h.consent.challenge, taskType: HCP_URI.grantRequest, payloadDigest: h.consent.digest }, { parentThreadId: h.thread });
+    const doc = this.envelope(this.managementClient, HCP_URI.consentRequest, h.consent.thread, { challenge: h.consent.challenge, taskType: hcpUri("hcp/grants/request", h.ver), payloadDigest: h.consent.digest }, { parentThreadId: h.thread });
     push.push({ to: this.managementClient, doc });
+  }
+  /** Create the grant of a hold (once). */
+  private issueGrant(h: Hold, grantType: "temporary" | "persistent"): Grant {
+    const t = this.now();
+    const access: Doc[] = Array.isArray(h.payload.access) ? h.payload.access : [];
+    const expiresIn = typeof h.payload.expiresIn === "number" ? h.payload.expiresIn : 14_400;
+    const grant: Grant = {
+      grantId: uuid(), client: h.issuer, access, thread: h.thread, status: "active", grantType, expiresAt: grantType === "persistent" ? null : t + expiresIn * 1000, tokens: new Set(),
+      categories: new Set(access.flatMap((a) => (Array.isArray(a.categories) ? a.categories : []))),
+      purposes: new Set(access.flatMap((a) => (Array.isArray(a.purposes) ? a.purposes.map((p: Doc) => p.code) : []))),
+    };
+    this.grants.set(grant.grantId, grant);
+    this.grantIssuedAt.set(grant.grantId, t);
+    h.grantId = grant.grantId;
+    return grant;
+  }
+  /** The grant as the response and the list carry it (the shared Grant shape). */
+  private grantObject(grant: Grant): Doc {
+    const status = grant.status === "revoked" ? "revoked" : grant.expiresAt !== null && this.now() >= grant.expiresAt ? "expired" : "active";
+    return {
+      grantId: grant.grantId, subject: { id: "hcp-sub-oracle" }, authorizingPrincipal: { id: "hcp-sub-oracle" }, client: { id: grant.client, name: grant.client, operator: { id: "operator.example", name: "Oracle operator" } },
+      access: grant.access, scopes: [...grant.categories].map((c) => `hcp:${c}:read`), grantType: grant.grantType, issuedAt: iso(this.grantIssuedAt.get(grant.grantId) ?? this.now()), ...(grant.expiresAt === null ? {} : { expiresAt: iso(grant.expiresAt) }), status,
+    };
   }
   /** The response: the grant as approved and a freshly issued token (GR Response; After approval: the same grant, a new token, never a second grant). */
   private grantResponse(req: Doc, h: Hold): Doc {
     const t = this.now();
     let grant = h.grantId === undefined ? undefined : this.grants.get(h.grantId);
-    if (grant === undefined || this.m("secondGrantOnResubmit")) {
-      const access: Doc[] = Array.isArray(h.payload.access) ? h.payload.access : [];
-      const expiresIn = typeof h.payload.expiresIn === "number" ? h.payload.expiresIn : 14_400;
-      grant = {
-        grantId: uuid(), client: h.issuer, access, thread: h.thread, status: "active", expiresAt: t + expiresIn * 1000, tokens: new Set(),
-        categories: new Set(access.flatMap((a) => (Array.isArray(a.categories) ? a.categories : []))),
-        purposes: new Set(access.flatMap((a) => (Array.isArray(a.purposes) ? a.purposes.map((p: Doc) => p.code) : []))),
-      };
-      this.grants.set(grant.grantId, grant);
-      h.grantId = grant.grantId;
-    }
+    if (grant === undefined || this.m("secondGrantOnResubmit")) grant = this.issueGrant(h, "temporary");
+    const token = this.newToken(grant);
+    if (h.state !== "granted") { h.state = "granted"; h.respondedAt = t; }
+    return this.answer(req, `${hcpUri("hcp/grants/request", h.ver)}#response`, {
+      accessToken: token, tokenExpiresAt: iso(this.tokenExpiry(grant)), grant: this.grantObject(grant),
+      ...(h.ver === "0.3" && h.grantType === "persistent" ? { election: h.election ?? (grant.grantType === "persistent" ? "persistent" : "declined") } : {}),
+    });
+  }
+  private newToken(grant: Grant): string {
     const token = `hcp_at_${randomBytes(8).toString("hex")}_${++this.seq}`;
     grant.tokens.add(token);
     this.tokens.set(token, grant.grantId);
-    if (h.state !== "granted") { h.state = "granted"; h.respondedAt = t; }
-    return this.answer(req, `${HCP_URI.grantRequest}#response`, {
-      accessToken: token, tokenExpiresAt: iso(grant.expiresAt),
-      grant: {
-        grantId: grant.grantId, subject: { id: "hcp-sub-oracle" }, authorizingPrincipal: { id: "hcp-sub-oracle" }, client: { id: grant.client, name: grant.client, operator: { id: "operator.example", name: "Oracle operator" } },
-        access: grant.access, scopes: [...grant.categories].map((c) => `hcp:${c}:read`), grantType: "temporary", issuedAt: iso(t), expiresAt: iso(grant.expiresAt), status: "active",
-      },
-    });
+    return token;
+  }
+  /** A token never outlasts the grant's expiresAt nor the 24 hour maximum (grants/renew; grants/request Response). */
+  private tokenExpiry(grant: Grant): number {
+    const cap = this.now() + 86_400_000;
+    return grant.expiresAt === null ? cap : Math.min(grant.expiresAt, cap);
   }
 
   // ---- the person's decision (not spec text: the suite's choreography; the binding rule is SPEC 4.13.3 rule 2) --------------------------------------------
@@ -295,6 +390,10 @@ export class HcpProviderModel {
     if (hold === undefined || hold.state !== "pending") return out(this.denied(req, "no such referral"));
     // SPEC 4.13.3 rule 2 / 8.6: a decline is evidence the policy evaluates again; the policy denies, so nothing is granted
     hold.state = p.decision === "approve" || this.m("declinedStillGrants") ? "approved" : "declined";
+    // GR 0.3 rule 7 / grants/elect: where the request asked for persistent access, approval does not end the hold and no grant exists until the person elects (0.3 only)
+    if (hold.state === "approved" && hold.ver === "0.3" && hold.grantType === "persistent") {
+      if (this.m("persistentGrantAtApproval")) { this.issueGrant(hold, "temporary"); hold.election = "declined"; } else hold.state = "awaitingElection";
+    }
     return out(this.answer(req, `${HCP_URI.consentDecision}#response`, { status: p.decision === "approve" ? "granted" : "denied", payloadDigest: hold.consent.digest }));
   }
 
@@ -305,16 +404,18 @@ export class HcpProviderModel {
     const grant = id === undefined ? undefined : this.grants.get(id);
     if (grant === undefined) return this.m("unknownTokenAccepted") ? this.anyGrant(req) ?? this.invalidToken(req) : this.invalidToken(req);
     if (grant.status !== "active" && !this.m("revokedTokenStillWorks")) return this.invalidToken(req);
-    if (this.now() >= grant.expiresAt) return this.invalidToken(req);
+    if (grant.expiresAt !== null && this.now() >= grant.expiresAt) return this.invalidToken(req);
     if (grant.client !== req.issuer && !this.m("tokenNotBound")) return this.denied(req, "token issued to another client");
     return grant;
   }
   private anyGrant(req: Doc): Grant | undefined { void req; return [...this.grants.values()][0]; }
 
   // ---- hcp/entries/create -----------------------------------------------------------------------------------------------------------------------------------
-  private entriesCreate(req: Doc): Doc {
-    // EC Request: the schema is exact and the payload is schema-valid; anything else is malformedRequest
-    if (!this.payloadOk(req, HCP_URI.entriesCreate) || req.payload.schema !== "https://hcp.example/spec/entry/2.0") return this.malformed(req);
+  private entriesCreate(req: Doc, ver: string): Doc {
+    // EC Request: the schema is exact and the payload is schema-valid; anything else is malformedRequest. 0.2 REQUIRES `purpose` (EC 0.2 Request)
+    const uri = hcpUri("hcp/entries/create", ver);
+    const checked = ver === "0.2" && req.payload?.purpose === undefined && this.m("createPurposeOptional") ? { ...req, payload: { ...req.payload, purpose: "https://purposes.example/any" } } : req;
+    if (!this.payloadOk(checked, uri) || req.payload.schema !== "https://hcp.example/spec/entry/2.0") return this.malformed(req);
     const cats: string[] = req.payload.classification?.categories ?? [];
     if (req.payload.accessToken === undefined) {
       // EC Authorization (question 56): with no token the sender is authenticated by its proof as an enrolled Management Client; any other issuer is permissionDenied
@@ -322,13 +423,15 @@ export class HcpProviderModel {
     } else {
       const g = this.grantOfToken(req, req.payload.accessToken);
       if (!("grantId" in g)) return g;
+      // EC 0.2 Authorization (HCP 6.1.5.2): the purpose must be one the covering grant approves
+      if (ver === "0.2" && !g.purposes.has(req.payload.purpose) && !this.m("createPurposeNotApproved")) return this.denied(req, "purpose not approved");
       // EC Authorization: each category must be one the grant authorizes the caller to write; the grants here authorize read only
       const writes = g.access.filter((a: Doc) => Array.isArray(a.actions) && a.actions.includes("write")).flatMap((a: Doc) => a.categories ?? []);
       if (!cats.every((c) => writes.includes(c))) return this.denied(req, "category not writable");
     }
     const e: StoredEntry = { id: uuid(), ref: `ref-${++this.seq}`, categories: cats, value: String(req.payload.content?.value ?? ""), assertion: req.payload.assertion, createdAt: this.now() };
     this.entries.push(e);
-    return this.answer(req, `${HCP_URI.entriesCreate}#response`, { entry: { id: e.id, schema: req.payload.schema, subject: req.payload.subject, content: req.payload.content, assertion: req.payload.assertion, classification: req.payload.classification, record: { status: "active", version: 1, provenance: req.payload.record?.provenance } } });
+    return this.answer(req, `${hcpUri("hcp/entries/create", ver)}#response`, { entry: { id: e.id, schema: req.payload.schema, subject: req.payload.subject, content: req.payload.content, assertion: req.payload.assertion, classification: req.payload.classification, record: { status: "active", version: 1, provenance: req.payload.record?.provenance } } });
   }
 
   // ---- hcp/entries/query -----------------------------------------------------------------------------------------------------------------------------------
@@ -350,7 +453,7 @@ export class HcpProviderModel {
     const t = this.now();
     if (hits.length > 0) this.disclosed.set(g.grantId, (this.disclosed.get(g.grantId) ?? 0) + hits.length);
     return this.answer(req, `${HCP_URI.entriesQuery}#response`, {
-      entries: hits.map((e) => ({ ref: `${e.ref}-${g.grantId.slice(-6)}`, version: 1, standing: { assurance: "authenticated", confirmed: false }, useUntil: iso(Math.min(t + HOUR_MS, g.expiresAt)), assertion: e.assertion, content: { profile: "https://hcp.example/spec/content/text", value: e.value }, classification: { categories: e.categories } })),
+      entries: hits.map((e) => ({ ref: `${e.ref}-${g.grantId.slice(-6)}`, version: 1, standing: { assurance: "authenticated", confirmed: false }, useUntil: iso(g.expiresAt === null ? t + HOUR_MS : Math.min(t + HOUR_MS, g.expiresAt)), assertion: e.assertion, content: { profile: "https://hcp.example/spec/content/text", value: e.value }, classification: { categories: e.categories } })),
       retrievalId: uuid(), minimization: { method: "lexical" }, categoriesSearched: searched, directives: [], respondedAt: iso(t),
     });
   }
@@ -372,12 +475,92 @@ export class HcpProviderModel {
     if (grant.status === "revoked") {
       // RV Repeated requests: an already-revoked grant succeeds idempotently, with no second notice
       if (this.m("noticeOnRepeat")) this.notify(grant, push);
-      return out(this.answer(req, `${HCP_URI.grantRevoke}#response`, {}));
+      return out(this.m("repeatRevokeFails") ? this.denied(req, "already revoked") : this.answer(req, `${HCP_URI.grantRevoke}#response`, {}));
     }
+    // RV Repeated requests: revoking an expired grant succeeds with the empty response; the status stays expired and no notice is sent
+    if (grant.expiresAt !== null && this.now() >= grant.expiresAt) return out(this.answer(req, `${HCP_URI.grantRevoke}#response`, {}));
     grant.status = "revoked"; // RV Immediate: from here no request under the grant succeeds (checked in grantOfToken on every request)
     // RV Revocation rules, "Notice where a client holds context"; RN Delivery rules, "When a notice is sent": only if the client was disclosed entries under the grant
     if (this.m("noticeWithoutDisclosure") || ((this.disclosed.get(grant.grantId) ?? 0) > 0 && !this.m("noNotice"))) this.notify(grant, push);
     return out(this.answer(req, `${HCP_URI.grantRevoke}#response`, {})); // RV Response: the empty object; the notice is independent of it
+  }
+  // ---- hcp/grants/relinquish, renew, elect, list, read-own (grants/*/0.1, docs/42) ----------------------------------------------------------------------
+  /** grants/relinquish Authorization: the client relinquishes only the grant its token was issued under; a revocation, so the token fails afterwards and no notice goes to the relinquisher. */
+  private grantRelinquish(req: Doc): Handled {
+    const out = (reply: Doc): Handled => ({ reply, push: [] });
+    if (!this.payloadOk(req, HCP_URI.grantRelinquish)) return out(this.malformed(req));
+    const g = this.grantOfToken(req, req.payload.accessToken);
+    if (!("grantId" in g)) return out(g);
+    if (g.grantId !== req.payload.grantId && !this.m("relinquishAnyGrant")) return out(this.denied(req, "not the grant of the token"));
+    const target = this.grants.get(req.payload.grantId);
+    if (target === undefined) return out(this.denied(req, "unknown grant"));
+    const push: Push[] = [];
+    if (!this.m("relinquishKeepsGrant")) target.status = "revoked";
+    if (this.m("relinquishSendsNotice")) this.notify(target, push);
+    return { reply: this.answer(req, `${HCP_URI.grantRelinquish}#response`, {}), push };
+  }
+  /** grants/renew Authorization: the credential is the request's proof; only the client the grant was issued to renews it. Errors in the order of "When a grant can be renewed". */
+  private grantRenew(req: Doc): Doc {
+    if (!this.payloadOk(req, HCP_URI.grantRenew)) return this.malformed(req);
+    const grant = this.grants.get(req.payload.grantId);
+    if ((grant === undefined || grant.client !== req.issuer) && !(this.m("renewAnyIssuer") && grant !== undefined)) return this.denied(req, "not the client of the grant");
+    const g = grant!;
+    if (g.status === "revoked" && !this.m("renewRevokedIssues")) return this.error(req, "hcp/grants/renew:grantRevoked", "The grant was revoked.");
+    if (g.status === "active" && g.expiresAt !== null && this.now() >= g.expiresAt) return this.error(req, "hcp/grants/renew:grantExpired", "The grant has expired.");
+    const token = this.newToken(g);
+    const until = g.expiresAt ?? this.now() + 30 * 86_400_000;
+    const exp = this.m("renewOutlastsGrant") ? until + 86_400_000 : this.tokenExpiry(g);
+    return this.answer(req, `${HCP_URI.grantRenew}#response`, { accessToken: token, tokenExpiresAt: iso(exp), renewableUntil: iso(until) });
+  }
+  /** grants/elect: the Management Client's election for a request awaiting it (grants/request 0.3 rule 7). */
+  private grantElect(req: Doc): Doc {
+    if (!this.payloadOk(req, HCP_URI.grantElect)) return this.malformed(req);
+    if (req.payload.accessToken !== undefined) { const g = this.grantOfToken(req, req.payload.accessToken); return "grantId" in g ? this.denied(req, "context client token") : g; }
+    if (req.issuer !== this.managementClient && !this.m("electAnyone")) return this.denied(req, "not the management client");
+    const hold = this.holds.get(req.payload.requestThreadId);
+    const notAwaiting = (): Doc => this.error(req, "hcp/grants/elect:notAwaiting", "No request is awaiting an election.");
+    if (hold === undefined || hold.ver !== "0.3" || hold.grantType !== "persistent") return this.m("electNotAwaitingSucceeds") ? this.answer(req, `${HCP_URI.grantElect}#response`, { grantId: "urn:uuid:00000000-0000-4000-8000-000000000000", grantType: req.payload.grantType, expiresAt: null }) : notAwaiting();
+    if (hold.election !== undefined || hold.state === "granted" || (hold.state === "approved" && hold.grantId !== undefined)) {
+      const gr = hold.grantId === undefined ? undefined : this.grants.get(hold.grantId);
+      if (this.m("electRepeatAccepted") && gr !== undefined) return this.answer(req, `${HCP_URI.grantElect}#response`, { grantId: gr.grantId, grantType: gr.grantType, expiresAt: gr.expiresAt === null ? null : iso(gr.expiresAt) });
+      return this.error(req, "hcp/grants/elect:alreadyElected", "An election was already made.", false, { grantId: gr?.grantId, grantType: gr?.grantType });
+    }
+    if (hold.state !== "awaitingElection") return notAwaiting();
+    if (this.now() > hold.electBy) {
+      const gr = this.issueGrant(hold, "temporary"); hold.election = "none"; hold.state = "approved";
+      return this.error(req, "hcp/grants/elect:electionClosed", "The election came too late.", false, { grantId: gr.grantId });
+    }
+    const gr = this.issueGrant(hold, req.payload.grantType);
+    hold.election = req.payload.grantType === "persistent" ? "persistent" : "declined"; hold.state = "approved";
+    return this.answer(req, `${HCP_URI.grantElect}#response`, { grantId: gr.grantId, grantType: gr.grantType, expiresAt: gr.expiresAt === null ? null : iso(gr.expiresAt) });
+  }
+  /** grants/list: the Management Client lists the person's grants (default: active ones); a Context Client token lists only its own grant; anyone else is permissionDenied. */
+  private grantList(req: Doc): Doc {
+    if (!this.payloadOk(req, HCP_URI.grantList)) return this.malformed(req);
+    // grants/list Request: this provider issues no cursor, so any cursor is not one it issued (malformedRequest)
+    if (req.payload.cursor !== undefined) return this.malformed(req);
+    let grants: Grant[];
+    if (req.payload.accessToken !== undefined) {
+      const g = this.grantOfToken(req, req.payload.accessToken);
+      if (!("grantId" in g)) return g;
+      grants = this.m("listCrossClient") ? [...this.grants.values()] : [g as Grant];
+    } else if (req.issuer === this.managementClient || this.m("listAnyCaller")) grants = [...this.grants.values()];
+    else return this.denied(req, "neither the management client nor a token holder");
+    const want = typeof req.payload.status === "string" ? req.payload.status : "active";
+    const limit = typeof req.payload.limit === "number" ? req.payload.limit : 1000;
+    const shown = grants.map((g) => this.grantObject(g)).filter((g) => g.status === want).slice(0, limit);
+    return this.answer(req, `${HCP_URI.grantList}#response`, { grants: shown });
+  }
+  /** grants/read-own: the grant the token was issued under, with the client's directives (empty when none). */
+  private grantReadOwn(req: Doc): Doc {
+    if (!this.payloadOk(req, HCP_URI.grantReadOwn)) return this.malformed(req);
+    const g = this.grantOfToken(req, req.payload.accessToken);
+    if (!("grantId" in g)) return this.m("readOwnAnyClient") && g.type === HCP_URI.error && g.payload.code === "permissionDenied" ? this.readOwnOf(req, req.payload.accessToken) : g;
+    return this.answer(req, `${HCP_URI.grantReadOwn}#response`, { grant: this.grantObject(g as Grant), directives: [] });
+  }
+  private readOwnOf(req: Doc, token: string): Doc {
+    const g = this.grants.get(this.tokens.get(token) ?? "")!;
+    return this.answer(req, `${HCP_URI.grantReadOwn}#response`, { grant: this.grantObject(g), directives: [] });
   }
   /** RN Request: noticeId, grantId, revokedAt, addressed to the client (the provider's own carrier push). */
   private notify(grant: Grant, push: Push[]): void {
