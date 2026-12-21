@@ -18,7 +18,7 @@
 // text: its git commit and the vta-service crate version), VTI_HCP_VERSION (overrides the version text), VTI_HOST_TIMEOUT_MS (start-up bound).
 // Adapter spec options (after `?`, joined with `&`): `role=P|C|K` (default P) and `ceremony=1` (P only: a fresh VTA per scenario, the ceremony roles, the
 // tsp and didcomm-v2 bindings).
-import { VtiInprocessAdapter } from "../vti-inprocess/adapter.ts";
+import { VtiInprocessAdapter, retryAfterMs } from "../vti-inprocess/adapter.ts";
 import type { InprocessConfig } from "../vti-inprocess/adapter.ts";
 import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult, ValidatePayloadParams, ValidatePayloadResult } from "../../adapter/contract.ts";
 import { isObject } from "../../util/json.ts";
@@ -92,6 +92,11 @@ export class VtiHcpProvider extends VtiInprocessAdapter {
   override async connect(params: ConnectParams): Promise<ConnectResult> {
     this.peers.add(params.peer.vid);
     return super.connect(params);
+  }
+
+  /** The HCP host's operation budget runs on a manual clock (one operation a second per subject) that never moves on its own: move it by the wait the refusal states. */
+  protected override async waitRateLimit(body: string): Promise<void> {
+    await this.hctl("hcp/clock", { advanceSecs: Math.ceil(retryAfterMs(body) / 1000) });
   }
 
   override async reset(): Promise<void> {

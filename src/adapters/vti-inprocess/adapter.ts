@@ -515,6 +515,11 @@ export class VtiInprocessAdapter implements Adapter {
   }
 
   /** Deferred queries: the VTA's own `credential-exchange/pending-list`, asked by its operator (super admin). */
+  /** How the adapter waits out a rate-limited answer: sleeps the stated time. A host whose budget clock is manual (the HCP row) overrides this to move that clock. */
+  protected async waitRateLimit(body: string): Promise<void> {
+    await new Promise((ok) => setTimeout(ok, retryAfterMs(body)));
+  }
+
   private async deferralsNow(): Promise<number> {
     await this.load();
     const op = ed25519Signer(seedOf(OPERATOR_SEED));
@@ -529,7 +534,7 @@ export class VtiInprocessAdapter implements Adapter {
     let text = await res.text();
     // the VTA rate-limits the operator (`operations-subject`); a fast run of vectors snapshots once per vector, so wait the stated time and ask again (the answer is a read)
     for (let tries = 0; res.status === 429 && tries < 8; tries++) {
-      await new Promise((ok) => setTimeout(ok, retryAfterMs(text)));
+      await this.waitRateLimit(text);
       const t = Date.now();
       const again = signDocument({ id: `urn:uuid:${randomUUID()}`, type: PENDING_LIST_TYPE, issuer: op.did, recipient: this.vtaDid, issuedAt: new Date(Math.floor(t / 1000) * 1000).toISOString().replace(".000Z", "Z"), payload: {} }, op, { created: t });
       res = await fetch(`${this.baseUrl}/trust-tasks`, { method: "POST", headers, body: JSON.stringify(again), signal: AbortSignal.timeout(60_000) });
