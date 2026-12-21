@@ -188,6 +188,8 @@ export const HCP_BEHAVIOURAL_WATCH_T7: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-167": ["shareNotRecordedWhenRefused", "shareRefusedRecordedPermitted", "shareRefusedAnswersOk", "shareNeedsNoOnwardSharing"], "BH-HCP-168": ["shareDomainNotChecked"], "BH-HCP-169": ["sharePurposeNotChecked"],
   "BH-HCP-170": ["shareUnknownRefAllowed"], "BH-HCP-171": ["shareNotRecordedWhenAllowed"], "BH-HCP-172": ["tokenNotBound"], "BH-HCP-173": ["revokedTokenStillWorks"],
 };
+/** The mutants added in tranche 7 (docs/48): the share report's, the removal notice's and the fetch-request and grant-issued rules'. Probed in test/hcp-onescan.test.ts, test/hcp-removal-notice.test.ts and test/hcp-fetch.test.ts. */
+export const HCP_T7_MUTANT_IDS: readonly string[] = [...Object.keys(HCP_SHARE_MUTANTS), ...Object.keys(HCP_RN_MUTANTS), ...Object.keys(HCP_FETCH_MUTANTS)];
 /** The mutants added in tranche 5 (docs/46): the export, import and transfer engine's (hcp-transfer.ts). Probed in test/hcp-transfer.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T5. */
 export const HCP_T5_MUTANT_IDS: readonly HcpTransferMutant[] = HCP_TRANSFER_MUTANT_IDS;
 /** The mutants added in tranche 4 (docs/45): the governance engine's (hcp-governance.ts). Probed in test/hcp-governance.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T4. */
