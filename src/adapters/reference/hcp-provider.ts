@@ -29,6 +29,8 @@ import { HCP_ENTRY_MUTANTS, HCP_ENTRY_SERVED, HcpEntryEngine } from "./hcp-entri
 import type { EntryGrant } from "./hcp-entries.ts";
 import { HCP_AUDIT_MUTANTS, HCP_AUDIT_MUTANT_IDS, HCP_AUDIT_SERVED, HcpAuditEngine } from "./hcp-audit.ts";
 import type { AuditInput, HcpAuditMutant } from "./hcp-audit.ts";
+import { HCP_GOV_MUTANTS, HCP_GOV_MUTANT_IDS, HCP_GOV_SERVED, HcpGovernanceEngine } from "./hcp-governance.ts";
+import type { HcpGovMutant } from "./hcp-governance.ts";
 
 type Doc = Record<string, any>;
 const S = "https://trusttasks.org/spec/";
@@ -56,7 +58,7 @@ export const HCP_URI = {
 export const HCP_SERVED: Readonly<Record<string, readonly string[]>> = {
   "hcp/grants/request": ["0.1", "0.2", "0.3"], "hcp/entries/create": ["0.1", "0.2"], "hcp/entries/query": ["0.1"], "hcp/grants/revoke": ["0.1"], "hcp/grants/revoked": ["0.1"],
   "hcp/grants/relinquish": ["0.1"], "hcp/grants/renew": ["0.1"], "hcp/grants/elect": ["0.1"], "hcp/grants/list": ["0.1"], "hcp/grants/read-own": ["0.1"],
-  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED,
+  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED, ...HCP_GOV_SERVED,
 };
 /** The Type URI of a served task at a version. */
 export const hcpUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
@@ -67,6 +69,7 @@ const KNOWN_FAMILIES = new Set(Object.keys(HCP_SERVED));
 export const FIXED_DENIED_MESSAGE = "The request is not permitted.";
 const INVALID_TOKEN_MESSAGE = "The access token is not valid.";
 const HOUR_MS = 3_600_000;
+const HCP_GOV_URI = (slug: string): string => hcpUri(slug, "0.1");
 
 /** Deliberate defects of the model, each breaking one rule; a ceremony scenario or a model test must end `failed` / red for each (docs/40 section 3). */
 export const HCP_PROVIDER_MUTANTS = {
@@ -125,9 +128,13 @@ export const HCP_PROVIDER_MUTANTS = {
   listClientNameIsId: "names the client of a listed grant by its opaque identifier (grants/list 0.1 Rules carried from HCP, A recognizable name: client.name MUST be a name the person can recognize)",
   readOwnNoDirectives: "leaves the directives out of a read-own answer (grants/read-own 0.1 Response: directives is present, empty when none applies; question 42)",
   renewIssuesSecondGrant: "answers a renewal with a token under a second grant instead of the same grant (grants/renew 0.1 Rules: a renewal gets a token under the same grant; nothing else changes)",
+  // ---- tranche 4 (docs/45): the governance tasks, defined with their rules in hcp-governance.ts ----
+  ...HCP_GOV_MUTANTS,
   duplicateReexecuted: "executes a re-delivered document again instead of answering it with the original response (SPEC 7.2 item 11; entries/query 0.1 question 4: a re-delivered document with the same id and content is not executed twice)",
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
+/** The mutants added in tranche 4 (docs/45): the governance engine's (hcp-governance.ts). Probed in test/hcp-governance.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T4. */
+export const HCP_T4_MUTANT_IDS: readonly HcpGovMutant[] = HCP_GOV_MUTANT_IDS;
 /** The mutants added in tranche 3 (docs/44): the audit ones (hcp-audit.ts) and the discovery, list, read-own, renew and duplicate ones. Probed in test/hcp-audit.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T3. */
 export const HCP_T3_PROVIDER_MUTANT_IDS = ["discoveryOmitsServed", "discoveryAdvertisesUnserved", "listStatusIgnored", "listClientNameIsId", "readOwnNoDirectives", "renewIssuesSecondGrant", "duplicateReexecuted"] as const satisfies readonly HcpProviderMutant[];
 export type HcpT3Mutant = HcpAuditMutant | (typeof HCP_T3_PROVIDER_MUTANT_IDS)[number];
@@ -224,7 +231,7 @@ interface Hold {
   consent: { challenge: string; digest: string; thread: string };
   grantId?: string; respondedAt?: number;
 }
-interface Grant { grantId: string; client: string; access: Doc[]; categories: Set<string>; purposes: Set<string>; expiresAt: number | null; grantType: "temporary" | "persistent"; status: "active" | "revoked"; tokens: Set<string>; thread: string }
+interface Grant { grantId: string; client: string; access: Doc[]; categories: Set<string>; purposes: Set<string>; expiresAt: number | null; grantType: "temporary" | "persistent"; status: "active" | "revoked" | "expired"; tokens: Set<string>; thread: string; delegationId?: string }
 
 const isObj = (v: unknown): v is Doc => typeof v === "object" && v !== null && !Array.isArray(v);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
@@ -255,6 +262,10 @@ export class HcpProviderModel {
   private readonly notices = new Map<string, { grantId: string; client: string; acknowledged: boolean; sentAt: number }>();
   /** The audit log and the tasks that read it (hcp-audit.ts). */
   private readonly aud: HcpAuditEngine;
+  /** The governance tasks (hcp-governance.ts). */
+  private readonly gov: HcpGovernanceEngine;
+  /** The administrators of the provider unrestricted in scope (the deployment's: the harness's Management Client is one). */
+  private readonly adminSet = new Set<string>();
   /** The documents already executed, by id, with the original answer (SPEC 7.2 item 11: a re-delivered document with the same id and content is answered with the original and not executed again). */
   private readonly seen = new Map<string, { doc: string; reply: Doc | null }>();
   private readonly clientNames = new Map<string, string>();
@@ -281,6 +292,13 @@ export class HcpProviderModel {
       grantInfo: (id) => { const g = this.grants.get(id); return g === undefined ? undefined : { client: g.client, clientName: this.clientName(g.client), status: this.grantObject(g).status as "active" | "revoked" | "expired" }; },
       noticeInfo: (id) => { const n = [...this.notices.values()].find((x) => x.grantId === id); return n === undefined ? ((this.disclosed.get(id) ?? 0) > 0 || !this.grants.has(id) ? undefined : { owed: false, acknowledged: false, sentAt: 0 }) : { owed: true, acknowledged: n.acknowledged, sentAt: n.sentAt }; },
     });
+    this.gov = new HcpGovernanceEngine({
+      has: (id) => this.mutants.has(id), now: () => this.now(), providerId: () => this.did, answer: (r, t, p) => this.answer(r, t, p), error: (r, c, m, rt, d) => this.error(r, c, m, rt, d),
+      denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u), uri: hcpUri,
+      tokenCheck: (r, t) => { const g = this.grantOfToken(r, t); return "grantId" in g ? "grant" : g; }, config: () => this.managementClient, admins: () => [...this.adminSet],
+      audit: (e) => this.aud.append(e), endGrantsUnder: (id, push) => this.endGrantsUnder(id, push),
+    });
+    this.gov.wipe = () => this.ent.reset();
   }
   private m(id: HcpProviderMutant): boolean { return this.mutants.has(id); }
 
@@ -288,8 +306,10 @@ export class HcpProviderModel {
   registerClient(did: string, name = "Oracle Context Client"): void { this.clients.add(did); this.clientNames.set(did, name); }
   private clientName(did: string): string { return this.m("listClientNameIsId") ? did : this.clientNames.get(did) ?? "Oracle Context Client"; }
   /** Enrol the Management Client (not spec text: how the person's app is enrolled is the deployment's, EC/RV question 56 only says an enrolled one is authenticated by its proof). */
-  configure(managementClient: string | null): void { this.managementClient = managementClient; }
-  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.aud.reset(); this.seen.clear(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
+  configure(managementClient: string | null, more: { contextSources?: unknown; delegations?: unknown } = {}): void { this.managementClient = managementClient; this.gov.configure(more); }
+  /** Register an administrator of the provider, unrestricted in scope (deployment: not spec text, MCS Definitions leaves the access policy to the provider). */
+  registerAdmin(did: string): void { this.adminSet.add(did); }
+  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.aud.reset(); this.gov.reset(); this.adminSet.clear(); this.seen.clear(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
   /** Test hooks: the state the model keeps, read without a wire. */
   grantsHeld(): number { return this.grants.size; }
   consentRequestsSent(thread: string): number { return this.log.out.filter((d) => d.type === HCP_URI.consentRequest && d.parentThreadId === thread).length; }
@@ -362,6 +382,18 @@ export class HcpProviderModel {
       case "hcp/entries/hard-delete": return done(this.ent.hardDelete(doc));
       case "hcp/entries/restrict-purposes": return done(this.ent.restrictPurposes(doc));
       case "hcp/entries/set-categories": return done(this.ent.setCategories(doc));
+      case "hcp/directives/set": return done(this.gov.directiveSet(doc));
+      case "hcp/directives/list": return done(this.gov.directiveList(doc));
+      case "hcp/directives/remove": return done(this.gov.directiveRemove(doc));
+      case "hcp/rules/set": return done(this.gov.ruleSet(doc));
+      case "hcp/rules/list": return done(this.gov.ruleList(doc));
+      case "hcp/rules/remove": return done(this.gov.ruleRemove(doc));
+      case "hcp/context-sources/get": return done(this.gov.contextSourcesGet(doc));
+      case "hcp/context-sources/set": return done(this.gov.contextSourcesSet(doc));
+      case "hcp/management-client/get": return done(this.gov.managementClientGet(doc));
+      case "hcp/management-client/set": return done(this.gov.managementClientSet(doc));
+      case "hcp/delegations/list": return done(this.gov.delegationsList(doc));
+      case "hcp/delegations/end": return done(this.gov.delegationsEnd(doc, push));
       case "hcp/grants/revoke": return this.grantRevoke(doc, push);
       case "hcp/grants/relinquish": return this.grantRelinquish(doc);
       case "hcp/grants/renew": return done(this.grantRenew(doc));
@@ -452,6 +484,8 @@ export class HcpProviderModel {
       categories: new Set(access.flatMap((a) => (Array.isArray(a.categories) ? a.categories : []))),
       purposes: new Set(access.flatMap((a) => (Array.isArray(a.purposes) ? a.purposes.map((p: Doc) => p.code) : []))),
     };
+    const under = this.gov.delegationForNewGrant();
+    if (under !== undefined) grant.delegationId = under;
     this.grants.set(grant.grantId, grant);
     this.grantIssuedAt.set(grant.grantId, t);
     h.grantId = grant.grantId;
@@ -461,7 +495,7 @@ export class HcpProviderModel {
   }
   /** The grant as the response and the list carry it (the shared Grant shape). */
   private grantObject(grant: Grant): Doc {
-    const status = grant.status === "revoked" ? "revoked" : grant.expiresAt !== null && this.now() >= grant.expiresAt ? "expired" : "active";
+    const status = grant.status === "revoked" ? "revoked" : grant.status === "expired" ? "expired" : grant.expiresAt !== null && this.now() >= grant.expiresAt ? "expired" : "active";
     return {
       grantId: grant.grantId, subject: { id: "hcp-sub-oracle" }, authorizingPrincipal: { id: "hcp-sub-oracle" }, client: { id: grant.client, name: this.clientName(grant.client), operator: { id: "operator.example", name: "Oracle operator" } },
       access: grant.access, scopes: [...grant.categories].map((c) => `hcp:${c}:read`), grantType: grant.grantType, issuedAt: iso(this.grantIssuedAt.get(grant.grantId) ?? this.now()), ...(grant.expiresAt === null ? {} : { expiresAt: iso(grant.expiresAt) }), status,
@@ -545,6 +579,8 @@ export class HcpProviderModel {
       const writes = g.access.filter((a: Doc) => Array.isArray(a.actions) && a.actions.includes("write")).flatMap((a: Doc) => a.categories ?? []);
       if (!cats.every((c) => writes.includes(c)) && !this.m("readGrantMayWrite")) return this.denied(req, "category not writable");
     }
+    // CSS Changing the setting, rule 6: with an empty setting there is nowhere to put an entry; entries/create is refused with permissionDenied
+    if (this.gov.cleared() && !this.m("csClearedCreateAllowed")) return this.denied(req, "no context source");
     const issued = req.payload.accessToken === undefined ? null : this.tokens.get(req.payload.accessToken) ?? null;
     const e = this.ent.insert(req.payload, String(req.issuer), issued, this.now());
     const grant = issued === null ? undefined : this.grants.get(issued);
@@ -570,13 +606,14 @@ export class HcpProviderModel {
     const t = this.now();
     // QRY Response: each entry a Disclosure (hcp-entries.ts); directives is always present for a Context Client, empty when none applies (question 42)
     let disclosed: { entryId: string; version: number; useUntil: string; ref: string }[] = [];
-    const entries = this.ent.query(g as EntryGrant, req.payload.purpose, searched, String(req.payload.query), req.payload.maxEntries, (d) => { disclosed = d; });
+    // CSS Changing the setting, rules 2 and 6: a context that is not a source stops being entries, so a query returns none
+    const entries = this.gov.cleared() && !this.m("csClearKeepsEntries") ? [] : this.ent.query(g as EntryGrant, req.payload.purpose, searched, String(req.payload.query), req.payload.maxEntries, (d) => { disclosed = d; });
     const retrievalId = uuid();
     // QRY Side effects (0.1:39) and Repeated requests (0.1:340): the provider appends a context.read audit event for every query, with the retrieval's id and every entry disclosed, by id; never the query text (ARD Rules carried from HCP)
     this.aud.append({ type: "context.read", initiator: { role: "context-client", id: (g as Grant).client }, client: (g as Grant).client, grantId: (g as Grant).grantId, categories: searched, purpose: req.payload.purpose, retrievalId, disclosed, data: { maxEntries: req.payload.maxEntries ?? 5 }, queryText: String(req.payload.query) });
     return this.answer(req, `${HCP_URI.entriesQuery}#response`, {
       entries,
-      retrievalId, minimization: { method: "lexical" }, categoriesSearched: searched, ...(this.m("directivesOmitted") ? {} : { directives: [] }), respondedAt: iso(t),
+      retrievalId, minimization: { method: "lexical" }, categoriesSearched: searched, ...(this.m("directivesOmitted") ? {} : { directives: this.gov.directivesFor(entries.flatMap((e: Doc) => e.classification?.categories ?? [])) }), respondedAt: iso(t),
     });
   }
 
@@ -696,7 +733,7 @@ export class HcpProviderModel {
     if (!this.payloadOk(req, HCP_URI.grantReadOwn)) return this.malformed(req);
     const g = this.grantOfToken(req, req.payload.accessToken);
     if (!("grantId" in g)) return this.m("readOwnAnyClient") && g.type === HCP_URI.error && g.payload.code === "permissionDenied" ? this.readOwnOf(req, req.payload.accessToken) : g;
-    return this.answer(req, `${HCP_URI.grantReadOwn}#response`, { grant: this.grantObject(g as Grant), ...(this.m("readOwnNoDirectives") ? {} : { directives: [] }) });
+    return this.answer(req, `${HCP_URI.grantReadOwn}#response`, { grant: this.grantObject(g as Grant), ...(this.m("readOwnNoDirectives") ? {} : { directives: this.gov.directivesFor([...(g as Grant).categories], true) }) });
   }
   private readOwnOf(req: Doc, token: string): Doc {
     const g = this.grants.get(this.tokens.get(token) ?? "")!;
@@ -706,10 +743,19 @@ export class HcpProviderModel {
     this.aud.append({ type: "grant.revoked", initiator, client: grant.client, grantId: grant.grantId, categories: [...grant.categories] });
   }
   /** RN Request: noticeId, grantId, revokedAt, addressed to the client (the provider's own carrier push). */
-  private notify(grant: Grant, push: Push[]): void {
+  /** DLE Rules carried from HCP: every grant under an ended delegation ends at that moment (status expired), grant.expired is appended with data.reason delegation-ended, and each client that holds context is sent the notice with reason delegation-ended (question 17). */
+  private endGrantsUnder(delegationId: string, push: Push[]): void {
+    for (const g of this.grants.values()) {
+      if (g.delegationId !== delegationId || g.status !== "active") continue;
+      g.status = "expired";
+      this.aud.append({ type: "grant.expired", initiator: { role: "hcp-provider", id: this.did }, client: g.client, grantId: g.grantId, categories: [...g.categories], data: { reason: "delegation-ended" } });
+      if ((this.disclosed.get(g.grantId) ?? 0) > 0 && !this.m("dlgEndNoNotice")) this.notify(g, push, this.m("dlgNoticeReasonWrong") ? undefined : "delegation-ended");
+    }
+  }
+  private notify(grant: Grant, push: Push[], reason?: string): void {
     const noticeId = uuid();
     this.notices.set(noticeId, { grantId: grant.grantId, client: grant.client, acknowledged: false, sentAt: this.now() });
-    push.push({ to: grant.client, doc: this.envelope(grant.client, HCP_URI.grantRevoked, noticeId, { noticeId, grantId: grant.grantId, revokedAt: iso(this.now()) }) });
+    push.push({ to: grant.client, doc: this.envelope(grant.client, HCP_URI.grantRevoked, noticeId, { noticeId, grantId: grant.grantId, revokedAt: iso(this.now()), ...(reason === undefined ? {} : { reason }) }) });
   }
   /** RN Response: the client's acknowledgement is the empty response and is not answered. Only the notified client's acknowledgement counts (RN: the client acknowledges). */
   private acknowledge(doc: Doc): void {

@@ -22,6 +22,7 @@ export class HcpOracle {
   readonly model: HcpProviderModel;
   private readonly keys = new Map<string, ResolvedKey>();
   private readonly agents = new Set<string>();
+  private readonly admins = new Set<string>();
   private readonly byRole = new Map<string, string>();
   private readonly inbox = new Map<string, Doc[]>();
   private readonly signer = ed25519Signer(seedOf(PROVIDER_SEED));
@@ -40,6 +41,7 @@ export class HcpOracle {
     this.model.reset();
     this.inbox.clear();
     for (const a of this.agents) this.model.registerClient(a);
+    for (const a of this.admins) this.model.registerAdmin(a);
   }
 
   /** The routes the harness actors use: `hcp/actor` (register an identity), `hcp/configure`, `hcp/inbox`, `hcp/send`. */
@@ -47,7 +49,7 @@ export class HcpOracle {
     const b = body as Doc;
     switch (path) {
       case "hcp/actor": return this.registerActor(String(b.name), String(b.kind), Number(b.seed));
-      case "hcp/configure": this.model.configure(typeof b.managementClient === "string" ? b.managementClient : null); return { ok: true };
+      case "hcp/configure": this.model.configure(typeof b.managementClient === "string" ? b.managementClient : null, { contextSources: b.contextSources, delegations: b.delegations }); return { ok: true };
       case "hcp/inbox": return { documents: this.inbox.get(this.byRole.get(String(b.as)) ?? String(b.as)) ?? [] };
       case "hcp/send": {
         const h = this.model.handle(b.doc as Doc);
@@ -65,7 +67,7 @@ export class HcpOracle {
     const vm = kind === "agent" ? `${did}#key-0` : s.verificationMethod;
     this.keys.set(vm, { publicKey: s.publicKey, purposes: ["authentication", "assertionMethod"] });
     this.byRole.set(role, did);
-    if (kind === "agent") { this.agents.add(did); this.model.registerClient(did); }
+    if (kind === "agent") { this.agents.add(did); this.model.registerClient(did); } else { this.admins.add(did); this.model.registerAdmin(did); }
     return { did, verificationMethod: vm, kind };
   }
 }
