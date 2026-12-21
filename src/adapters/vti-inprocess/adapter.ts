@@ -173,6 +173,12 @@ const DEVICE_REGISTER_TYPE = "https://trusttasks.org/spec/device/register/0.2";
 
 const unsupported = (what: string): Error => new Error(`not supported by the VTI in-process adapter: ${what}`);
 
+/** The wait a rate-limited answer asks for (`retryAfterSecs`, default one second, at most ten), in milliseconds. */
+export function retryAfterMs(body: string): number {
+  const v = parseJson(body)?.retryAfterSecs;
+  return (typeof v === "number" && v > 0 ? Math.min(v, 10) : 1) * 1000 + 100;
+}
+
 function parseJson(text: string): Record<string, unknown> | undefined {
   try {
     const v: unknown = JSON.parse(text);
@@ -519,8 +525,16 @@ export class VtiInprocessAdapter implements Adapter {
       { created: now },
     );
     const headers = { "content-type": "application/json", authorization: `Bearer ${await this.bearer(op.did, "admin")}` };
-    const res = await fetch(`${this.baseUrl}/trust-tasks`, { method: "POST", headers, body: JSON.stringify(doc), signal: AbortSignal.timeout(60_000) });
-    const text = await res.text();
+    let res = await fetch(`${this.baseUrl}/trust-tasks`, { method: "POST", headers, body: JSON.stringify(doc), signal: AbortSignal.timeout(60_000) });
+    let text = await res.text();
+    // the VTA rate-limits the operator (`operations-subject`); a fast run of vectors snapshots once per vector, so wait the stated time and ask again (the answer is a read)
+    for (let tries = 0; res.status === 429 && tries < 8; tries++) {
+      await new Promise((ok) => setTimeout(ok, retryAfterMs(text)));
+      const t = Date.now();
+      const again = signDocument({ id: `urn:uuid:${randomUUID()}`, type: PENDING_LIST_TYPE, issuer: op.did, recipient: this.vtaDid, issuedAt: new Date(Math.floor(t / 1000) * 1000).toISOString().replace(".000Z", "Z"), payload: {} }, op, { created: t });
+      res = await fetch(`${this.baseUrl}/trust-tasks`, { method: "POST", headers, body: JSON.stringify(again), signal: AbortSignal.timeout(60_000) });
+      text = await res.text();
+    }
     const body = parseJson(text);
     const payload = body !== undefined && isObject(body.payload) ? body.payload : undefined;
     if (res.status !== 200 || payload === undefined || !Array.isArray(payload.pending)) {
