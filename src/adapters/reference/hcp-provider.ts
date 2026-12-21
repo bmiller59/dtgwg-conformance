@@ -105,6 +105,8 @@ export const HCP_PROVIDER_MUTANTS = {
   listAnyCaller: "lists the grants for a caller that is neither the Management Client nor a token holder (grants/list Authorization)",
   listCrossClient: "lists every client's grants to a Context Client token holder, not only its own (grants/list: no cross-client disclosure)",
   readOwnAnyClient: "answers read-own to a client other than the one the token was issued to (grants/read-own Authorization; token binding, question 22)",
+  contextTokenMayRevoke: "lets a Context Client revoke its own grant with its access token on grants/revoke (grants/revoke Authorization: a Management Client's task; a Context Client token is permissionDenied)",
+  readGrantMayWrite: "accepts an entries/create under a token whose grant authorizes read only, for a category the grant does not let the caller write (entries/create Authorization)",
   repeatRevokeFails: "answers a repeat revocation of an already-revoked grant with an error instead of the empty response (grants/revoke Repeated requests)",
   permissionMessageVaries: "puts the reason into the permissionDenied message (SPEC 8.2.1; Errors tables: one fixed message whatever the reason)",
 } as const;
@@ -112,7 +114,7 @@ export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
 /** The mutants added for the grant lifecycle (docs/42): probed in test/hcp-lifecycle.test.ts and watched by the BH-HCP scenarios in HCP_BEHAVIOURAL_WATCH. */
 export const HCP_LIFECYCLE_MUTANT_IDS = [
   "servesOtherVersion", "noManagementClientCheck", "persistentGrantAtApproval", "createPurposeOptional", "createPurposeNotApproved", "electAnyone", "electRepeatAccepted", "electNotAwaitingSucceeds",
-  "relinquishAnyGrant", "relinquishKeepsGrant", "relinquishSendsNotice", "renewAnyIssuer", "renewRevokedIssues", "renewOutlastsGrant", "listAnyCaller", "listCrossClient", "readOwnAnyClient", "repeatRevokeFails",
+  "relinquishAnyGrant", "relinquishKeepsGrant", "relinquishSendsNotice", "renewAnyIssuer", "renewRevokedIssues", "renewOutlastsGrant", "listAnyCaller", "listCrossClient", "readOwnAnyClient", "repeatRevokeFails", "contextTokenMayRevoke", "readGrantMayWrite",
 ] as const satisfies readonly HcpProviderMutant[];
 export type HcpLifecycleMutant = (typeof HCP_LIFECYCLE_MUTANT_IDS)[number];
 export const HCP_PROVIDER_MUTANT_IDS = Object.keys(HCP_PROVIDER_MUTANTS) as HcpProviderMutant[];
@@ -427,7 +429,7 @@ export class HcpProviderModel {
       if (ver === "0.2" && !g.purposes.has(req.payload.purpose) && !this.m("createPurposeNotApproved")) return this.denied(req, "purpose not approved");
       // EC Authorization: each category must be one the grant authorizes the caller to write; the grants here authorize read only
       const writes = g.access.filter((a: Doc) => Array.isArray(a.actions) && a.actions.includes("write")).flatMap((a: Doc) => a.categories ?? []);
-      if (!cats.every((c) => writes.includes(c))) return this.denied(req, "category not writable");
+      if (!cats.every((c) => writes.includes(c)) && !this.m("readGrantMayWrite")) return this.denied(req, "category not writable");
     }
     const e: StoredEntry = { id: uuid(), ref: `ref-${++this.seq}`, categories: cats, value: String(req.payload.content?.value ?? ""), assertion: req.payload.assertion, createdAt: this.now() };
     this.entries.push(e);
@@ -465,10 +467,11 @@ export class HcpProviderModel {
     if (req.payload.accessToken !== undefined) {
       // RV Authorization: this task carries revocation by a Management Client only; a Context Client token is refused with permissionDenied whichever grant it names
       const g = this.grantOfToken(req, req.payload.accessToken);
-      return out("grantId" in g ? this.denied(req, "context client token") : g);
+      if (!("grantId" in g) || !this.m("contextTokenMayRevoke")) return out("grantId" in g ? this.denied(req, "context client token") : g);
+    } else if (req.issuer !== this.managementClient && !this.m("anyoneMayRevoke")) {
+      // RV Authorization (HCP 6.1.9, question 56): only the enrolled Management Client may revoke; any other caller is permissionDenied
+      return out(this.denied(req, "not the management client"));
     }
-    // RV Authorization (HCP 6.1.9, question 56): only the enrolled Management Client may revoke; any other caller is permissionDenied
-    if (req.issuer !== this.managementClient && !this.m("anyoneMayRevoke")) return out(this.denied(req, "not the management client"));
     const grant = this.grants.get(req.payload.grantId);
     // RV Repeated requests (question 15): an unknown grantId is permissionDenied
     if (grant === undefined) return out(this.m("revokeUnknownSucceeds") ? this.answer(req, `${HCP_URI.grantRevoke}#response`, {}) : this.denied(req, "unknown grant"));

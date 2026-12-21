@@ -14,6 +14,10 @@ export const T = {
   grantsList: `${S}hcp/grants/list/0.1`,
   entriesCreate: `${S}hcp/entries/create/0.1`,
   entriesQuery: `${S}hcp/entries/query/0.1`,
+  grantsRelinquish: `${S}hcp/grants/relinquish/0.1`,
+  grantsRenew: `${S}hcp/grants/renew/0.1`,
+  grantsElect: `${S}hcp/grants/elect/0.1`,
+  grantsReadOwn: `${S}hcp/grants/read-own/0.1`,
   consentRequest: `${S}task-consent/request/0.1`,
   consentDecision: `${S}task-consent/decision/0.2`,
   nextStep: `${S}trust-task-next-step/0.1`,
@@ -48,17 +52,21 @@ export function buildDocument(signer: Ed25519Signer, o: BuildOptions): Record<st
 }
 
 /** The grant request of the demo: read access to one category for one purpose. */
-export function grantRequestPayload(purpose: string = PURPOSE): Record<string, unknown> {
-  return { access: [{ type: "https://hcp.example/spec/authorization/context-access", actions: ["read"], categories: ["preferences"], purposes: [{ code: purpose, description: "Book travel the way you like it" }] }] };
+export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temporary" | "persistent"): Record<string, unknown> {
+  return { access: [{ type: "https://hcp.example/spec/authorization/context-access", actions: ["read"], categories: ["preferences"], purposes: [{ code: purpose, description: "Book travel the way you like it" }] }], ...(grantType === undefined ? {} : { grantType }) };
 }
+/** The Type URI of a task of the family at a version (the actors send older and newer versions where a scenario asks, docs/42). */
+export const taskUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
 
-export function entryPayload(value: string): Record<string, unknown> {
+export function entryPayload(value: string, o: { token?: string; purpose?: string; category?: string } = {}): Record<string, unknown> {
   return {
+    ...(o.token === undefined ? {} : { accessToken: o.token }),
+    ...(o.purpose === undefined ? {} : { purpose: o.purpose }),
     schema: "https://hcp.example/spec/entry/2.0",
     subject: { id: "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6a80" },
     content: { profile: "https://hcp.example/spec/content/text", value },
     assertion: { declarationType: "person-declared" },
-    classification: { categories: ["preferences"] },
+    classification: { categories: [o.category ?? "preferences"] },
     record: { provenance: { source: "person-input" } },
   };
 }

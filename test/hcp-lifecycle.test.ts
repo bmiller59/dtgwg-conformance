@@ -134,6 +134,15 @@ const PROBES: Record<HcpLifecycleMutant, (w: World) => Promise<void>> = {
     const r = (await readOwn(w, g.token))!;
     assert.equal(r.payload.grant.grantId, g.grantId); assert.deepEqual(r.payload.directives, []);
   },
+  async contextTokenMayRevoke(w) {
+    const g = await w.grant();
+    assert.ok(isDenied(await w.send(w.doc(w.client, HCP_URI.grantRevoke, { grantId: g.grantId, accessToken: g.token }))), "a Context Client's token on grants/revoke");
+    assert.equal(code(await w.query(g.token)), `${HCP_URI.entriesQuery}#response`, "the grant is untouched");
+  },
+  async readGrantMayWrite(w) {
+    const g = await w.grant();
+    assert.ok(isDenied(await w.send(w.doc(w.client, HCP_URI.entriesCreate, { ...ENTRY("seat"), accessToken: g.token }))), "a read-only grant does not let the caller write");
+  },
   async repeatRevokeFails(w) {
     const g = await w.grant();
     assert.equal((await w.revoke(g.grantId))!.type, `${HCP_URI.grantRevoke}#response`);

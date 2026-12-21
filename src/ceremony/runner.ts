@@ -184,6 +184,20 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     const ok = docs.length > 0 && docs.some((d) => (want.type === undefined || d.type === want.type) && (want.code === undefined || want.code.split("|").includes(String(d.payload?.code)))) && (want.status === undefined || lr.status === want.status);
     return ok ? { id, ok: true, detail: `the answer to ${lr.step} was ${docs.map((d) => `${String(d.type).split("/").slice(-3).join("/")}${d.payload?.code === undefined ? "" : ` ${d.payload.code}`}`).join(", ")} (HTTP ${lr.status})` } : fail(`the answer to ${lr.step} was ${docs.length === 0 ? "none" : docs.map((d) => `${String(d.type)} ${String(d.payload?.code ?? "")}`).join(", ")} (HTTP ${lr.status}); expected ${JSON.stringify(want)}`);
   }
+  if (c.agree !== undefined) {
+    const read = async (x: { at: string; thread: string; type: string }): Promise<unknown> => {
+      const r = await ctx.who[x.at]!.a.observe({ query: "received", threadId: thread(ctx, x.thread, step), type: x.type });
+      const last = (r.documents ?? []).at(-1);
+      if (last === undefined) return undefined;
+      let cur: unknown = (JSON.parse(last) as { payload?: unknown }).payload;
+      for (const k of c.agree!.member.split(".")) cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[k] : undefined;
+      return cur;
+    };
+    const [x, y] = [await read(c.agree.a), await read(c.agree.b)];
+    if (x === undefined || y === undefined) return fail(`${x === undefined ? c.agree.a.at : c.agree.b.at} holds no ${x === undefined ? c.agree.a.type : c.agree.b.type} to read ${c.agree.member} from`);
+    const eq = JSON.stringify(x) === JSON.stringify(y);
+    return eq === (c.agree.equal !== false) ? { id, ok: true, detail: `${c.agree.member} ${eq ? "agrees" : "differs"} across the two documents` } : fail(`${c.agree.member} ${eq ? "is the same" : "differs"} in the two documents (${JSON.stringify(x)} and ${JSON.stringify(y)}), expected ${c.agree.equal !== false ? "the same" : "different"}`);
+  }
   const at = ctx.who[c.at!]!;
   // an executor that issues one request per approver (each its own signed document with its own id) has each approver file its request under that id:
   // a `received` or `ceremony` check at a participant that was asked reads the thread of the request it was sent

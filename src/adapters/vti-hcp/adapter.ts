@@ -23,7 +23,7 @@ import type { InprocessConfig } from "../vti-inprocess/adapter.ts";
 import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult } from "../../adapter/contract.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
-import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, entryPayload, grantRequestPayload, queryPayload, signerFor } from "./documents.ts";
+import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, entryPayload, grantRequestPayload, queryPayload, signerFor, taskUri } from "./documents.ts";
 import type { Identity } from "./documents.ts";
 
 export const HCP_NAME = "verifiable-trust-infrastructure-hcp";
@@ -33,6 +33,9 @@ export const HCP_CEREMONY = "FC-HCP";
 /** The step kinds of the two actors (`Capabilities.initiates`). */
 export const CLIENT_KINDS = ["grants-request", "entries-query", "revoked-ack"] as const;
 export const MANAGER_KINDS = ["consent-decision", "entries-create", "grants-revoke"] as const;
+/** The step kinds both actors can build for the behavioural group BH-HCP (docs/42): the scenario chooses which actor sends which document, including the wrong one. */
+export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-create", "grants-revoke", "grants-relinquish", "grants-renew", "grants-elect", "grants-list", "grants-read-own"] as const;
+export const BEHAVIOURAL_GROUP = "BH-HCP";
 
 export interface HcpConfig extends InprocessConfig {
   /** The ceremony track: a fresh VTA per `reset`, the FC-HCP roles and the tsp and didcomm-v2 bindings. */
@@ -40,6 +43,8 @@ export interface HcpConfig extends InprocessConfig {
   ctl?: Ctl;
 }
 
+/** A response to `hcp/grants/request` of any version. */
+const isGrantResponse = (type: unknown): boolean => typeof type === "string" && /\/hcp\/grants\/request\/\d+\.\d+#response$/.test(type);
 const parse = (s: string): Record<string, unknown> | undefined => { try { const v: unknown = JSON.parse(s); return isObject(v) ? v : undefined; } catch { return undefined; } };
 
 /** The provider: VTI's VTA. Behaves as the in-process row for everything but the HCP carriers (`send` for a registered actor) and `hcp.configure`. */
@@ -66,7 +71,7 @@ export class VtiHcpProvider extends VtiInprocessAdapter {
       version: `${c.version}; ${HCP_ROW_LABEL}`,
       bindings: [...c.bindings, ...(ceremony ? ["tsp", "didcomm-v2", "didcomm"] : [])],
       optional: [...c.optional, ...(ceremony ? ["trigger.hcpSetup"] : [])],
-      ceremonyRoles: [...(c.ceremonyRoles ?? []), ...(ceremony ? [{ ceremony: HCP_CEREMONY, roles: ["provider"] }] : [])],
+      ceremonyRoles: [...(c.ceremonyRoles ?? []), ...(ceremony ? [{ ceremony: HCP_CEREMONY, roles: ["provider"] }, { ceremony: BEHAVIOURAL_GROUP, roles: ["provider"] }] : [])],
     };
   }
 
@@ -134,8 +139,8 @@ export class HcpActor implements Adapter {
       tierMax: 1,
       bindings: this.role === "client" ? ["tsp"] : ["didcomm-v2", "didcomm"],
       supportedTypes: [],
-      initiates: this.role === "client" ? [...CLIENT_KINDS] : [...MANAGER_KINDS],
-      ceremonyRoles: [{ ceremony: HCP_CEREMONY, roles: [this.role] }],
+      initiates: [...new Set([...(this.role === "client" ? CLIENT_KINDS : MANAGER_KINDS), ...BEHAVIOURAL_KINDS])],
+      ceremonyRoles: [{ ceremony: HCP_CEREMONY, roles: [this.role] }, { ceremony: BEHAVIOURAL_GROUP, roles: [this.role] }],
       optional: ["clockFree", "initiate", "peer.connect", "observe.received", "observe.ceremony", "transportIdentity"],
       notOffered: {},
       carriers: [],
@@ -187,11 +192,11 @@ export class HcpActor implements Adapter {
   }
 
   protected latestToken(): string | undefined {
-    for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.grantsRequest}#response` && isObject(h.doc.payload) && typeof h.doc.payload.accessToken === "string") return h.doc.payload.accessToken;
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && typeof h.doc.payload.accessToken === "string") return h.doc.payload.accessToken;
     return undefined;
   }
   protected latestGrantId(): string | undefined {
-    for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.grantsRequest}#response` && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && typeof h.doc.payload.grant.grantId === "string") return h.doc.payload.grant.grantId;
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && typeof h.doc.payload.grant.grantId === "string") return h.doc.payload.grant.grantId;
     return undefined;
   }
 
@@ -205,9 +210,11 @@ export class HcpActor implements Adapter {
       return { threadId: doc.threadId, documents: [JSON.stringify(doc)], sent: false };
     };
     const t = p.thread === undefined ? {} : { threadId: p.thread };
+    const ver = str("version");
+    const bool = (k: string): boolean => a[k] === true;
     switch (p.kind) {
       case "grants-request":
-        return mk({ type: T.grantsRequest, recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE), ...t });
+        return mk({ type: taskUri("hcp/grants/request", ver ?? "0.1"), recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE, str("grantType") as "temporary" | "persistent" | undefined), ...t });
       case "entries-query": {
         const token = str("token") ?? this.latestToken();
         if (token === undefined) throw new Error("entries-query: this client holds no access token");
@@ -224,12 +231,36 @@ export class HcpActor implements Adapter {
         if (req === undefined || !isObject(req.payload)) throw new Error(`consent-decision: no task-consent/request for thread ${p.thread} reached this client's inbox`);
         return mk({ type: T.consentDecision, recipient: p.to, payload: { challenge: req.payload.challenge, payloadDigest: req.payload.payloadDigest, decision: str("decision") ?? "approve" }, purpose: "assertionMethod" });
       }
-      case "entries-create":
-        return mk({ type: T.entriesCreate, recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat"), ...t });
+      case "entries-create": {
+        const version = ver ?? "0.1";
+        const purpose = version === "0.2" && !bool("omitPurpose") ? str("purpose") ?? PURPOSE : undefined;
+        return mk({ type: taskUri("hcp/entries/create", version), recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat", { ...(str("token") === undefined ? {} : { token: str("token")! }), ...(purpose === undefined ? {} : { purpose }), ...(str("category") === undefined ? {} : { category: str("category")! }) }), ...t });
+      }
       case "grants-revoke": {
         const grantId = str("grantId") ?? this.latestGrantId();
         if (grantId === undefined) throw new Error("grants-revoke: no grant is known to this actor");
-        return mk({ type: T.grantsRevoke, recipient: p.to, payload: { grantId }, ...t });
+        return mk({ type: T.grantsRevoke, recipient: p.to, payload: { grantId, ...(str("token") === undefined ? {} : { accessToken: str("token") }) }, ...t });
+      }
+      case "grants-relinquish": {
+        const token = str("token") ?? this.latestToken(), grantId = str("grantId") ?? this.latestGrantId();
+        if (token === undefined || grantId === undefined) throw new Error("grants-relinquish: this actor holds no grant and token");
+        return mk({ type: T.grantsRelinquish, recipient: p.to, payload: { grantId, accessToken: token }, ...t });
+      }
+      case "grants-renew": {
+        const grantId = str("grantId") ?? this.latestGrantId();
+        if (grantId === undefined) throw new Error("grants-renew: no grant is known to this actor");
+        return mk({ type: T.grantsRenew, recipient: p.to, payload: { grantId }, ...t });
+      }
+      case "grants-elect": {
+        if (str("requestThreadId") === undefined) throw new Error("grants-elect: requestThreadId is required");
+        return mk({ type: T.grantsElect, recipient: p.to, payload: { requestThreadId: str("requestThreadId"), grantType: str("grantType") ?? "persistent", ...(str("token") === undefined ? {} : { accessToken: str("token") }) }, ...t });
+      }
+      case "grants-list":
+        return mk({ type: T.grantsList, recipient: p.to, payload: { ...(str("token") === undefined ? {} : { accessToken: str("token") }), ...(str("status") === undefined ? {} : { status: str("status") }) }, ...t });
+      case "grants-read-own": {
+        const token = str("token") ?? this.latestToken();
+        if (token === undefined) throw new Error("grants-read-own: this actor holds no access token");
+        return mk({ type: T.grantsReadOwn, recipient: p.to, payload: { accessToken: token }, ...t });
       }
       default:
         throw new Error(`unknown step kind ${p.kind}`);

@@ -70,6 +70,8 @@ export interface Check {
   stored?: { kind: string; count: number };
   /** The recipient's answer to the newest `replay` of this step (`code` may list alternatives joined with `|`; `type` is the answer's type; `status` the transport status). */
   reply?: { code?: string; type?: string; status?: number };
+  /** Two documents agree (or, with `equal: false`, differ) in one payload member (dotted path): the newest document of `type` that reached each named participant on each captured thread. Used where a rule is about two answers, such as one fixed refusal message whatever the reason. */
+  agree?: { a: { at: string; thread: string; type: string }; b: { at: string; thread: string; type: string }; member: string; equal?: boolean };
   /** The delivery receipt for the credential `step` issued carries the digest of that credential, on the credential's thread, at the issuer. */
   receiptMatches?: { step: string };
 }
@@ -140,12 +142,17 @@ function receivedProblems(v: unknown, path: string, who: Set<string>): string[] 
 function checkProblems(c: unknown, path: string, who: Set<string>, stepIds: Set<string>): string[] {
   if (!isObj(c)) return [`${path}: not an object`];
   const out: string[] = [];
-  const kinds = ["ceremony", "received", "stored", "receiptMatches", "reply"].filter((k) => c[k] !== undefined);
-  if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply (got ${kinds.join(", ") || "none"})`);
+  const kinds = ["ceremony", "received", "stored", "receiptMatches", "reply", "agree"].filter((k) => c[k] !== undefined);
+  if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply, agree (got ${kinds.join(", ") || "none"})`);
   if (c.at !== undefined && !who.has(String(c.at))) out.push(`${path}.at: ${String(c.at)} is not a participant`);
-  if (c.at === undefined && c.receiptMatches === undefined && c.reply === undefined) out.push(`${path}: at is required`);
+  if (c.at === undefined && c.receiptMatches === undefined && c.reply === undefined && c.agree === undefined) out.push(`${path}: at is required`);
   if (c.ceremony !== undefined && !(CEREMONY_STATES as readonly string[]).includes(String(c.ceremony))) out.push(`${path}.ceremony: unknown state ${String(c.ceremony)}`);
   if (isObj(c.stored) && (typeof c.stored.kind !== "string" || !Number.isInteger(c.stored.count))) out.push(`${path}.stored: kind and integer count`);
+  if (c.agree !== undefined) {
+    const ag = c.agree as unknown;
+    const side = (x: unknown): boolean => isObj(x) && who.has(String(x.at)) && typeof x.thread === "string" && typeof x.type === "string";
+    if (!isObj(ag) || !side(ag.a) || !side(ag.b) || typeof ag.member !== "string") out.push(`${path}.agree: {a, b: {at (participant), thread, type}, member}`);
+  }
   if (isObj(c.receiptMatches) && !stepIds.has(String(c.receiptMatches.step))) out.push(`${path}.receiptMatches.step: no step ${String(c.receiptMatches.step)}`);
   return out;
 }
@@ -155,7 +162,7 @@ export function validateScenarioFile(f: unknown): string[] {
   if (!isObj(f)) return ["not an object"];
   const out: string[] = [];
   if (f.format !== SCENARIO_FORMAT) out.push(`format must be ${SCENARIO_FORMAT}`);
-  if (typeof f.group !== "string" || !/^FC-[A-Z]{3}$/.test(f.group)) out.push("group must be FC-<three capitals>");
+  if (typeof f.group !== "string" || !/^(FC|BH)-[A-Z]{3}$/.test(f.group)) out.push("group must be FC-<three capitals> (ceremony) or BH-<three capitals> (behavioural scenarios on the same runner, docs/42)");
   if (f.family !== "ceremony-scenarios") out.push("family must be ceremony-scenarios");
   if (f.evidence !== EVIDENCE_KIND) out.push(`evidence must be ${EVIDENCE_KIND}`);
   if (!isObj(f.ceremony) || typeof f.ceremony.name !== "string" || !isChannel(f.ceremony.channel)) out.push("ceremony: {name, channel (proposed or candidate), choreography}");
@@ -166,7 +173,7 @@ export function validateScenarioFile(f: unknown): string[] {
     const p = `scenarios[${i}]`;
     if (!isObj(s)) { out.push(`${p}: not an object`); continue; }
     const id = String(s.id);
-    if (!/^FC-[A-Z]{3}-\d{3}$/.test(id) || !id.startsWith(`${String(f.group)}-`)) out.push(`${p}.id: <group>-<NNN>, got ${id}`);
+    if (!/^(FC|BH)-[A-Z]{3}-\d{3}$/.test(id) || !id.startsWith(`${String(f.group)}-`)) out.push(`${p}.id: <group>-<NNN>, got ${id}`);
     if (seen.has(id)) out.push(`${p}.id: duplicate ${id}`);
     seen.add(id);
     out.push(...recordErrors(s, p));
