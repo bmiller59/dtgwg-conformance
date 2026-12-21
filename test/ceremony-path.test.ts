@@ -13,6 +13,8 @@ describe("ceremony payload paths", () => {
     assert.equal(readPath(doc, "events.0.participants.initiator.role"), "management-client");
     assert.equal(readPath(doc, "events.9.eventType"), undefined);
     assert.equal(readPath(doc, "nothing.here"), undefined);
+    assert.equal(readPath(doc, "events.-1.grantId"), "g2");
+    assert.equal(readPath(doc, "events.-9.grantId"), undefined);
   });
   it("selects the first element whose member has the value, or all of them", () => {
     assert.equal(readPath(doc, "events.[eventType=context.read].grantId"), "g1");

@@ -186,14 +186,14 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     return ok ? { id, ok: true, detail: `the answer to ${lr.step} was ${docs.map((d) => `${String(d.type).split("/").slice(-3).join("/")}${d.payload?.code === undefined ? "" : ` ${d.payload.code}`}`).join(", ")} (HTTP ${lr.status})` } : fail(`the answer to ${lr.step} was ${docs.length === 0 ? "none" : docs.map((d) => `${String(d.type)} ${String(d.payload?.code ?? "")}`).join(", ")} (HTTP ${lr.status}); expected ${JSON.stringify(want)}`);
   }
   if (c.agree !== undefined) {
-    const read = async (x: { at: string; thread: string; type: string; nth?: number }): Promise<unknown> => {
+    const read = async (x: { at: string; thread: string; type: string; nth?: number }, member: string): Promise<unknown> => {
       const r = await ctx.who[x.at]!.a.observe({ query: "received", threadId: thread(ctx, x.thread, step), type: x.type });
       const last = (r.documents ?? []).at(x.nth ?? -1);
       if (last === undefined) return undefined;
       let cur: unknown = (JSON.parse(last) as { payload?: unknown }).payload;
-      return readPath(cur, c.agree!.member);
+      return readPath(cur, member);
     };
-    const [x, y] = [await read(c.agree.a), await read(c.agree.b)];
+    const [x, y] = [await read(c.agree.a, c.agree.member), await read(c.agree.b, c.agree.memberB ?? c.agree.member)];
     if (x === undefined || y === undefined) return fail(`${x === undefined ? c.agree.a.at : c.agree.b.at} holds no ${x === undefined ? c.agree.a.type : c.agree.b.type} to read ${c.agree.member} from`);
     const eq = JSON.stringify(x) === JSON.stringify(y);
     return eq === (c.agree.equal !== false) ? { id, ok: true, detail: `${c.agree.member} ${eq ? "agrees" : "differs"} across the two documents` } : fail(`${c.agree.member} ${eq ? "is the same" : "differs"} in the two documents (${JSON.stringify(x)} and ${JSON.stringify(y)}), expected ${c.agree.equal !== false ? "the same" : "different"}`);

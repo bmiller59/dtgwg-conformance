@@ -71,7 +71,7 @@ export interface Check {
   /** The recipient's answer to the newest `replay` of this step (`code` may list alternatives joined with `|`; `type` is the answer's type; `status` the transport status). */
   reply?: { code?: string; type?: string; status?: number };
   /** Two documents agree (or, with `equal: false`, differ) in one payload member (dotted path): the newest document of `type` that reached each named participant on each captured thread. Used where a rule is about two answers, such as one fixed refusal message whatever the reason. `nth` picks the document in arrival order (0 the first, -1 the newest, the default). */
-  agree?: { a: { at: string; thread: string; type: string; nth?: number }; b: { at: string; thread: string; type: string; nth?: number }; member: string; equal?: boolean };
+  agree?: { a: { at: string; thread: string; type: string; nth?: number }; b: { at: string; thread: string; type: string; nth?: number }; member: string; /** The member of `b` where it is not the one of `a` (docs/44: an id named differently in two documents). */ memberB?: string; equal?: boolean };
   /**
    * A member of a document that reached `at` on `thread` (docs/43): the newest of `type` (or the `nth`, 0 the first, -1 the newest), read by a dotted path under `payload` (an array
    * element by its index). Exactly one test: `equals` a JSON value (null included), `present`, `absent`, an array of `length`, an array that `includes` (or `excludes`) a value (an element equal to it, or an object element whose `type` is it). The path may select from an array by a member's value (src/ceremony/path.ts, docs/44). For rules about what an answer carries or leaves out.

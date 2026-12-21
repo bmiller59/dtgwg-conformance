@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Reading a member of a received document's payload by a path (the `payload` and `agree` checks and `$received` of the ceremony runner, docs/43 and docs/44).
-// A path is dotted segments (`entry.classification.categories.0`; an array element by its index). A segment in square brackets selects from an array by a member's value:
+// A path is dotted segments (`entry.classification.categories.0`; an array element by its index, a negative index counting from the end). A segment in square brackets selects from an array by a member's value:
 // `[eventType=grant.issued]` is the first element whose `eventType` is the string `grant.issued` (the value may itself contain dots), and `[*eventType=grant.issued]` is the
 // array of every element that matches, so a check can count them (`length`). A segment that finds nothing leaves the whole path absent (undefined).
 
@@ -32,7 +32,8 @@ export function readPath(root: unknown, path: string): unknown {
       if (!Array.isArray(cur)) return undefined;
       const hits = cur.filter((e) => isObj(e) && String(e[sel[2]!]) === sel[3]);
       cur = sel[1] === "*" ? hits : hits[0];
-    } else cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[seg] : undefined;
+    } else if (Array.isArray(cur) && /^-\d+$/.test(seg)) cur = cur[cur.length + Number(seg)]; // a negative index counts from the end: -1 is the last element
+    else cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[seg] : undefined;
   }
   return cur;
 }
