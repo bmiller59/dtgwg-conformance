@@ -58,7 +58,7 @@ Scenarios read the answer's members with the ceremony check `payload` (`type`, `
 - Credential-invalid on create (ECR-08), and the audit rows (EGT-06, EQ-07), which need the audit read of tranche 3.
 - Conflict resolution of other entries on confirm (ECF-03), refusal of a category a provider does not support (draft spec question 11), delegations, the `version` member of get, and the standing of an entry re-confirmed after revision.
 - Rules that need time or a second client.
-- Tranches 3 (audit and disclosures), 4 (governance) and 5 (export, import, transfer), and the client-side class C rows.
+- Tranche 3 (audit and disclosures, [44](44-hcp-behavioural-audit.md)) covers the audit rows; tranches 4 (governance) and 5 (export, import, transfer), and the client-side class C rows.
 
 Draft spec questions 08 to 11 (in the run record's `draft-issues/spec-questions/`, DRAFT, NOT FILED) record the points the text does not settle.
 

@@ -8,7 +8,7 @@ What each folder holds, in more detail than the README's folder overview. Every 
 
 | Path | What it holds |
 |---|---|
-| `vectors/` | The test vectors (JSON), one file per group, generated. `vectors/ceremony-scenarios/` holds the ceremony scenarios; `vectors/bh-hcp/` holds the behavioural HCP scenarios (docs/42, docs/43); `vectors/imported/` holds task-force fixtures copied unchanged (checksums in `vectors/imported/PROVENANCE.json`). |
+| `vectors/` | The test vectors (JSON), one file per group, generated. `vectors/ceremony-scenarios/` holds the ceremony scenarios; `vectors/bh-hcp/` holds the behavioural HCP scenarios (docs/42, docs/43, docs/44); `vectors/imported/` holds task-force fixtures copied unchanged (checksums in `vectors/imported/PROVENANCE.json`). |
 | `vectors-src/` | Hand-written generator inputs and the vector id ledger (`id-ledger.json`). |
 | `schema/` | JSON Schema for the vector and scenario formats. |
 | `exceptions/` | Recorded differences (`exceptions.json`), each with a reason, an owner and an expiry date; flaky vectors (`quarantine.json`). |
