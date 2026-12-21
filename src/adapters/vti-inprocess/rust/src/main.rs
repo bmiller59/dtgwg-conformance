@@ -494,7 +494,8 @@ async fn main() {
             .route("/ctl/hcp/send", post(hcp::send))
             .route("/ctl/hcp/inbox", post(hcp::inbox))
             .route("/ctl/hcp/clock", post(hcp::clock_advance))
-            .route("/ctl/hcp/state", post(hcp::state));
+            .route("/ctl/hcp/state", post(hcp::state))
+            .route("/ctl/hcp/validate-payload", post(hcp::validate_payload));
     }
     let app = app.with_state(host.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind control port");

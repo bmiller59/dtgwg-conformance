@@ -20,7 +20,7 @@
 // tsp and didcomm-v2 bindings).
 import { VtiInprocessAdapter } from "../vti-inprocess/adapter.ts";
 import type { InprocessConfig } from "../vti-inprocess/adapter.ts";
-import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult } from "../../adapter/contract.ts";
+import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult, ValidatePayloadParams, ValidatePayloadResult } from "../../adapter/contract.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
 import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, entryPayload, grantRequestPayload, queryPayload, signerFor } from "./documents.ts";
@@ -41,6 +41,16 @@ export interface HcpConfig extends InprocessConfig {
 }
 
 const parse = (s: string): Record<string, unknown> | undefined => { try { const v: unknown = JSON.parse(s); return isObject(v) ? v : undefined; } catch { return undefined; } };
+
+/**
+ * What the host's `/ctl/hcp/validate-payload` is asked for a document (pure): the schema key VTI's schema index uses (the bare Type URI for a request, the
+ * URI with `#response` for a response; a bare type is a request) and the payload. The envelope is not sent: the check is on the payload only.
+ */
+export function payloadCheckRequest(document: Record<string, unknown>): { type: string; payload: unknown } {
+  const type = document["type"];
+  if (typeof type !== "string") throw new Error("validatePayload: the document has no `type`");
+  return { type: type.endsWith("#request") ? type.slice(0, -"#request".length) : type, payload: document["payload"] };
+}
 
 /** The provider: VTI's VTA. Behaves as the in-process row for everything but the HCP carriers (`send` for a registered actor) and `hcp.configure`. */
 export class VtiHcpProvider extends VtiInprocessAdapter {
@@ -65,7 +75,8 @@ export class VtiHcpProvider extends VtiInprocessAdapter {
       platform: HCP_PLATFORM,
       version: `${c.version}; ${HCP_ROW_LABEL}`,
       bindings: [...c.bindings, ...(ceremony ? ["tsp", "didcomm-v2", "didcomm"] : [])],
-      optional: [...c.optional, ...(ceremony ? ["trigger.hcpSetup"] : [])],
+      // `payloadValidate`: the payload check is VTI's own (its schema index and the checker its dispatch gate uses, called through the host).
+      optional: [...c.optional, "payloadValidate", ...(ceremony ? ["trigger.hcpSetup"] : [])],
       ceremonyRoles: [...(c.ceremonyRoles ?? []), ...(ceremony ? [{ ceremony: HCP_CEREMONY, roles: ["provider"] }] : [])],
     };
   }
@@ -84,6 +95,14 @@ export class VtiHcpProvider extends VtiInprocessAdapter {
     if (action !== "hcp.configure") return super.trigger(action, args);
     await this.hctl("hcp/configure", { managementClient: args.managementClient ?? null, contextSources: args.contextSources ?? true });
     return { documents: [] };
+  }
+
+  /** Helper layer: the verdict of VTI's own payload check (`vti_specs::schema_index` + `vta_sdk::schema_cache::check`, run in the host). A type VTI holds no schema for is an error, never a verdict. */
+  async validatePayload(params: ValidatePayloadParams): Promise<ValidatePayloadResult> {
+    const req = payloadCheckRequest(params.document);
+    const r = await this.hctl("hcp/validate-payload", req);
+    if (r.known !== true) throw new Error(`VTI's schema index holds no payload schema for ${req.type}`);
+    return { valid: r.valid === true, ...(typeof r.reason === "string" ? { reason: r.reason } : {}) };
   }
 
   override async send(params: SendParams): Promise<SendResult> {
