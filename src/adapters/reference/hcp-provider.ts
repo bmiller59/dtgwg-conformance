@@ -31,7 +31,7 @@ import { HCP_AUDIT_MUTANTS, HCP_AUDIT_MUTANT_IDS, HCP_AUDIT_SERVED, HcpAuditEngi
 import type { AuditInput, HcpAuditMutant } from "./hcp-audit.ts";
 import { HCP_GOV_MUTANTS, HCP_GOV_MUTANT_IDS, HCP_RN_MUTANTS, HCP_GOV_SERVED, HcpGovernanceEngine } from "./hcp-governance.ts";
 import type { HcpGovMutant } from "./hcp-governance.ts";
-import { HCP_SHARE_MUTANTS, HCP_SHARE_SERVED, HcpShareEngine } from "./hcp-onescan.ts";
+import { HCP_FETCH_MUTANTS, HCP_FETCH_SERVED, HCP_SHARE_MUTANTS, HCP_SHARE_SERVED, HcpShareEngine } from "./hcp-onescan.ts";
 import { HCP_TRANSFER_MUTANTS, HCP_TRANSFER_MUTANT_IDS, HCP_TRANSFER_SERVED, HcpTransferEngine } from "./hcp-transfer.ts";
 import type { HcpTransferMutant } from "./hcp-transfer.ts";
 
@@ -45,6 +45,8 @@ export const HCP_URI = {
   grantRevoke: `${S}hcp/grants/revoke/0.1`,
   grantRevoked: `${S}hcp/grants/revoked/0.1`,
   removalNotice: `${S}hcp/management-client/removal-notice/0.1`,
+  fetchRequest: `${S}hcp/grants/fetch-request/0.1`,
+  grantIssued: `${S}hcp/grants/issued/0.1`,
   grantRelinquish: `${S}hcp/grants/relinquish/0.1`,
   grantRenew: `${S}hcp/grants/renew/0.1`,
   grantElect: `${S}hcp/grants/elect/0.1`,
@@ -62,7 +64,7 @@ export const HCP_URI = {
 export const HCP_SERVED: Readonly<Record<string, readonly string[]>> = {
   "hcp/grants/request": ["0.1", "0.2", "0.3"], "hcp/entries/create": ["0.1", "0.2"], "hcp/entries/query": ["0.1"], "hcp/grants/revoke": ["0.1"], "hcp/grants/revoked": ["0.1"],
   "hcp/grants/relinquish": ["0.1"], "hcp/grants/renew": ["0.1"], "hcp/grants/elect": ["0.1"], "hcp/grants/list": ["0.1"], "hcp/grants/read-own": ["0.1"],
-  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED, ...HCP_GOV_SERVED, ...HCP_TRANSFER_SERVED, ...HCP_SHARE_SERVED,
+  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED, ...HCP_GOV_SERVED, ...HCP_TRANSFER_SERVED, ...HCP_SHARE_SERVED, ...HCP_FETCH_SERVED,
 };
 /** The Type URI of a served task at a version. */
 export const hcpUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
@@ -162,6 +164,7 @@ export const HCP_PROVIDER_MUTANTS = {
   ...HCP_CLOCK_MUTANTS,
   // ---- tranche 7 (docs/48): the four families a single scan reaches (shares/report here, defined with its rules in hcp-onescan.ts) ----
   ...HCP_SHARE_MUTANTS,
+  ...HCP_FETCH_MUTANTS,
   duplicateReexecuted: "executes a re-delivered document again instead of answering it with the original response (SPEC 7.2 item 11; entries/query 0.1 question 4: a re-delivered document with the same id and content is not executed twice)",
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
@@ -321,6 +324,8 @@ interface Hold {
   election?: "persistent" | "declined" | "none";
   consent: { challenge: string; digest: string; thread: string };
   grantId?: string; respondedAt?: number;
+  /** The site whose request the provider fetched (grants/fetch-request): the grant is pushed to it. */
+  fetchedFrom?: string;
 }
 interface Grant { grantId: string; client: string; access: Doc[]; categories: Set<string>; purposes: Set<string>; expiresAt: number | null; grantType: "temporary" | "persistent"; status: "active" | "revoked" | "expired"; tokens: Set<string>; thread: string; delegationId?: string }
 
@@ -515,6 +520,7 @@ export class HcpProviderModel {
       case "hcp/delegations/list": return done(this.gov.delegationsList(doc));
       case "hcp/delegations/end": return done(this.gov.delegationsEnd(doc, push));
       case "hcp/shares/report": return done(this.shr.report(doc));
+      case "hcp/grants/fetch-request": return this.fetchRequest(doc, push);
       case "hcp/grants/revoke": return this.grantRevoke(doc, push);
       case "hcp/grants/relinquish": return this.grantRelinquish(doc);
       case "hcp/grants/renew": return done(this.grantRenew(doc));
@@ -601,6 +607,58 @@ export class HcpProviderModel {
     if ((grant === undefined || grant.status !== "active") && !this.m("resubmitAfterRevokeIssuesToken")) return out(this.denied(req, "grant not active"));
     return out(this.grantResponse(req, hold));
   }
+  // ---- hcp/grants/fetch-request and hcp/grants/issued (docs/48) -----------------------------------------------------------------------------------------------
+  /** The site's offers, by requestId: what the site would hand over when the provider asks (leg B). The model cannot call an actor, so the site registers its signed request here beforehand (deployment, not spec text). */
+  private readonly offers = new Map<string, { site: string; request: Doc; handedOver: boolean }>();
+  registerOffer(requestId: string, request: Doc, site?: string): void { this.offers.set(requestId, { site: site ?? String(request.issuer), request, handedOver: false }); }
+  /** GFR leg A: authorization, the two legs, the checks of the fetched request, then the request is held as the site's own. */
+  private fetchRequest(req: Doc, push: Push[]): Handled {
+    const out = (reply: Doc): Handled => ({ reply, push });
+    const uri = HCP_URI.fetchRequest, p = req.payload;
+    const refuse = (code: string, retryable: boolean, details?: Doc): Handled => out(this.error(req, `hcp/grants/fetch-request:${code}`, "The request cannot be fetched.", retryable, details));
+    if (!this.payloadOk(req, uri)) return out(this.malformed(req));
+    // GFR Errors, Request: leg A without sitePeerDid is malformedRequest
+    if (typeof p.sitePeerDid !== "string" && !this.m("fetchSitePeerDidOptional")) return out(this.malformed(req));
+    // GFR Authorization leg A: the Management Client in effect, or a candidate where none is in effect; a Context Client never fetches a request
+    const candidates = [...this.adminSet];
+    const allowed = this.managementClient !== null ? req.issuer === this.managementClient : candidates.includes(String(req.issuer));
+    if (!allowed && !this.m("fetchAnyone")) return out(this.denied(req, "not the management client"));
+    // GFR Errors, GR 0.3 rule 8: no Management Client in effect and more than one candidate: managementClientNotConfigured (reason ambiguous), nothing is fetched
+    if (this.managementClient === null && candidates.length > 1 && !this.m("fetchAmbiguousHeld")) return refuse("managementClientNotConfigured", false, { reason: "ambiguous", setWith: HCP_URI.mgmtClientSet });
+    const site = typeof p.sitePeerDid === "string" ? p.sitePeerDid : [...this.offers.values()][0]?.site ?? "";
+    // leg B: the provider asks the site for the request under requestId (the request goes to the site's inbox as the site would receive it)
+    push.push({ to: site, doc: this.envelope(site, `${HCP_URI.fetchRequest}#request`, uuid(), { requestId: p.requestId, ...(this.m("fetchLegBCarriesSitePeerDid") ? { sitePeerDid: site } : {}) }) });
+    const offer = this.offers.get(String(p.requestId));
+    // GFR Authorization leg B: the site hands over once, to whichever provider asks first under a requestId it issued; otherwise the provider could not obtain the request (notFetched, retryable)
+    if (offer === undefined || offer.site !== site || (offer.handedOver && !this.m("fetchHandedOverTwice"))) return refuse("notFetched", true);
+    offer.handedOver = true;
+    const f = offer.request;
+    // GFR Holding the fetched request, items 1 to 3: its proof, type, recipient and payload verify as a request received, and its issuer is sitePeerDid; any failure is invalidRequest and nothing is held
+    const m = TYPE_RE.exec(String(f.type));
+    const bad = !isObj(f.proof) || (!verifyDocumentProof(f, { nowMs: this.now(), resolve: this.resolve }).valid && !this.m("fetchProofNotChecked")) || m === null || m[1] !== "hcp/grants/request" || !HCP_SERVED["hcp/grants/request"]!.includes(m[2]!)
+      || (f.recipient !== this.did && !this.m("fetchRecipientNotChecked")) || (f.issuer !== site && !this.m("fetchIssuerNotChecked")) || !this.payloadOk(f, hcpUri("hcp/grants/request", m[2]!));
+    if (bad) return refuse("invalidRequest", false);
+    // the request is the site's own: held while the person decides, put to the person through the Management Client, with no next step to the site
+    const inner: Push[] = [];
+    const held = this.grantRequest(f, inner, m![2]!);
+    if (held.reply !== null && held.reply.type === HCP_URI.error) return out(held.reply);
+    const hold = this.holds.get(String(f.threadId));
+    if (hold !== undefined) hold.fetchedFrom = site;
+    push.push(...inner);
+    if (this.m("fetchNextStepToSite") && held.reply !== null) push.push({ to: site, doc: held.reply });
+    return out(this.answer(req, `${HCP_URI.fetchRequest}#response`, { requestThreadId: f.threadId, ...(this.m("fetchResponseCarriesGrant") ? { grant: { grantId: "withheld" } } : {}) }));
+  }
+  /** GIS Delivery 1, 2, 5, 6: once the person approved a fetched request the grant goes to the site, whole as the signed response; a decline sends nothing. */
+  private pushIssued(hold: Hold, push: Push[]): void {
+    const site = hold.fetchedFrom!;
+    if (hold.state === "declined" && this.m("issuedOnDecline")) { push.push({ to: site, doc: this.envelope(site, `${HCP_URI.grantIssued}#request`, uuid(), { response: this.envelope(site, `${hcpUri("hcp/grants/request", hold.ver)}#response`, hold.thread, {}) }) }); return; }
+    if (hold.state !== "approved" || this.m("issuedNotPushed")) return;
+    const asReq = { issuer: hold.issuer, threadId: hold.thread, id: uuid() };
+    const response = this.grantResponse(asReq, hold);
+    if (this.m("issuedSecondGrant")) this.issueGrant(hold, "temporary");
+    const to = this.m("issuedToManagementClient") && this.managementClient !== null ? this.managementClient : site;
+    push.push({ to, doc: this.envelope(to, `${HCP_URI.grantIssued}#request`, uuid(), { response }) });
+  }
   private newHold(req: Doc, thread: string, ver: string): Hold {
     const challenge = randomBytes(16).toString("hex");
     const t = this.now();
@@ -684,6 +742,7 @@ export class HcpProviderModel {
     if (hold.state === "approved" && hold.ver === "0.3" && hold.grantType === "persistent") {
       if (this.m("persistentGrantAtApproval")) { this.issueGrant(hold, "temporary"); hold.election = "declined"; } else hold.state = "awaitingElection";
     }
+    if (hold.fetchedFrom !== undefined) this.pushIssued(hold, push);
     return out(this.answer(req, `${HCP_URI.consentDecision}#response`, { status: p.decision === "approve" ? "granted" : "denied", payloadDigest: hold.consent.digest }));
   }
 

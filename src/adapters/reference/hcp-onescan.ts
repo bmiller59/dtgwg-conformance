@@ -80,3 +80,24 @@ export class HcpShareEngine {
     return this.h.denied(req, "the grant did not allow the share");
   }
 }
+
+/** Deliberate defects of the fetch-request and grant-issued rules (hcp/grants/fetch-request 0.1, hcp/grants/issued 0.1, docs/48); a model probe in test/hcp-fetch.test.ts and a BH-HCP scenario each. */
+export const HCP_FETCH_MUTANTS = {
+  fetchAnyone: "takes a leg A fetch-request from a Context Client (GFR Authorization, Errors: leg A from an issuer that is not the Management Client in effect is permissionDenied; a Context Client never fetches a request)",
+  fetchSitePeerDidOptional: "takes a leg A fetch-request that names no sitePeerDid and fetches from the one site it knows (GFR Request, Errors: leg A without sitePeerDid is malformedRequest)",
+  fetchLegBCarriesSitePeerDid: "puts sitePeerDid in the leg B request it sends the site (GFR Request: in leg B the site is the recipient, so the payload does not name it again; requestId only)",
+  fetchHandedOverTwice: "has the site hand a request over a second time under the same requestId and holds it again (GFR Authorization leg B, Repeated requests: the site hands over at most once; a second scan gets notFetched)",
+  fetchIssuerNotChecked: "holds a fetched request whose issuer is not sitePeerDid (GFR Holding the fetched request item 3: the issuer must be sitePeerDid, else invalidRequest, nothing held)",
+  fetchRecipientNotChecked: "holds a fetched request addressed to another provider (GFR Holding the fetched request item 2: the recipient must be this provider, else invalidRequest)",
+  fetchProofNotChecked: "holds a fetched request whose proof does not verify (GFR Holding the fetched request item 2: its proof must verify, else invalidRequest)",
+  fetchResponseCarriesGrant: "answers leg A with the grant response members as well as the thread (GFR Holding the fetched request: the Management Client MUST NOT receive the access token or the grant through this task)",
+  fetchNextStepToSite: "sends the site a next step while the person decides (GFR Holding the fetched request: the provider does not send the site a next step; the site waits for the push)",
+  fetchAmbiguousHeld: "holds the fetched request when several candidates exist and none is named (GFR Errors: managementClientNotConfigured, details.reason ambiguous, details.setWith; nothing is fetched)",
+  issuedNotPushed: "never pushes the grant of a fetched request once the person approved (GIS Delivery 1: the provider MUST send the push for a request it fetched)",
+  issuedToManagementClient: "pushes the grant of a fetched request to the Management Client instead of the site (GIS Delivery 2: only to the client's notice VID, to no other VID; GFR: the token goes only to the site)",
+  issuedSecondGrant: "issues a second grant when the push is made (GIS Delivery 5: neither a retry nor a resubmission issues a second grant)",
+  issuedOnDecline: "pushes a response to the site when the person declined (GIS Delivery 6: nothing is pushed for a request that was declined)",
+} as const;
+export type HcpFetchMutant = keyof typeof HCP_FETCH_MUTANTS;
+export const HCP_FETCH_MUTANT_IDS = Object.keys(HCP_FETCH_MUTANTS) as HcpFetchMutant[];
+export const HCP_FETCH_SERVED: Readonly<Record<string, readonly string[]>> = { "hcp/grants/fetch-request": ["0.1"] };

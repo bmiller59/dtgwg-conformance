@@ -64,6 +64,8 @@ export class HcpOracle {
       case "hcp/actor": return this.registerActor(String(b.name), String(b.kind), Number(b.seed));
       case "hcp/configure": this.deliver(this.model.configure(typeof b.managementClient === "string" ? b.managementClient : null, { contextSources: b.contextSources, delegations: b.delegations })); return { ok: true };
       // a further administrator of the provider, unrestricted in scope: a second Management Client key can then be listed (a deployment fact, not spec text); cleared by a reset
+      // a site offers its signed request under a requestId (the site's side of leg B; the model cannot call an actor)
+      case "hcp/site-offer": this.model.registerOffer(String(b.requestId), b.request as Doc, typeof b.site === "string" ? b.site : undefined); return { ok: true };
       case "hcp/admin": this.extraAdmins.add(String(b.did)); this.model.registerAdmin(String(b.did)); return { ok: true };
       case "hcp/inbox": return { documents: this.inbox.get(this.byRole.get(String(b.as)) ?? String(b.as)) ?? [] };
       case "hcp/send": {
@@ -100,7 +102,7 @@ export class HcpOracleProvider implements Adapter {
     return {
       name: this.label, implementation: "reference-hcp-provider", version: "suite reference, HCP provider role (docs/40)", tierMax: 1, bindings: ["in-process"],
       supportedTypes: Object.entries(HCP_SERVED).flatMap(([slug, vs]) => vs.map((v) => hcpUri(slug, v))), carriers: [], cryptosuites: ["eddsa-jcs-2022"],
-      optional: ["trigger.hcpSetup", "hcpHeldContext", "hcpOnwardSharing", "hcpSecondManager", ...(this.clock ? ["hcpTestClock"] : [])], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
+      optional: ["trigger.hcpSetup", "hcpHeldContext", "hcpOnwardSharing", "hcpSecondManager", "hcpFetchSite", ...(this.clock ? ["hcpTestClock"] : [])], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
       pins: { framework: "0.6.0", error: "0.6", binding: "none" }, ceremonyRoles: [{ ceremony: "FC-HCP", roles: ["provider"] }, { ceremony: "BH-HCP", roles: ["provider"] }],
     } as Capabilities;
   }
