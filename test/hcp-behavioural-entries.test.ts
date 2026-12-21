@@ -12,7 +12,7 @@ import { validateScenarioFile } from "../src/ceremony/scenario.ts";
 import { ROOT } from "./helpers.ts";
 import { bhFiles, playOracle } from "./hcp-play.ts";
 
-const t2 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 25);
+const t2 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 25 && Number(s.id.slice(-3)) < 60);
 
 describe("BH-HCP tranche 2: the entries/* scenarios against the reference HCP provider", () => {
   it("the scenarios continue the numbering from BH-HCP-025 with no gap, and each names its census row, its spec lines and its mutants", () => {
