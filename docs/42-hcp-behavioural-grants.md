@@ -44,7 +44,7 @@ Scenarios whose rule is the family's own reading, marked "pending HCP confirmati
 ## 3. What is not covered
 
 - Class E rows (not observable or not settled by the text): the stale `issuedAt` window, rate limiting, the committed-but-withheld form, token handling inside the provider. Draft spec questions 01 to 07 record them; none is a scenario.
-- Rules that need time: a hold that lapses, an election closed by `electBy`, renewal of an expired grant, revocation of an expired grant, the notice retry schedule. The oracle models them (probes with a movable clock); a platform cannot be made to wait an hour.
+- Rules that need time: a hold that lapses, an election closed by `electBy`, renewal of an expired grant, revocation of an expired grant, the notice retry schedule. They are covered by [47](47-hcp-behavioural-clock.md) (BH-HCP-153 to 166), which moves the provider's clock; a platform that cannot move its clock is skipped there.
 - Rules that need a second registered client (a client's grant refused to another client, cross-client list disclosure) or a multi-person provider (`subjectHint`).
 - The rest of the census: tranche 2 (entries/*, [43](43-hcp-behavioural-entries.md)) and tranche 3 (audit, disclosures, read-back, discovery, [44](44-hcp-behavioural-audit.md)) are covered separately; tranches 4 (governance), 5 (export, import, transfer) and the client-side class C rows.
 

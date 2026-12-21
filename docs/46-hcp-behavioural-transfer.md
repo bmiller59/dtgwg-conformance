@@ -58,7 +58,7 @@ There are 64 mutants, one per rule, each with a probe on a single request in `te
 
 Class E rows (not observable from the carrier, or not settled by the text), each recorded here with its reason:
 
-- **Expiry and the sliding window** (a transfer's `expiresAt`, a chunk request that extends it, the refusal of a task on an expired transfer): needs a clock the scenario cannot move.
+- **Expiry and the sliding window**: the refusal of a task once a transfer's `expiresAt` has passed is covered by [47](47-hcp-behavioural-clock.md) (BH-HCP-162, which moves the provider's clock; skipped where a provider cannot). The sliding window itself (a chunk request that extends `expiresAt` under a ceiling) is in a specification the suite does not vendor (draft spec question 24).
 - **The provider's size limits** (`hcp/export:tooLarge` at 14 MiB, `hcp/export/initiate:tooLarge` when the export cannot fit 4096 chunks of the size asked or the provider's own cap, `hcp/import:tooLarge`): the limit is the provider's; the harness cannot build an export past VTI's. The oracle's mutants for it have a model probe only. The bound of 4096 chunks is checked by the `transfer` check where a descriptor states more, but no scenario provokes it.
 - **Rate limiting and `unavailable`**: not provokable from the carrier.
 - **A delegate as caller** (a scoped export or import, `rulesNotApplied` for a delegate's import): no actor acts for a delegate.

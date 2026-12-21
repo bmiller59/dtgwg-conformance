@@ -269,13 +269,20 @@ export class VtiInprocessAdapter implements Adapter {
   private async discoverTypes(): Promise<string[]> {
     await this.load();
     const a = this.actor("A");
-    const now = Date.now();
-    const doc = signDocument(
-      { id: `urn:uuid:${randomUUID()}`, type: DISCOVERY_V0_3, issuer: a.did, recipient: this.vtaDid, issuedAt: new Date(Math.floor(now / 1000) * 1000).toISOString().replace(".000Z", "Z"), payload: {} },
-      a,
-      { created: now },
-    );
-    const r = await this.post(JSON.stringify(doc), { kind: "actor", vid: a.did });
+    // the VTA rate-limits the caller (`operations-subject`); a run that starts many scenarios in a row asks once per participant, so wait the stated time and ask again (the answer is a read; a host whose budget clock is manual moves it, docs/47)
+    let r: SendResult | undefined;
+    for (let tries = 0; tries < 8; tries++) {
+      const now = Date.now();
+      const doc = signDocument(
+        { id: `urn:uuid:${randomUUID()}`, type: DISCOVERY_V0_3, issuer: a.did, recipient: this.vtaDid, issuedAt: new Date(Math.floor(now / 1000) * 1000).toISOString().replace(".000Z", "Z"), payload: {} },
+        a,
+        { created: now },
+      );
+      r = await this.post(JSON.stringify(doc), { kind: "actor", vid: a.did });
+      if (r.transport.status !== 429) break;
+      await this.waitRateLimit(r.replies[0] ?? "");
+    }
+    if (r === undefined) throw new Error("discovery 0.3 query to the VTA: no answer");
     const body = r.replies[0] === undefined ? undefined : parseJson(r.replies[0]);
     const payload = body !== undefined && isObject(body.payload) ? body.payload : undefined;
     if (r.transport.status !== 200 || payload === undefined || !Array.isArray(payload.supportedTypes)) {
