@@ -25,6 +25,7 @@ import { signDocument, verifyDocumentProof } from "../../crypto/proof.ts";
 import type { KeyResolver } from "../../crypto/proof.ts";
 import { hcpTaskFor } from "../../hcp/catalog.ts";
 import { payloadErrors } from "../../hcp/validate.ts";
+import { HCP_ENTRY_MUTANTS, HCP_ENTRY_SERVED, HcpEntryEngine } from "./hcp-entries.ts";
 
 type Doc = Record<string, any>;
 const S = "https://trusttasks.org/spec/";
@@ -51,6 +52,7 @@ export const HCP_URI = {
 export const HCP_SERVED: Readonly<Record<string, readonly string[]>> = {
   "hcp/grants/request": ["0.1", "0.2", "0.3"], "hcp/entries/create": ["0.1", "0.2"], "hcp/entries/query": ["0.1"], "hcp/grants/revoke": ["0.1"], "hcp/grants/revoked": ["0.1"],
   "hcp/grants/relinquish": ["0.1"], "hcp/grants/renew": ["0.1"], "hcp/grants/elect": ["0.1"], "hcp/grants/list": ["0.1"], "hcp/grants/read-own": ["0.1"],
+  ...HCP_ENTRY_SERVED,
 };
 /** The Type URI of a served task at a version. */
 export const hcpUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
@@ -109,6 +111,8 @@ export const HCP_PROVIDER_MUTANTS = {
   readGrantMayWrite: "accepts an entries/create under a token whose grant authorizes read only, for a category the grant does not let the caller write (entries/create Authorization)",
   repeatRevokeFails: "answers a repeat revocation of an already-revoked grant with an error instead of the empty response (grants/revoke Repeated requests)",
   permissionMessageVaries: "puts the reason into the permissionDenied message (SPEC 8.2.1; Errors tables: one fixed message whatever the reason)",
+  // ---- tranche 2 (docs/43): the entries/* tasks, defined with their rules in hcp-entries.ts ----
+  ...HCP_ENTRY_MUTANTS,
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
 /** The mutants added for the grant lifecycle (docs/42): probed in test/hcp-lifecycle.test.ts and watched by the BH-HCP scenarios in HCP_BEHAVIOURAL_WATCH. */
@@ -148,6 +152,23 @@ export const HCP_BEHAVIOURAL_WATCH: Readonly<Record<string, readonly HcpProvider
   "BH-HCP-021": ["noManagementClientCheck"], "BH-HCP-022": ["servesOtherVersion"], "BH-HCP-023": ["listAnyCaller"], "BH-HCP-024": ["readOwnAnyClient"],
 };
 
+/**
+ * The mutants each tranche 2 BH-HCP scenario (BH-HCP-025 onward, the entries/* tasks, docs/43) ends `failed` for. The generator writes this into the scenario's citations and
+ * test/hcp-behavioural-entries.test.ts runs every pair; a probe per mutant in test/hcp-entries.test.ts shows the mutant breaks its rule on a single request.
+ */
+export const HCP_BEHAVIOURAL_WATCH_T2: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
+  "BH-HCP-025": ["createConfidenceUnchecked"], "BH-HCP-026": ["createPermittedPurposesAccepted"], "BH-HCP-027": ["directivesOmitted", "disclosureLeaksId"], "BH-HCP-028": ["directivesOmitted", "disclosureLeaksId"],
+  "BH-HCP-029": ["maxEntriesIgnored"], "BH-HCP-030": ["namingNotExclusive"], "BH-HCP-031": ["contextClientMayNameById"], "BH-HCP-032": ["getPurposeOptional"],
+  "BH-HCP-033": ["getPurposeNotApproved", "getMessageVaries"], "BH-HCP-034": ["mcGetReturnsDisclosure", "mcDirectivesNotNull"], "BH-HCP-035": ["reviseNoVersionCheck", "revisePartialMerge", "reviseKeepsVersion"],
+  "BH-HCP-036": ["namingNotExclusive", "contextClientMayNameById"], "BH-HCP-037": ["reviseNoWriteScope"], "BH-HCP-038": ["reviseKeepsVersion", "disclosureLeaksId"], "BH-HCP-039": ["revisePurposeOptional"],
+  "BH-HCP-040": ["reviseRejectedAllowed"], "BH-HCP-041": ["withdrawKeepsActive", "withdrawHardDeletes", "mcGetActiveOnly", "withdrawnStillDisclosed"], "BH-HCP-042": ["withdrawRepeatFails"],
+  "BH-HCP-043": ["withdrawReturnsId", "contextClientMayNameById", "getNotActiveDisclosed"], "BH-HCP-044": ["withdrawNoWriteScope"], "BH-HCP-045": ["withdrawPurposeOptional"],
+  "BH-HCP-046": ["confirmAnyone"], "BH-HCP-047": ["hardDeleteAnyone"], "BH-HCP-048": ["restrictAnyone"], "BH-HCP-049": ["setCategoriesAnyone"], "BH-HCP-050": ["confirmNoVersionCheck"],
+  "BH-HCP-051": ["restrictNoVersionCheck"], "BH-HCP-052": ["setCategoriesNoVersionCheck"], "BH-HCP-053": ["confirmAppendsNothing"], "BH-HCP-054": ["rejectKeepsActive", "withdrawnStillDisclosed"],
+  "BH-HCP-055": ["hardDeleteKeepsEntry", "hardDeleteRepeatSucceeds"], "BH-HCP-056": ["hardDeleteKeepsEntry", "hardDeleteActiveOnly"], "BH-HCP-057": ["restrictIgnored", "restrictEmptyAsNull", "restrictNullKeepsNarrowing"],
+  "BH-HCP-058": ["restrictWidensGrant"], "BH-HCP-059": ["setCategoriesAppends", "categoryChangeIgnored"],
+};
+
 /** What the provider has to put on an actor's carrier on its own (a consent request to the Management Client, a revocation notice to the client). */
 export interface Push { to: string; doc: Doc }
 export interface Handled { reply: Doc | null; push: Push[] }
@@ -172,7 +193,6 @@ interface Hold {
   grantId?: string; respondedAt?: number;
 }
 interface Grant { grantId: string; client: string; access: Doc[]; categories: Set<string>; purposes: Set<string>; expiresAt: number | null; grantType: "temporary" | "persistent"; status: "active" | "revoked"; tokens: Set<string>; thread: string }
-interface StoredEntry { id: string; ref: string; categories: string[]; value: string; assertion: Doc; createdAt: number }
 
 const isObj = (v: unknown): v is Doc => typeof v === "object" && v !== null && !Array.isArray(v);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
@@ -196,7 +216,8 @@ export class HcpProviderModel {
   private readonly holds = new Map<string, Hold>();
   private readonly grants = new Map<string, Grant>();
   private readonly tokens = new Map<string, string>();
-  private readonly entries: StoredEntry[] = [];
+  /** The entry store and the entries/* tasks (hcp-entries.ts). */
+  private readonly ent: HcpEntryEngine;
   /** Grants a context entry was disclosed under (the notice is owed for these), with the client it went to. */
   private readonly disclosed = new Map<string, number>();
   private readonly notices = new Map<string, { grantId: string; client: string; acknowledged: boolean }>();
@@ -210,6 +231,11 @@ export class HcpProviderModel {
     this.mutants = new Set(o.mutants ?? []);
     this.now = o.now ?? Date.now;
     this.holdLifetimeMs = o.holdLifetimeMs ?? 600_000;
+    this.ent = new HcpEntryEngine({
+      has: (id) => this.mutants.has(id), now: () => this.now(), uri: hcpUri, answer: (r, t, p) => this.answer(r, t, p), error: (r, c, m, rt, d) => this.error(r, c, m, rt, d),
+      denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u), grantOfToken: (r, t) => this.grantOfToken(r, t),
+      isManagementClient: (did) => did === this.managementClient, disclosedUnder: (g, n) => { this.disclosed.set(g, (this.disclosed.get(g) ?? 0) + n); },
+    });
   }
   private m(id: HcpProviderMutant): boolean { return this.mutants.has(id); }
 
@@ -217,7 +243,7 @@ export class HcpProviderModel {
   registerClient(did: string): void { this.clients.add(did); }
   /** Enrol the Management Client (not spec text: how the person's app is enrolled is the deployment's, EC/RV question 56 only says an enrolled one is authenticated by its proof). */
   configure(managementClient: string | null): void { this.managementClient = managementClient; }
-  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.entries.length = 0; this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
+  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
   /** Test hooks: the state the model keeps, read without a wire. */
   grantsHeld(): number { return this.grants.size; }
   consentRequestsSent(thread: string): number { return this.log.out.filter((d) => d.type === HCP_URI.consentRequest && d.parentThreadId === thread).length; }
@@ -269,6 +295,13 @@ export class HcpProviderModel {
       case "hcp/grants/request": return this.grantRequest(doc, push, ver);
       case "hcp/entries/create": return done(this.entriesCreate(doc, ver));
       case "hcp/entries/query": return done(this.entriesQuery(doc));
+      case "hcp/entries/get": return done(this.ent.get(doc, ver));
+      case "hcp/entries/revise": return done(this.ent.revise(doc, ver));
+      case "hcp/entries/withdraw": return done(this.ent.withdraw(doc, ver));
+      case "hcp/entries/confirm": return done(this.ent.confirm(doc));
+      case "hcp/entries/hard-delete": return done(this.ent.hardDelete(doc));
+      case "hcp/entries/restrict-purposes": return done(this.ent.restrictPurposes(doc));
+      case "hcp/entries/set-categories": return done(this.ent.setCategories(doc));
       case "hcp/grants/revoke": return this.grantRevoke(doc, push);
       case "hcp/grants/relinquish": return this.grantRelinquish(doc);
       case "hcp/grants/renew": return done(this.grantRenew(doc));
@@ -433,6 +466,11 @@ export class HcpProviderModel {
     const checked = ver === "0.2" && req.payload?.purpose === undefined && this.m("createPurposeOptional") ? { ...req, payload: { ...req.payload, purpose: "https://purposes.example/any" } } : req;
     if (!this.payloadOk(checked, uri) || req.payload.schema !== "https://hcp.example/spec/entry/2.0") return this.malformed(req);
     const cats: string[] = req.payload.classification?.categories ?? [];
+    // CRT Request (HCP 5.2.3): confidence is REQUIRED and non-null when declarationType is model-inferred, and null or absent otherwise; a write that breaks this is malformedRequest (the schema does not check it)
+    const declared = req.payload.assertion?.declarationType, conf = req.payload.assertion?.confidence;
+    if ((declared === "model-inferred") === (conf === undefined || conf === null) && !(declared !== "model-inferred" && this.m("createConfidenceUnchecked"))) return this.malformed(req);
+    // CRT Request, question 7: classification.permittedPurposes is not a create member (only a governance operation sets it); a create carrying it is malformedRequest
+    if (req.payload.classification?.permittedPurposes !== undefined && !this.m("createPermittedPurposesAccepted")) return this.malformed(req);
     if (req.payload.accessToken === undefined) {
       // EC Authorization (question 56): with no token the sender is authenticated by its proof as an enrolled Management Client; any other issuer is permissionDenied
       if (req.issuer !== this.managementClient && !this.m("anyoneMayCreate")) return this.denied(req, "not the management client");
@@ -445,9 +483,11 @@ export class HcpProviderModel {
       const writes = g.access.filter((a: Doc) => Array.isArray(a.actions) && a.actions.includes("write")).flatMap((a: Doc) => a.categories ?? []);
       if (!cats.every((c) => writes.includes(c)) && !this.m("readGrantMayWrite")) return this.denied(req, "category not writable");
     }
-    const e: StoredEntry = { id: uuid(), ref: `ref-${++this.seq}`, categories: cats, value: String(req.payload.content?.value ?? ""), assertion: req.payload.assertion, createdAt: this.now() };
-    this.entries.push(e);
-    return this.answer(req, `${hcpUri("hcp/entries/create", ver)}#response`, { entry: { id: e.id, schema: req.payload.schema, subject: req.payload.subject, content: req.payload.content, assertion: req.payload.assertion, classification: req.payload.classification, record: { status: "active", version: 1, provenance: req.payload.record?.provenance } } });
+    const issued = req.payload.accessToken === undefined ? null : this.tokens.get(req.payload.accessToken) ?? null;
+    const e = this.ent.insert(req.payload, String(req.issuer), issued, this.now());
+    const grant = issued === null ? undefined : this.grants.get(issued);
+    // CRT Response: a Disclosure carrying the entry's new ref for a Context Client, otherwise the whole Entry
+    return this.answer(req, `${hcpUri("hcp/entries/create", ver)}#response`, { entry: grant === undefined ? this.ent.wholeEntry(e) : this.ent.disclosure(e, grant) });
   }
 
   // ---- hcp/entries/query -----------------------------------------------------------------------------------------------------------------------------------
@@ -463,14 +503,11 @@ export class HcpProviderModel {
     }
     const searched = asked ?? [...g.categories];
     // EQ Response: at most the lesser of maxEntries (default 5) and 20, each a Disclosure that withholds id, subject and record; relevance method is the provider's (a lexical match here, declared in minimization.method)
-    const limit = Math.min(typeof req.payload.maxEntries === "number" ? req.payload.maxEntries : 5, 20);
-    const words = String(req.payload.query).toLowerCase().split(/\s+/).filter((w) => w !== "");
-    const hits = this.entries.filter((e) => e.categories.some((c) => searched.includes(c)) && words.some((w) => e.value.toLowerCase().includes(w))).slice(0, limit);
     const t = this.now();
-    if (hits.length > 0) this.disclosed.set(g.grantId, (this.disclosed.get(g.grantId) ?? 0) + hits.length);
+    // QRY Response: each entry a Disclosure (hcp-entries.ts); directives is always present for a Context Client, empty when none applies (question 42)
     return this.answer(req, `${HCP_URI.entriesQuery}#response`, {
-      entries: hits.map((e) => ({ ref: `${e.ref}-${g.grantId.slice(-6)}`, version: 1, standing: { assurance: "authenticated", confirmed: false }, useUntil: iso(g.expiresAt === null ? t + HOUR_MS : Math.min(t + HOUR_MS, g.expiresAt)), assertion: e.assertion, content: { profile: "https://hcp.example/spec/content/text", value: e.value }, classification: { categories: e.categories } })),
-      retrievalId: uuid(), minimization: { method: "lexical" }, categoriesSearched: searched, directives: [], respondedAt: iso(t),
+      entries: this.ent.query(g, req.payload.purpose, searched, String(req.payload.query), req.payload.maxEntries),
+      retrievalId: uuid(), minimization: { method: "lexical" }, categoriesSearched: searched, ...(this.m("directivesOmitted") ? {} : { directives: [] }), respondedAt: iso(t),
     });
   }
 
