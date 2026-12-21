@@ -65,13 +65,13 @@ export interface Check {
   /** The participant's reading of the thread. */
   ceremony?: CeremonyState;
   /** Documents that reached the participant: `count` is exact, otherwise at least one. `code` matches `/payload/code` of the document. */
-  received?: { type?: string; from?: string; count?: number; code?: string };
+  received?: { type?: string; from?: string; count?: number; code?: string; /** Count over every thread of the participant, not one captured thread (a notice opens a thread of its own). */ anyThread?: boolean };
   /** The participant's stored count of a kind. */
   stored?: { kind: string; count: number };
   /** The recipient's answer to the newest `replay` of this step (`code` may list alternatives joined with `|`; `type` is the answer's type; `status` the transport status). */
   reply?: { code?: string; type?: string; status?: number };
-  /** Two documents agree (or, with `equal: false`, differ) in one payload member (dotted path): the newest document of `type` that reached each named participant on each captured thread. Used where a rule is about two answers, such as one fixed refusal message whatever the reason. */
-  agree?: { a: { at: string; thread: string; type: string }; b: { at: string; thread: string; type: string }; member: string; equal?: boolean };
+  /** Two documents agree (or, with `equal: false`, differ) in one payload member (dotted path): the newest document of `type` that reached each named participant on each captured thread. Used where a rule is about two answers, such as one fixed refusal message whatever the reason. `nth` picks the document in arrival order (0 the first, -1 the newest, the default). */
+  agree?: { a: { at: string; thread: string; type: string; nth?: number }; b: { at: string; thread: string; type: string; nth?: number }; member: string; equal?: boolean };
   /** The delivery receipt for the credential `step` issued carries the digest of that credential, on the credential's thread, at the issuer. */
   receiptMatches?: { step: string };
 }

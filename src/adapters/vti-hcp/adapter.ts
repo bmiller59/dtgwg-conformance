@@ -214,7 +214,7 @@ export class HcpActor implements Adapter {
     const bool = (k: string): boolean => a[k] === true;
     switch (p.kind) {
       case "grants-request":
-        return mk({ type: taskUri("hcp/grants/request", ver ?? "0.1"), recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE, str("grantType") as "temporary" | "persistent" | undefined), ...t });
+        return mk({ type: taskUri("hcp/grants/request", ver ?? "0.1"), recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE, str("grantType") as "temporary" | "persistent" | undefined, bool("write")), ...t });
       case "entries-query": {
         const token = str("token") ?? this.latestToken();
         if (token === undefined) throw new Error("entries-query: this client holds no access token");

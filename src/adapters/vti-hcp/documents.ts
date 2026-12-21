@@ -52,8 +52,8 @@ export function buildDocument(signer: Ed25519Signer, o: BuildOptions): Record<st
 }
 
 /** The grant request of the demo: read access to one category for one purpose. */
-export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temporary" | "persistent"): Record<string, unknown> {
-  return { access: [{ type: "https://hcp.example/spec/authorization/context-access", actions: ["read"], categories: ["preferences"], purposes: [{ code: purpose, description: "Book travel the way you like it" }] }], ...(grantType === undefined ? {} : { grantType }) };
+export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temporary" | "persistent", write = false): Record<string, unknown> {
+  return { access: [{ type: "https://hcp.example/spec/authorization/context-access", actions: write ? ["read", "write"] : ["read"], categories: ["preferences"], purposes: [{ code: purpose, description: "Book travel the way you like it" }] }], ...(grantType === undefined ? {} : { grantType }) };
 }
 /** The Type URI of a task of the family at a version (the actors send older and newer versions where a scenario asks, docs/42). */
 export const taskUri = (slug: string, version: string): string => `${S}${slug}/${version}`;

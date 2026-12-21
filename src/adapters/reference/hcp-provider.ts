@@ -134,6 +134,20 @@ export const HCP_CEREMONY_WATCH: Readonly<Record<string, readonly HcpProviderMut
   "FC-HCP-006": ["grantWithoutHold", "holdAsError", "declinedStillGrants", "declineAsNextStep"],
 };
 
+/**
+ * The mutants each BH-HCP scenario ends `failed` for (docs/42). The generator writes this into the scenario's citations and test/hcp-behavioural.test.ts runs every
+ * pair. A lifecycle mutant not listed here (relinquishAnyGrant, renewOutlastsGrant, listCrossClient) needs a second client or a clock the ceremony harness has not
+ * got, so a model probe in test/hcp-lifecycle.test.ts catches it.
+ */
+export const HCP_BEHAVIOURAL_WATCH: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
+  "BH-HCP-001": ["anyoneMayRevoke"], "BH-HCP-002": ["contextTokenMayRevoke"], "BH-HCP-003": ["revokeUnknownSucceeds"], "BH-HCP-004": ["noticeOnRepeat", "repeatRevokeFails"],
+  "BH-HCP-005": ["tokenNotBound"], "BH-HCP-006": ["scopeNotEnforced"], "BH-HCP-007": ["permissionMessageVaries"], "BH-HCP-008": ["revokedTokenStillWorks"],
+  "BH-HCP-009": ["readGrantMayWrite"], "BH-HCP-010": ["createPurposeNotApproved"], "BH-HCP-011": ["anyoneMayCreate"], "BH-HCP-012": ["createPurposeOptional"],
+  "BH-HCP-013": ["resubmitDifferentAccepted"], "BH-HCP-014": ["secondGrantOnResubmit"], "BH-HCP-015": ["relinquishKeepsGrant", "relinquishSendsNotice"], "BH-HCP-016": ["tokenNotBound"],
+  "BH-HCP-017": ["renewAnyIssuer"], "BH-HCP-018": ["renewRevokedIssues"], "BH-HCP-019": ["electAnyone", "persistentGrantAtApproval"], "BH-HCP-020": ["electRepeatAccepted", "electNotAwaitingSucceeds"],
+  "BH-HCP-021": ["noManagementClientCheck"], "BH-HCP-022": ["servesOtherVersion"], "BH-HCP-023": ["listAnyCaller"], "BH-HCP-024": ["readOwnAnyClient"],
+};
+
 /** What the provider has to put on an actor's carrier on its own (a consent request to the Management Client, a revocation notice to the client). */
 export interface Push { to: string; doc: Doc }
 export interface Handled { reply: Doc | null; push: Push[] }

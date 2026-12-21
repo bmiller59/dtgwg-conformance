@@ -25,8 +25,8 @@ describe("the HCP row: the FC-HCP scenarios against the reference HCP provider",
     const { run } = await playOracle();
     assert.deepEqual(run.results.map((r) => `${r.id} ${r.status}${r.reason === "" ? "" : ` ${r.reason}`}`), [
       "FC-HCP-001 completed", "FC-HCP-002 completed", "FC-HCP-003 completed", "FC-HCP-004 ended-as-specified", "FC-HCP-005 completed", "FC-HCP-006 ended-as-specified",
-      // the paired scenarios need a Management Client whose documents are built by the product (`initiate.productDocuments`): and the reference provider does not offer hcp/grants/list (docs/41 section 5)
-      ...["101", "102", "103"].map((n) => `FC-HCP-${n} skipped P (reference-hcp-provider) does not offer https://trusttasks.org/spec/hcp/grants/list/0.1`),
+      // the paired scenarios need a Management Client whose documents are built by the product (`initiate.productDocuments`): the reference provider now serves hcp/grants/list (docs/42), so the Management Client's missing capability is the reason (docs/41 section 5)
+      ...["101", "102", "103"].map((n) => `FC-HCP-${n} skipped K (verifiable-trust-infrastructure-hcp-management-client) does not offer optional:initiate.productDocuments`),
     ]);
     for (const r of run.results) assert.equal(r.countedAsConformance, false);
   });

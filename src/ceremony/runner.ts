@@ -185,9 +185,9 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     return ok ? { id, ok: true, detail: `the answer to ${lr.step} was ${docs.map((d) => `${String(d.type).split("/").slice(-3).join("/")}${d.payload?.code === undefined ? "" : ` ${d.payload.code}`}`).join(", ")} (HTTP ${lr.status})` } : fail(`the answer to ${lr.step} was ${docs.length === 0 ? "none" : docs.map((d) => `${String(d.type)} ${String(d.payload?.code ?? "")}`).join(", ")} (HTTP ${lr.status}); expected ${JSON.stringify(want)}`);
   }
   if (c.agree !== undefined) {
-    const read = async (x: { at: string; thread: string; type: string }): Promise<unknown> => {
+    const read = async (x: { at: string; thread: string; type: string; nth?: number }): Promise<unknown> => {
       const r = await ctx.who[x.at]!.a.observe({ query: "received", threadId: thread(ctx, x.thread, step), type: x.type });
-      const last = (r.documents ?? []).at(-1);
+      const last = (r.documents ?? []).at(x.nth ?? -1);
       if (last === undefined) return undefined;
       let cur: unknown = (JSON.parse(last) as { payload?: unknown }).payload;
       for (const k of c.agree!.member.split(".")) cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[k] : undefined;
@@ -202,7 +202,7 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
   // an executor that issues one request per approver (each its own signed document with its own id) has each approver file its request under that id:
   // a `received` or `ceremony` check at a participant that was asked reads the thread of the request it was sent
   const own = (c.received !== undefined || c.ceremony !== undefined) && c.thread === undefined ? ctx.asked[c.at!] : undefined;
-  const th = c.ceremony !== undefined || c.received !== undefined ? own ?? thread(ctx, c.thread, step) : "";
+  const th = c.ceremony !== undefined || (c.received !== undefined && c.received.anyThread !== true) ? own ?? thread(ctx, c.thread, step) : "";
   if (c.ceremony !== undefined) {
     const r = await at.a.observe({ query: "ceremony", threadId: th });
     return r.value === c.ceremony ? { id, ok: true, detail: `${c.at} reads ${String(r.value)}` } : fail(`${c.at} reads ${String(r.value)}, expected ${c.ceremony}`);
@@ -212,7 +212,7 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     const from = q.from === undefined ? undefined : ctx.who[q.from]!.vid;
     // `type` may list alternatives joined with `|` (the shapes a hold can take); the participant is asked for every document of the thread and the runner filters
     const types = q.type === undefined ? undefined : q.type.split("|");
-    const r = await at.a.observe({ query: "received", threadId: th, ...(types === undefined || types.length > 1 ? {} : { type: types[0]! }), ...(from === undefined ? {} : { from }) });
+    const r = await at.a.observe({ query: "received", ...(q.anyThread === true ? {} : { threadId: th }), ...(types === undefined || types.length > 1 ? {} : { type: types[0]! }), ...(from === undefined ? {} : { from }) });
     const docs = (r.documents ?? []).filter((t) => types === undefined || types.length === 1 || types.includes(String((JSON.parse(t) as { type?: string }).type))).filter((t) => q.code === undefined || q.code.split("|").includes(String((JSON.parse(t) as { payload?: { code?: string } }).payload?.code)));
     const ok = q.count === undefined ? docs.length >= 1 : docs.length === q.count;
     return ok ? { id, ok: true, detail: `${c.at} received ${docs.length}` } : fail(`${c.at} received ${docs.length} matching document(s), expected ${q.count === undefined ? "at least 1" : q.count}`);
