@@ -34,6 +34,7 @@ const PROBES: Record<HcpFetchMutant, (w: World) => Promise<void>> = {
   async fetchProofNotChecked(w) { await offer(w, { tamper: true }); assert.equal(code(await legA(w)), "hcp/grants/fetch-request:invalidRequest"); },
   async fetchResponseCarriesGrant(w) { await offer(w); assert.deepEqual(Object.keys((await legA(w))!.payload), ["requestThreadId"]); },
   async fetchNextStepToSite(w) { await offer(w); await legA(w); assert.equal((await siteInbox(w)).filter((d) => d.type === HCP_URI.nextStep).length, 0); },
+  async fetchNotFetchedNotRetryable(w) { const r = (await legA(w, { requestId: "Qq0000000000000000000000AA", sitePeerDid: w.client.did }))!; assert.equal(r.payload.retryable, true); },
   async fetchAmbiguousHeld(w) { await w.oracle.ctl("hcp/configure", { managementClient: null }); await w.oracle.ctl("hcp/admin", { did: w.other.did }); await offer(w); const r = await legA(w); assert.equal(code(r), "hcp/grants/fetch-request:managementClientNotConfigured"); assert.equal(r!.payload.details.reason, "ambiguous"); },
   async issuedNotPushed(w) { await offer(w); const t = thread(await legA(w)); await w.decide(t, "approve"); assert.equal((await pushed(w, w.client)).length, 1); },
   async issuedToManagementClient(w) { await offer(w); const t = thread(await legA(w)); await w.decide(t, "approve"); assert.equal((await pushed(w, w.manager)).length, 0); },

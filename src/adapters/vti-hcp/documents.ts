@@ -11,6 +11,9 @@ export const T = {
   grantsRequest: `${S}hcp/grants/request/0.1`,
   grantsRevoke: `${S}hcp/grants/revoke/0.1`,
   grantsRevoked: `${S}hcp/grants/revoked/0.1`,
+  removalNotice: `${S}hcp/management-client/removal-notice/0.1`,
+  fetchRequest: `${S}hcp/grants/fetch-request/0.1`,
+  grantsIssued: `${S}hcp/grants/issued/0.1`,
   grantsList: `${S}hcp/grants/list/0.1`,
   entriesCreate: `${S}hcp/entries/create/0.1`,
   entriesQuery: `${S}hcp/entries/query/0.1`,
@@ -173,3 +176,6 @@ export interface ShareReportArgs { token: string; refs: string[]; purpose?: stri
 export const shareReportPayload = (a: ShareReportArgs): Record<string, unknown> => ({
   recipient: { domain: a.domain ?? "restaurants.example", name: a.name ?? "Example Bistro" }, refs: a.refs, purpose: a.purpose ?? PURPOSE, sharedAt: a.sharedAt ?? nowSeconds(), accessToken: a.token,
 });
+
+/** The requestId a site's code carries in the scenarios (22 or more base64url characters, the fetch-request schema's bound; a fixed value because a scenario scans one code). */
+export const FETCH_REQUEST_ID = "Zk3p9Qx1Vb7LmN4aRt8UyAeW5cH2";

@@ -187,6 +187,11 @@ export const HCP_BEHAVIOURAL_WATCH_T6: Readonly<Record<string, readonly HcpProvi
 export const HCP_BEHAVIOURAL_WATCH_T7: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
   "BH-HCP-167": ["shareNotRecordedWhenRefused", "shareRefusedRecordedPermitted", "shareRefusedAnswersOk", "shareNeedsNoOnwardSharing"], "BH-HCP-168": ["shareDomainNotChecked"], "BH-HCP-169": ["sharePurposeNotChecked"],
   "BH-HCP-170": ["shareUnknownRefAllowed"], "BH-HCP-171": ["shareNotRecordedWhenAllowed"], "BH-HCP-172": ["tokenNotBound"], "BH-HCP-173": ["revokedTokenStillWorks"],
+  "BH-HCP-174": ["rnNoNotice", "rnNotToRequester", "rnNoticeIdPerRecipient", "rnCancelledByOnRequested"], "BH-HCP-175": ["rnNoNoticeOnCancel", "rnCancelledByMissing", "rnNoticeIdReused"],
+  "BH-HCP-176": ["rnNoNoticeOnApplied", "rnRemovalNotApplied", "rnNotToTarget"], "BH-HCP-177": ["rnNoNoticeOnHeld"],
+  "BH-HCP-178": ["fetchAnyone"], "BH-HCP-179": ["fetchSitePeerDidOptional"], "BH-HCP-180": ["fetchAmbiguousHeld"], "BH-HCP-181": ["fetchNotFetchedNotRetryable"],
+  "BH-HCP-182": ["fetchResponseCarriesGrant", "fetchNextStepToSite", "issuedNotPushed", "issuedToManagementClient"], "BH-HCP-183": ["fetchHandedOverTwice"],
+  "BH-HCP-184": ["fetchIssuerNotChecked"], "BH-HCP-185": ["fetchRecipientNotChecked"], "BH-HCP-186": ["fetchProofNotChecked"], "BH-HCP-187": ["issuedOnDecline"],
 };
 /** The mutants added in tranche 7 (docs/48): the share report's, the removal notice's and the fetch-request and grant-issued rules'. Probed in test/hcp-onescan.test.ts, test/hcp-removal-notice.test.ts and test/hcp-fetch.test.ts. */
 export const HCP_T7_MUTANT_IDS: readonly string[] = [...Object.keys(HCP_SHARE_MUTANTS), ...Object.keys(HCP_RN_MUTANTS), ...Object.keys(HCP_FETCH_MUTANTS)];
@@ -626,13 +631,13 @@ export class HcpProviderModel {
     const allowed = this.managementClient !== null ? req.issuer === this.managementClient : candidates.includes(String(req.issuer));
     if (!allowed && !this.m("fetchAnyone")) return out(this.denied(req, "not the management client"));
     // GFR Errors, GR 0.3 rule 8: no Management Client in effect and more than one candidate: managementClientNotConfigured (reason ambiguous), nothing is fetched
-    if (this.managementClient === null && candidates.length > 1 && !this.m("fetchAmbiguousHeld")) return refuse("managementClientNotConfigured", false, { reason: "ambiguous", setWith: HCP_URI.mgmtClientSet });
+    if (this.managementClient === null && candidates.length > 1 && !this.m("fetchAmbiguousHeld")) return refuse("managementClientNotConfigured", false, { reason: "ambiguous", setWith: `${HCP_URI.mgmtClientSet}#request` });
     const site = typeof p.sitePeerDid === "string" ? p.sitePeerDid : [...this.offers.values()][0]?.site ?? "";
     // leg B: the provider asks the site for the request under requestId (the request goes to the site's inbox as the site would receive it)
     push.push({ to: site, doc: this.envelope(site, `${HCP_URI.fetchRequest}#request`, uuid(), { requestId: p.requestId, ...(this.m("fetchLegBCarriesSitePeerDid") ? { sitePeerDid: site } : {}) }) });
     const offer = this.offers.get(String(p.requestId));
     // GFR Authorization leg B: the site hands over once, to whichever provider asks first under a requestId it issued; otherwise the provider could not obtain the request (notFetched, retryable)
-    if (offer === undefined || offer.site !== site || (offer.handedOver && !this.m("fetchHandedOverTwice"))) return refuse("notFetched", true);
+    if (offer === undefined || offer.site !== site || (offer.handedOver && !this.m("fetchHandedOverTwice"))) return refuse("notFetched", !this.m("fetchNotFetchedNotRetryable"));
     offer.handedOver = true;
     const f = offer.request;
     // GFR Holding the fetched request, items 1 to 3: its proof, type, recipient and payload verify as a request received, and its issuer is sitePeerDid; any failure is invalidRequest and nothing is held

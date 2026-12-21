@@ -17,3 +17,10 @@ describe("the harness documents of docs/48", () => {
     assert.ok(BEHAVIOURAL_KINDS.includes("shares-report" as never));
   });
 });
+describe("the harness actors of docs/48: the removal notice, the fetch and the pushed grant", () => {
+  it("the actors can build the kinds the scenarios name, and the scanned code's requestId meets the fetch-request schema", async () => {
+    for (const k of ["removal-ack", "fetch-request", "site-offer", "issued-ack"]) assert.ok(BEHAVIOURAL_KINDS.includes(k as never), k);
+    const { FETCH_REQUEST_ID } = await import("../src/adapters/vti-hcp/documents.ts");
+    assert.match(FETCH_REQUEST_ID, /^[A-Za-z0-9_-]{22,256}$/);
+  });
+});

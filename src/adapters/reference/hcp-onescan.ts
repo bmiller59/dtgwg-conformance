@@ -92,6 +92,7 @@ export const HCP_FETCH_MUTANTS = {
   fetchProofNotChecked: "holds a fetched request whose proof does not verify (GFR Holding the fetched request item 2: its proof must verify, else invalidRequest)",
   fetchResponseCarriesGrant: "answers leg A with the grant response members as well as the thread (GFR Holding the fetched request: the Management Client MUST NOT receive the access token or the grant through this task)",
   fetchNextStepToSite: "sends the site a next step while the person decides (GFR Holding the fetched request: the provider does not send the site a next step; the site waits for the push)",
+  fetchNotFetchedNotRetryable: "answers a request the site did not hand over with notFetched but retryable false (GFR Errors, the code's meaning: the provider could not obtain the request, retryable true)",
   fetchAmbiguousHeld: "holds the fetched request when several candidates exist and none is named (GFR Errors: managementClientNotConfigured, details.reason ambiguous, details.setWith; nothing is fetched)",
   issuedNotPushed: "never pushes the grant of a fetched request once the person approved (GIS Delivery 1: the provider MUST send the push for a request it fetched)",
   issuedToManagementClient: "pushes the grant of a fetched request to the Management Client instead of the site (GIS Delivery 2: only to the client's notice VID, to no other VID; GFR: the token goes only to the site)",

@@ -25,7 +25,7 @@ import { cited } from "../../adapter/contract.ts";
 import { loadHcpTasks, TYPE_GATED_SLUGS } from "../../hcp/catalog.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
-import { GOVERNANCE_TASKS, TRANSFER_TASKS, chunkDigestMultibase, chunkParts, exportFixture, importInitiatePayload, OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, governancePayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, shareReportPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
+import { FETCH_REQUEST_ID, GOVERNANCE_TASKS, TRANSFER_TASKS, chunkDigestMultibase, chunkParts, exportFixture, importInitiatePayload, OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, governancePayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, shareReportPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
 import type { AuditTaskArgs, EntryTaskArgs } from "./documents.ts";
 import type { Identity } from "./documents.ts";
 
@@ -53,8 +53,8 @@ export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-cr
   ...Object.keys(GOVERNANCE_TASKS),
   // tranche 5 (docs/46): export, import and the chunked transfer (the document and the bytes are built as the scenario names them)
   ...Object.keys(TRANSFER_TASKS),
-  // tranche 7 (docs/48): the onward-sharing report
-  "shares-report"] as const;
+  // tranche 7 (docs/48): the onward-sharing report, the removal notice's acknowledgement, the two legs of a fetch, the site's offer and the acknowledgement of a pushed grant
+  "shares-report", "removal-ack", "fetch-request", "site-offer", "issued-ack"] as const;
 export const BEHAVIOURAL_GROUP = "BH-HCP";
 
 export interface HcpConfig extends InprocessConfig {
@@ -293,6 +293,31 @@ export class HcpActor implements Adapter {
         if (token === undefined) throw new Error("entries-query: this client holds no access token");
         return mk({ type: T.entriesQuery, recipient: p.to, payload: queryPayload(token, str("purpose") ?? (a.otherPurpose === true ? OTHER_PURPOSE : PURPOSE), str("query") ?? "seat", { ...(typeof a.maxEntries === "number" ? { maxEntries: a.maxEntries } : {}), ...(Array.isArray(a.categories) ? { categories: a.categories as string[] } : {}) }), ...t });
       }
+      case "removal-ack": {
+        // docs/48: the notice of a removal (the event the scenario names, when it names one) reached this key's inbox; the acknowledgement is the empty response on the notice's own thread
+        const notice = await this.await((d) => d.type === `${T.removalNotice}#request` && (str("event") === undefined || (isObject(d.payload) && d.payload.event === str("event"))), this.awaitSecs);
+        if (notice === undefined) throw new Error(`removal-ack: no removal notice${str("event") === undefined ? "" : ` for the event ${str("event")}`} reached this key's inbox`);
+        return mk({ type: `${T.removalNotice}#response`, recipient: p.to, payload: {}, threadId: String(notice.threadId) });
+      }
+      case "fetch-request":
+        // docs/48 leg A: the Management Client asks the provider to fetch the site's request; a scenario that gives no sitePeerDid sends none
+        return mk({ type: T.fetchRequest, recipient: p.to, payload: { requestId: str("requestId") ?? FETCH_REQUEST_ID, ...(str("sitePeerDid") === undefined ? {} : { sitePeerDid: str("sitePeerDid") }) }, ...t });
+      case "site-offer": {
+        // docs/48 leg B, the site's side: the site signs the grants/request it is ready to make, addressed to the provider, and offers it under the requestId. Nothing is sent to the provider by the site;
+        // a provider that can ask the site for it (the oracle, through the control route hcp/site-offer) takes it from the offer. A host with no such route cannot be driven this way.
+        const doc = buildDocument(id.signer, { type: taskUri("hcp/grants/request", ver ?? "0.1"), recipient: str("recipient") ?? p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE, undefined, false, undefined) });
+        this.remember("out", doc);
+        // the scenario may bend the offer: `site` (the DID the code names, when it is not the signer), `recipient` (the provider the request is addressed to) and `tamper` (the payload changed after signing)
+        if (bool("tamper")) doc.payload = { ...(doc.payload as Record<string, unknown>), expiresIn: 60 };
+        await this.ctl("hcp/site-offer", { requestId: str("requestId") ?? FETCH_REQUEST_ID, request: doc, ...(str("site") === undefined ? {} : { site: str("site") }) });
+        return { threadId: doc.threadId, documents: [], sent: true };
+      }
+      case "issued-ack": {
+        const push = await this.await((d) => d.type === `${T.grantsIssued}#request`, this.awaitSecs);
+        const grantId = push !== undefined && isObject(push.payload) && isObject(push.payload.response) && isObject(push.payload.response.payload) && isObject(push.payload.response.payload.grant) ? push.payload.response.payload.grant.grantId : undefined;
+        if (push === undefined || typeof grantId !== "string") throw new Error("issued-ack: no hcp/grants/issued push carrying a grant reached this client's inbox");
+        return mk({ type: `${T.grantsIssued}#response`, recipient: p.to, payload: { grantId }, threadId: String(push.threadId) });
+      }
       case "revoked-ack": {
         const notice = await this.await((d) => d.type === T.grantsRevoked, this.awaitSecs);
         if (notice === undefined) throw new Error("revoked-ack: no hcp/grants/revoked notice reached this client's inbox");
@@ -436,6 +461,10 @@ export class HcpActor implements Adapter {
     if (on.length === 0) return "unknown";
     const notice = on.find((h) => h.dir === "in" && h.doc.type === T.grantsRevoked);
     if (notice !== undefined) return on.some((h) => h.dir === "out" && h.doc.type === `${T.grantsRevoked}#response`) ? "completed" : "open";
+    // docs/48: the provider's other pushes (a removal notice, a pushed grant) are settled the same way, by the actor's own acknowledgement on the notice's thread
+    for (const pushed of [T.removalNotice, T.grantsIssued]) {
+      if (on.some((h) => h.dir === "in" && h.doc.type === `${pushed}#request`)) return on.some((h) => h.dir === "out" && h.doc.type === `${pushed}#response`) ? "completed" : "open";
+    }
     // only an answer to the actor's own request counts: a next step, an error or a response (a consent nudge pushed on the thread is not one)
     const last = [...on].reverse().find((h) => h.dir === "in" && (h.doc.type === T.nextStep || h.doc.type === T.error || String(h.doc.type).endsWith("#response")));
     if (last === undefined) return "open";
