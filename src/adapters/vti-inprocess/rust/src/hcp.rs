@@ -215,6 +215,28 @@ fn default_sources() -> Value {
     json!([{"contextId": "general", "prefixes": [], "defaultCategory": "general_preferences"}])
 }
 
+/// Make the VTA hold a context of this id, as a deployed VTA does once its setup has created one (`vta_service::contexts::create_context`, the call
+/// `setup::from_toml` makes; the record lands in the VTA's own `contexts_ks`, the store `hcp/context-sources/set`'s unknownContext check reads).
+/// Idempotent: a context already held is left as it is. Returns whether this call created it.
+async fn hold_context(ctx: &vta_service::test_support::TestAppContext, id: &str) -> Result<bool, String> {
+    if vta_service::contexts::get_context(&ctx.contexts_ks, id).await.map_err(|e| format!("contexts: {e}"))?.is_some() {
+        return Ok(false);
+    }
+    vta_service::contexts::create_context(&ctx.contexts_ks, id, id).await.map_err(|e| format!("create context {id}: {e}"))?;
+    Ok(true)
+}
+
+/// `POST /ctl/hcp/context {id}`: the VTA holds a context of that id (the optional capability `hcpHeldContext`). Creates nothing else.
+pub async fn context(State(h): State<Shared>, Json(req): Json<Value>) -> Json<Value> {
+    let Some(id) = req["id"].as_str().filter(|s| !s.is_empty()) else { return bad("id is required") };
+    let g = h.lock().await;
+    let Some(v) = g.vta.as_ref() else { return bad("no VTA running") };
+    match hold_context(v.ctx(), id).await {
+        Ok(created) => Json(json!({"id": id, "held": true, "created": created})),
+        Err(e) => bad(e),
+    }
+}
+
 pub async fn configure(State(h): State<Shared>, Json(req): Json<Value>) -> Json<Value> {
     let g = h.lock().await;
     let Some(v) = g.vta.as_ref() else { return bad("no VTA running") };
@@ -237,6 +259,13 @@ pub async fn configure(State(h): State<Shared>, Json(req): Json<Value>) -> Json<
             Err(e) => return bad(format!("contextSources: {e}")),
         };
         sources = parsed.len();
+        // A person's setting names contexts the VTA already holds: the deployment has created them, so the host does too (before the
+        // setting is stored, so the VTA never holds a setting naming a context it lacks).
+        for src in &parsed {
+            if let Err(e) = hold_context(ctx, &src.context_id).await {
+                return bad(e);
+            }
+        }
         let set_by = match manager {
             Some(m) => m,
             None => ctx.state.config.read().await.hcp.management_client.clone().unwrap_or_else(|| ctx.vta_did.clone()),

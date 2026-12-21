@@ -100,7 +100,8 @@ export class VtiHcpProvider extends VtiInprocessAdapter {
       bindings: [...c.bindings, ...(ceremony ? ["tsp", "didcomm-v2", "didcomm"] : [])],
       // `payloadValidate`: the payload check is VTI's own (its schema index and the checker its dispatch gate uses, called through the host).
       notOffered: { ...(c.notOffered ?? {}), ...hcpNotOffered() },
-      optional: [...c.optional, "payloadValidate", ...(ceremony ? ["trigger.hcpSetup"] : [])],
+      // `hcpHeldContext`: the host holds a VTA context for every context a setting names (`/ctl/hcp/context`, and `hcp/configure`), so `context-sources/set` passes VTI's own unknownContext check for it. `hcpTestClock` is not offered: VTI reads the wall clock directly (docs/47).
+      optional: [...c.optional, "payloadValidate", ...(ceremony ? ["trigger.hcpSetup", "hcpHeldContext"] : [])],
       ceremonyRoles: [...(c.ceremonyRoles ?? []), ...(ceremony ? [{ ceremony: HCP_CEREMONY, roles: ["provider"] }, { ceremony: BEHAVIOURAL_GROUP, roles: ["provider"] }] : [])],
     };
   }
