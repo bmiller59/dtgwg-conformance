@@ -31,6 +31,7 @@ import { HCP_AUDIT_MUTANTS, HCP_AUDIT_MUTANT_IDS, HCP_AUDIT_SERVED, HcpAuditEngi
 import type { AuditInput, HcpAuditMutant } from "./hcp-audit.ts";
 import { HCP_GOV_MUTANTS, HCP_GOV_MUTANT_IDS, HCP_GOV_SERVED, HcpGovernanceEngine } from "./hcp-governance.ts";
 import type { HcpGovMutant } from "./hcp-governance.ts";
+import { HCP_SHARE_MUTANTS, HCP_SHARE_SERVED, HcpShareEngine } from "./hcp-onescan.ts";
 import { HCP_TRANSFER_MUTANTS, HCP_TRANSFER_MUTANT_IDS, HCP_TRANSFER_SERVED, HcpTransferEngine } from "./hcp-transfer.ts";
 import type { HcpTransferMutant } from "./hcp-transfer.ts";
 
@@ -60,7 +61,7 @@ export const HCP_URI = {
 export const HCP_SERVED: Readonly<Record<string, readonly string[]>> = {
   "hcp/grants/request": ["0.1", "0.2", "0.3"], "hcp/entries/create": ["0.1", "0.2"], "hcp/entries/query": ["0.1"], "hcp/grants/revoke": ["0.1"], "hcp/grants/revoked": ["0.1"],
   "hcp/grants/relinquish": ["0.1"], "hcp/grants/renew": ["0.1"], "hcp/grants/elect": ["0.1"], "hcp/grants/list": ["0.1"], "hcp/grants/read-own": ["0.1"],
-  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED, ...HCP_GOV_SERVED, ...HCP_TRANSFER_SERVED,
+  ...HCP_ENTRY_SERVED, ...HCP_AUDIT_SERVED, ...HCP_GOV_SERVED, ...HCP_TRANSFER_SERVED, ...HCP_SHARE_SERVED,
 };
 /** The Type URI of a served task at a version. */
 export const hcpUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
@@ -157,6 +158,8 @@ export const HCP_PROVIDER_MUTANTS = {
   ...HCP_TRANSFER_MUTANTS,
   // ---- tranche 6 (docs/47): the rules that need a moving clock (the test clock, capability hcpTestClock) ----
   ...HCP_CLOCK_MUTANTS,
+  // ---- tranche 7 (docs/48): the four families a single scan reaches (shares/report here, defined with its rules in hcp-onescan.ts) ----
+  ...HCP_SHARE_MUTANTS,
   duplicateReexecuted: "executes a re-delivered document again instead of answering it with the original response (SPEC 7.2 item 11; entries/query 0.1 question 4: a re-delivered document with the same id and content is not executed twice)",
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
@@ -378,12 +381,19 @@ export class HcpProviderModel {
       audit: (e) => this.aud.append(e), endGrantsUnder: (id, push) => this.endGrantsUnder(id, push),
     });
     this.gov.wipe = () => this.ent.reset();
+    this.shr = new HcpShareEngine({
+      has: (id) => this.mutants.has(id), uri: hcpUri, answer: (r, t, p) => this.answer(r, t, p), denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u),
+      tokenCheck: (r, t) => this.grantOfToken(r, t) as never, disclosedRefs: (id) => this.refsOf.get(id) ?? new Map(), audit: (e) => this.aud.append(e),
+    });
     this.xfr = new HcpTransferEngine({
       has: (id) => this.mutants.has(id), now: () => this.now(), providerId: () => this.did, uri: hcpUri, answer: (r, t, p) => this.answer(r, t, p), error: (r, c, m, rt, d) => this.error(r, c, m, rt, d),
       denied: (r, why) => this.denied(r, why), malformed: (r) => this.malformed(r), payloadOk: (r, u) => this.payloadOk(r, u), tokenCheck: (r, t) => { const g = this.grantOfToken(r, t); return "grantId" in g ? "grant" : g; },
       isManagementClient: (did) => did === this.managementClient, entries: this.ent, gov: this.gov, auditEvents: () => this.aud.exportEvents(), audit: (e) => this.aud.append(e),
     });
   }
+  private readonly shr: HcpShareEngine;
+  /** The entries disclosed under each grant: grant-scoped ref to the entry's stable id (what the share report is checked against). */
+  private readonly refsOf = new Map<string, Map<string, string>>();
   private m(id: HcpProviderMutant): boolean { return this.mutants.has(id); }
 
   /** The client the provider has registered (GR Errors: an issuer that is not a registered client gets permissionDenied). */
@@ -393,7 +403,7 @@ export class HcpProviderModel {
   configure(managementClient: string | null, more: { contextSources?: unknown; delegations?: unknown } = {}): void { this.managementClient = managementClient; this.gov.configure(more); }
   /** Register an administrator of the provider, unrestricted in scope (deployment: not spec text, MCS Definitions leaves the access policy to the provider). */
   registerAdmin(did: string): void { this.adminSet.add(did); }
-  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.aud.reset(); this.gov.reset(); this.xfr.reset(); this.adminSet.clear(); this.seen.clear(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
+  reset(): void { this.clients.clear(); this.managementClient = null; this.holds.clear(); this.grants.clear(); this.tokens.clear(); this.ent.reset(); this.aud.reset(); this.gov.reset(); this.xfr.reset(); this.adminSet.clear(); this.refsOf.clear(); this.seen.clear(); this.disclosed.clear(); this.notices.clear(); this.grantIssuedAt.clear(); this.log.in.length = 0; this.log.out.length = 0; }
   /** Test hooks: the state the model keeps, read without a wire. */
   grantsHeld(): number { return this.grants.size; }
   consentRequestsSent(thread: string): number { return this.log.out.filter((d) => d.type === HCP_URI.consentRequest && d.parentThreadId === thread).length; }
@@ -486,6 +496,7 @@ export class HcpProviderModel {
       case "hcp/management-client/set": return done(this.gov.managementClientSet(doc));
       case "hcp/delegations/list": return done(this.gov.delegationsList(doc));
       case "hcp/delegations/end": return done(this.gov.delegationsEnd(doc, push));
+      case "hcp/shares/report": return done(this.shr.report(doc));
       case "hcp/grants/revoke": return this.grantRevoke(doc, push);
       case "hcp/grants/relinquish": return this.grantRelinquish(doc);
       case "hcp/grants/renew": return done(this.grantRenew(doc));
@@ -723,6 +734,9 @@ export class HcpProviderModel {
     let disclosed: { entryId: string; version: number; useUntil: string; ref: string }[] = [];
     // CSS Changing the setting, rules 2 and 6: a context that is not a source stops being entries, so a query returns none
     const entries = this.gov.cleared() && !this.m("csClearKeepsEntries") ? [] : this.ent.query(g as EntryGrant, req.payload.purpose, searched, String(req.payload.query), req.payload.maxEntries, (d) => { disclosed = d; });
+    const known = this.refsOf.get(g.grantId) ?? new Map<string, string>();
+    for (const d of disclosed) if (d.ref !== undefined) known.set(d.ref, d.entryId);
+    this.refsOf.set(g.grantId, known);
     const retrievalId = uuid();
     // QRY Side effects (0.1:39) and Repeated requests (0.1:340): the provider appends a context.read audit event for every query, with the retrieval's id and every entry disclosed, by id; never the query text (ARD Rules carried from HCP)
     this.aud.append({ type: "context.read", initiator: { role: "context-client", id: (g as Grant).client }, client: (g as Grant).client, grantId: (g as Grant).grantId, categories: searched, purpose: req.payload.purpose, retrievalId, disclosed, data: { maxEntries: req.payload.maxEntries ?? 5 }, queryText: String(req.payload.query) });
