@@ -76,7 +76,7 @@ const s3 = scenario(3, {
 const s4 = scenario(4, {
   census: "GRV-05", title: "the Management Client revokes the same grant twice: both succeed with the empty response and the client is told once (no second hcp/grants/revoked notice)",
   spec: [T("grants/revoke/0.1/spec.md:198 (a repeat revocation of an already-revoked grant succeeds with the empty response; no second audit event, no second notice)"), T("grants/revoked/0.1/spec.md:248 (a notice is owed only if the client holds entries disclosed under the grant)")],
-  source: sRV, requires: [RN],
+  source: sRV,
   steps: [...granted, createEntry, queryEntries, revoke,
     act("revoke-again", sRV, "K", "grants-revoke", "r2", { grantId: GRANT_ID }, [got(`${RV}#response`, "r2", "K")])],
   terminal: "completed", reads: ["K"],
@@ -171,7 +171,7 @@ const s14 = scenario(14, {
 const s15 = scenario(15, {
   census: "GRL-02", title: "the Context Client relinquishes its own grant: the provider answers, the token is then refused with hcp:invalidToken and no revoked notice goes to the client that relinquished",
   spec: [T("grants/relinquish/0.1/spec.md:174,180 (relinquishment is a revocation: the token then fails; never rate limited)"), T("grants/revoked/0.1/spec.md:253 (no notice goes to a client for its own relinquishment)")],
-  source: sRL, requires: [RL, RN],
+  source: sRL, requires: [RL],
   steps: [...granted, createEntry, queryEntries,
     act("relinquish", sRL, "C", "grants-relinquish", "x", {}, [got(`${RL}#response`, "x")]),
     act("query-after-relinquish", sEQ, "C", "entries-query", "q2", {}, [err("hcp:invalidToken", "q2")])],
@@ -235,6 +235,7 @@ const s22 = scenario(22, {
   census: "X-16", title: "a grants/request document of a version the provider does not serve is refused with unsupportedVersion and is not held",
   spec: [T("entries/query/0.1/spec.md:334 (a provider never serves a different HCP version silently; unsupportedVersion)")],
   source: sGR3, requires: [GR3],
+  clarify: "CLARIFY (unsettled): the Errors tables map HCP's unsupported-version to unsupportedVersion; they do not say whether that is the answer to a version of a family the provider serves but at a version it does not, or whether the provider may treat the type as unknown (and refuse it as any other unlisted type); see the draft spec question 07",
   steps: [...setup, step({ id: "request-unserved-version", source: sGR3, do: { initiate: { by: "C", to: "P", kind: "grants-request", capture: "g", args: { version: "0.4" } } }, expect: [err("unsupportedVersion", "g"), got(NEXT, "g", "C", 0)] })],
   terminal: "refused", reads: ["C"], completion: { thread: "g", assert: [{ at: "C", thread: "g", ceremony: "refused" }] },
 });

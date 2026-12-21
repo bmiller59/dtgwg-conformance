@@ -195,6 +195,11 @@ export class HcpActor implements Adapter {
     for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && typeof h.doc.payload.accessToken === "string") return h.doc.payload.accessToken;
     return undefined;
   }
+  /** The Context Subject the latest grant names (an entry written under a token must name the grant's subject, entries/create Authorization). */
+  protected latestGrantSubject(): string | undefined {
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && isObject(h.doc.payload.grant.subject) && typeof h.doc.payload.grant.subject.id === "string") return h.doc.payload.grant.subject.id;
+    return undefined;
+  }
   protected latestGrantId(): string | undefined {
     for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && typeof h.doc.payload.grant.grantId === "string") return h.doc.payload.grant.grantId;
     return undefined;
@@ -234,7 +239,7 @@ export class HcpActor implements Adapter {
       case "entries-create": {
         const version = ver ?? "0.1";
         const purpose = version === "0.2" && !bool("omitPurpose") ? str("purpose") ?? PURPOSE : undefined;
-        return mk({ type: taskUri("hcp/entries/create", version), recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat", { ...(str("token") === undefined ? {} : { token: str("token")! }), ...(purpose === undefined ? {} : { purpose }), ...(str("category") === undefined ? {} : { category: str("category")! }) }), ...t });
+        return mk({ type: taskUri("hcp/entries/create", version), recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat", { ...(str("token") === undefined ? {} : { token: str("token")! }), ...(purpose === undefined ? {} : { purpose }), ...(str("category") === undefined ? {} : { category: str("category")! }), ...(str("token") === undefined || this.latestGrantSubject() === undefined ? {} : { subject: this.latestGrantSubject()! }) }), ...t });
       }
       case "grants-revoke": {
         const grantId = str("grantId") ?? this.latestGrantId();

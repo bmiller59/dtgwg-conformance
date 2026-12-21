@@ -58,12 +58,12 @@ export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temp
 /** The Type URI of a task of the family at a version (the actors send older and newer versions where a scenario asks, docs/42). */
 export const taskUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
 
-export function entryPayload(value: string, o: { token?: string; purpose?: string; category?: string } = {}): Record<string, unknown> {
+export function entryPayload(value: string, o: { token?: string; purpose?: string; category?: string; subject?: string } = {}): Record<string, unknown> {
   return {
     ...(o.token === undefined ? {} : { accessToken: o.token }),
     ...(o.purpose === undefined ? {} : { purpose: o.purpose }),
     schema: "https://hcp.example/spec/entry/2.0",
-    subject: { id: "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6a80" },
+    subject: { id: o.subject ?? "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6a80" },
     content: { profile: "https://hcp.example/spec/content/text", value },
     assertion: { declarationType: "person-declared" },
     classification: { categories: [o.category ?? "preferences"] },
