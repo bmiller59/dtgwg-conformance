@@ -106,7 +106,7 @@ export const HCP_RN_MUTANTS = {
 } as const;
 export type HcpGovMutant = keyof typeof HCP_GOV_MUTANTS | keyof typeof HCP_RN_MUTANTS;
 export const HCP_RN_MUTANT_IDS = Object.keys(HCP_RN_MUTANTS) as (keyof typeof HCP_RN_MUTANTS)[];
-export const HCP_GOV_MUTANT_IDS = Object.keys(HCP_GOV_MUTANTS) as HcpGovMutant[];
+export const HCP_GOV_MUTANT_IDS = Object.keys(HCP_GOV_MUTANTS) as (keyof typeof HCP_GOV_MUTANTS)[];
 
 /** The versions of each governance family the model serves. */
 export const HCP_GOV_SERVED: Readonly<Record<string, readonly string[]>> = Object.fromEntries([
