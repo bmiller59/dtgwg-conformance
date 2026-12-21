@@ -31,6 +31,7 @@ export function buildHcpEmit(): { file: VectorFile; count: number } {
         `payload schema of ${t.typeUri} (dtgwg-trust-tasks-tf ${commit.slice(0, 8)}, ${specPath.replace("spec.md", "payload.schema.json")})`,
         `declared policy (${specPath} front matter): proofRequirement.request REQUIRED=${p.proofRequired}, issuedAtRequirement REQUIRED=${p.issuedAtRequired}, recipient party REQUIRED=${p.recipientRequired}`,
         "SPEC.md:1115 (7.1 item 3: a producer emits a payload that validates against the specification's schema); SPEC.md 7.2 item 8 (a proof with no recipient on a non-bearer task is malformed)",
+        "specs/hcp/grants/revoke/0.1/spec.md:120 (a Management Client sends a token only to the provider VID; the suite checks that an emitted document carries no token in ext and none outside the payload's accessToken)",
         "Mechanics only: the suite does not check what the document asks for or whether anyone is authorised to ask (docs/02 section 5)",
       ],
       clarify: null,
