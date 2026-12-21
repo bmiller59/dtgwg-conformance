@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SCENARIO_MANIFEST, SCENARIO_MANIFEST_FORMAT } from "../src/ceremony/scenario.ts";
 import { withScenarioRecord } from "../src/vectors/record.ts";
-import { bhFileAll as bhFile } from "./ceremony-hcp-clock.ts";
+import { bhFileAll as bhFile } from "./ceremony-hcp-onescan.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = process.argv[2] === undefined ? join(resolve(here, ".."), "vectors", "bh-hcp") : resolve(process.argv[2]);

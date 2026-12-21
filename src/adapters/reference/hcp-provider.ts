@@ -174,6 +174,15 @@ export const HCP_BEHAVIOURAL_WATCH_T6: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-160": ["revokeExpiredFails", "revokeExpiredRevokes"], "BH-HCP-161": ["auditCursorShortLived"], "BH-HCP-162": ["transferNeverExpires"],
   "BH-HCP-163": ["noticeNotRetried", "noticeRetriesTooFew", "noticeAttemptNewNoticeId"], "BH-HCP-164": ["noticeRetriedAfterAck"], "BH-HCP-165": ["noticeAbandonNotRecorded", "noticeNotRetried"], "BH-HCP-166": ["electByHoldsForever", "electAfterClosedSucceeds"],
 };
+/**
+ * The mutants each tranche 7 BH-HCP scenario (BH-HCP-167 onward, the families a single scan reaches, docs/48) ends `failed` for. The generator writes this into the scenario's citations and
+ * test/hcp-behavioural-onescan.test.ts runs every pair; a probe per mutant in test/hcp-onescan.test.ts shows the mutant breaks its rule on a single request. A mutant not listed here needs
+ * what a scenario cannot compare (the log's entry names across the report's refs, the log's initiator) and is caught by its model probe only.
+ */
+export const HCP_BEHAVIOURAL_WATCH_T7: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
+  "BH-HCP-167": ["shareNotRecordedWhenRefused", "shareRefusedRecordedPermitted", "shareRefusedAnswersOk", "shareNeedsNoOnwardSharing"], "BH-HCP-168": ["shareDomainNotChecked"], "BH-HCP-169": ["sharePurposeNotChecked"],
+  "BH-HCP-170": ["shareUnknownRefAllowed"], "BH-HCP-171": ["shareNotRecordedWhenAllowed"], "BH-HCP-172": ["tokenNotBound"], "BH-HCP-173": ["revokedTokenStillWorks"],
+};
 /** The mutants added in tranche 5 (docs/46): the export, import and transfer engine's (hcp-transfer.ts). Probed in test/hcp-transfer.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T5. */
 export const HCP_T5_MUTANT_IDS: readonly HcpTransferMutant[] = HCP_TRANSFER_MUTANT_IDS;
 /** The mutants added in tranche 4 (docs/45): the governance engine's (hcp-governance.ts). Probed in test/hcp-governance.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T4. */

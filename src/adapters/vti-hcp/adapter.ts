@@ -25,7 +25,7 @@ import { cited } from "../../adapter/contract.ts";
 import { loadHcpTasks, TYPE_GATED_SLUGS } from "../../hcp/catalog.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
-import { GOVERNANCE_TASKS, TRANSFER_TASKS, chunkDigestMultibase, chunkParts, exportFixture, importInitiatePayload, OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, governancePayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
+import { GOVERNANCE_TASKS, TRANSFER_TASKS, chunkDigestMultibase, chunkParts, exportFixture, importInitiatePayload, OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, governancePayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, shareReportPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
 import type { AuditTaskArgs, EntryTaskArgs } from "./documents.ts";
 import type { Identity } from "./documents.ts";
 
@@ -52,7 +52,9 @@ export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-cr
   // tranche 4 (docs/45): the governance tasks (the document is built member for member as the scenario names it)
   ...Object.keys(GOVERNANCE_TASKS),
   // tranche 5 (docs/46): export, import and the chunked transfer (the document and the bytes are built as the scenario names them)
-  ...Object.keys(TRANSFER_TASKS)] as const;
+  ...Object.keys(TRANSFER_TASKS),
+  // tranche 7 (docs/48): the onward-sharing report
+  "shares-report"] as const;
 export const BEHAVIOURAL_GROUP = "BH-HCP";
 
 export interface HcpConfig extends InprocessConfig {
@@ -245,6 +247,11 @@ export class HcpActor implements Adapter {
     for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && isObject(h.doc.payload.grant.subject) && typeof h.doc.payload.grant.subject.id === "string") return h.doc.payload.grant.subject.id;
     return undefined;
   }
+  /** The refs of the entries the latest entries/query answer this actor holds disclosed (what a share report names). */
+  protected latestRefs(): string[] {
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.entriesQuery}#response` && isObject(h.doc.payload) && Array.isArray(h.doc.payload.entries)) return (h.doc.payload.entries as Record<string, unknown>[]).map((e) => String(e.ref));
+    throw new Error("shares-report: this client holds no query answer to name entries from");
+  }
   protected latestGrantId(): string | undefined {
     for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && typeof h.doc.payload.grant.grantId === "string") return h.doc.payload.grant.grantId;
     return undefined;
@@ -280,7 +287,7 @@ export class HcpActor implements Adapter {
     const bool = (k: string): boolean => a[k] === true;
     switch (p.kind) {
       case "grants-request":
-        return mk({ type: taskUri("hcp/grants/request", ver ?? "0.1"), recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE, str("grantType") as "temporary" | "persistent" | undefined, bool("write")), ...t });
+        return mk({ type: taskUri("hcp/grants/request", ver ?? "0.1"), recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE, str("grantType") as "temporary" | "persistent" | undefined, bool("write"), isObject(a.onwardSharing) ? (a.onwardSharing as { domains?: string[] }) : undefined), ...t });
       case "entries-query": {
         const token = str("token") ?? this.latestToken();
         if (token === undefined) throw new Error("entries-query: this client holds no access token");
@@ -373,6 +380,13 @@ export class HcpActor implements Adapter {
         return mk({ type: T.discovery, recipient: p.to, payload: discoveryPayload(Array.isArray(a.patterns) ? (a.patterns as string[]) : undefined), ...t });
       case "grants-list":
         return mk({ type: taskUri("hcp/grants/list", ver ?? "0.1"), recipient: p.to, payload: { ...(str("token") === undefined ? {} : { accessToken: str("token") }), ...(str("status") === undefined ? {} : { status: str("status") }) }, ...t });
+      case "shares-report": {
+        // docs/48: a report of a share, with the refs the latest query under this token returned unless the scenario names others
+        const token = str("token") ?? this.latestToken();
+        if (token === undefined) throw new Error("shares-report: this client holds no access token");
+        const refs = Array.isArray(a.refs) ? (a.refs as string[]) : this.latestRefs();
+        return mk({ type: taskUri("hcp/shares/report", ver ?? "0.1"), recipient: p.to, payload: shareReportPayload({ token, refs, ...(str("purpose") === undefined ? {} : { purpose: str("purpose")! }), ...(str("domain") === undefined ? {} : { domain: str("domain")! }) }), ...t });
+      }
       case "grants-read-own": {
         const token = str("token") ?? this.latestToken();
         if (token === undefined) throw new Error("grants-read-own: this actor holds no access token");

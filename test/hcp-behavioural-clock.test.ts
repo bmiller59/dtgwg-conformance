@@ -12,7 +12,7 @@ import { bhFiles, playOracle } from "./hcp-play.ts";
 
 // the scenarios that rest on a rule the specification marks pending HCP confirmation (questions 16 and 19)
 const CLARIFIED = ["BH-HCP-162", "BH-HCP-163"];
-const t6 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 153);
+const t6 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 153 && Number(s.id.slice(-3)) <= 166);
 
 describe("BH-HCP tranche 6: the clock scenarios against the reference HCP provider", () => {
   it("the scenarios continue the numbering from BH-HCP-153 with no gap, and each names its census row, its spec lines and its mutants", () => {

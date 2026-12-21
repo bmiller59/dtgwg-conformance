@@ -53,8 +53,8 @@ export function buildDocument(signer: Ed25519Signer, o: BuildOptions): Record<st
 }
 
 /** The grant request of the demo: read access to one category for one purpose. */
-export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temporary" | "persistent", write = false): Record<string, unknown> {
-  return { access: [{ type: "https://hcp.example/spec/authorization/context-access", actions: write ? ["read", "write"] : ["read"], categories: ["preferences"], purposes: [{ code: purpose, description: "Book travel the way you like it" }] }], ...(grantType === undefined ? {} : { grantType }) };
+export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temporary" | "persistent", write = false, onwardSharing?: { domains?: string[] }): Record<string, unknown> {
+  return { access: [{ type: "https://hcp.example/spec/authorization/context-access", actions: write ? ["read", "write"] : ["read"], categories: ["preferences"], purposes: [{ code: purpose, description: "Book travel the way you like it" }], ...(onwardSharing === undefined ? {} : { onwardSharing }) }], ...(grantType === undefined ? {} : { grantType }) };
 }
 /** The Type URI of a task of the family at a version (the actors send older and newer versions where a scenario asks, docs/42). */
 export const taskUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
@@ -166,3 +166,10 @@ export function importInitiatePayload(bytes: Buffer, chunkSize: number, o: { bad
     ...extra,
   };
 }
+
+// ---- tranche 7 (docs/48): the onward-sharing report ----
+/** What the scenario names for an hcp/shares/report document: the recipient organization, the entry refs (the ones a query returned, or the ones the scenario writes), the purpose and the token. */
+export interface ShareReportArgs { token: string; refs: string[]; purpose?: string; domain?: string; name?: string; sharedAt?: string }
+export const shareReportPayload = (a: ShareReportArgs): Record<string, unknown> => ({
+  recipient: { domain: a.domain ?? "restaurants.example", name: a.name ?? "Example Bistro" }, refs: a.refs, purpose: a.purpose ?? PURPOSE, sharedAt: a.sharedAt ?? nowSeconds(), accessToken: a.token,
+});
