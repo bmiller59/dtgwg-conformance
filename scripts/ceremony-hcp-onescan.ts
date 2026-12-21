@@ -17,6 +17,7 @@ const sGR = src("grants/request"), sAR = src("audit/read"), sSHR = src("shares/r
 const pl = (at: string, thread: string, type: string, member: string, test: Record<string, unknown>): Check => ({ at, thread, payload: { type, member, ...test } });
 
 const TOKEN = { $received: { at: "C", type: `${GR}#response`, thread: "g", member: "accessToken" } };
+const SHARING_GATE = "optional:hcpOnwardSharing";
 const SHARING = { onwardSharing: { domains: ["restaurants.example"] } };
 const sharingRequest = (args: Record<string, unknown>): ScenarioStep => step({ id: "request", source: sGR, do: { initiate: { by: "C", to: "P", kind: "grants-request", capture: "g", args } },
   expect: [{ at: "C", thread: "g", received: { type: `${S}trust-task-next-step/0.1`, count: 1 } }, { at: "C", thread: "g", ceremony: "held" }] });
@@ -40,28 +41,28 @@ const s167 = scenario(167, {
 const s168 = scenario(168, {
   doc: "48", census: "SHR-01", title: "a Context Client reports a share with an organization outside the grant's domains: refused with permissionDenied, and recorded with permitted false",
   spec: REFUSED_BUT_RECORDED("shares/report/0.1/spec.md:89 (the recipient's domain is within the detail's domains, where present)"),
-  source: sSHR, requires: [SHR, AR],
+  source: sSHR, requires: [SHR, AR, SHARING_GATE],
   steps: [...sharedGrant(SHARING), reportShare("report-other-domain", { domain: "elsewhere.example" }, [err("permissionDenied", "s")]), auditShared()],
   terminal: "completed", reads: ["K"], completion: { thread: "a1", assert: [{ at: "K", thread: "a1", ceremony: "completed" }, ...recorded(false)] },
 });
 const s169 = scenario(169, {
   doc: "48", census: "SHR-01", title: "a Context Client reports a share for a purpose that is not one of the grant's purposes: refused with permissionDenied, and recorded with permitted false",
   spec: REFUSED_BUT_RECORDED("shares/report/0.1/spec.md:89 (purpose is one of the detail's purposes)"),
-  source: sSHR, requires: [SHR, AR],
+  source: sSHR, requires: [SHR, AR, SHARING_GATE],
   steps: [...sharedGrant(SHARING), reportShare("report-other-purpose", { purpose: "https://registry.trustoverip.org/dtg/purpose/personalisation/1" }, [err("permissionDenied", "s")]), auditShared()],
   terminal: "completed", reads: ["K"], completion: { thread: "a1", assert: [{ at: "K", thread: "a1", ceremony: "completed" }, ...recorded(false)] },
 });
 const s170 = scenario(170, {
   doc: "48", census: "SHR-01", title: "a Context Client reports a share of an entry the provider never disclosed to it: refused with permissionDenied, and recorded with permitted false (the report is not taken as proof)",
   spec: REFUSED_BUT_RECORDED("shares/report/0.1/spec.md:89,91 (every entry was eligible; the provider checks this against its own state, the client's report is not taken as proof that the share was allowed)"),
-  source: sSHR, requires: [SHR, AR],
+  source: sSHR, requires: [SHR, AR, SHARING_GATE],
   steps: [...sharedGrant(SHARING), reportShare("report-unknown-ref", { refs: ["ref-never-disclosed-to-this-client"] }, [err("permissionDenied", "s")]), auditShared()],
   terminal: "completed", reads: ["K"], completion: { thread: "a1", assert: [{ at: "K", thread: "a1", ceremony: "completed" }, ...recorded(false)] },
 });
 const s171 = scenario(171, {
   doc: "48", census: "SHR-02", title: "a Context Client reports a share the grant allowed: answered with the empty object, and the log holds one context.shared event with permitted true",
   spec: [T("shares/report/0.1/spec.md:127 (the provider answers when the report is recorded and the share was one the grant allowed; the payload is the empty object)"), T("shares/report/0.1/spec.md:37 (the provider appends a context.shared audit event for every report)"), DATA_NOTE],
-  source: sSHR, requires: [SHR, AR],
+  source: sSHR, requires: [SHR, AR, SHARING_GATE],
   steps: [...sharedGrant(SHARING), reportShare("report-allowed", {}, [got(`${SHR}#response`, "s")]), auditShared()],
   terminal: "completed", reads: ["K"], completion: { thread: "a1", assert: [{ at: "K", thread: "a1", ceremony: "completed" }, ...recorded(true)] },
 });
@@ -69,14 +70,14 @@ const s172 = scenario(172, {
   doc: "48", census: "SHR-03, X-06", title: "the Management Client presents the Context Client's access token on a share report: refused with permissionDenied (a token is bound to the client it was issued to), and nothing is recorded",
   spec: [T("shares/report/0.1/spec.md:93 (a token issued to a client other than the one the issuer VID identifies is refused with permissionDenied)"), PENDING + " (question 22, token binding)"],
   source: sSHR, requires: [SHR, AR],
-  steps: [...sharedGrant(SHARING), reportShare("report-with-others-token", { token: TOKEN, refs: ["ref-1"] }, [err("permissionDenied", "s", "K")], "K"), auditShared()],
+  steps: [...sharedGrant(), reportShare("report-with-others-token", { token: TOKEN, refs: ["ref-1"] }, [err("permissionDenied", "s", "K")], "K"), auditShared()],
   terminal: "completed", reads: ["K"], completion: { thread: "a1", assert: [{ at: "K", thread: "a1", ceremony: "completed" }, pl("K", "a1", `${AR}#response`, "events", { length: 0 })] },
 });
 const s173 = scenario(173, {
   doc: "48", census: "SHR-04, X-05", title: "a Context Client reports a share under a grant that was revoked: refused with hcp:invalidToken, and nothing is recorded",
   spec: [T("shares/report/0.1/spec.md:22-27 (hcp:invalidToken: a token issued under a revoked grant fails here too, pending HCP confirmation, question 2)"), PENDING + " (question 2, revoked-token error)"],
   source: sSHR, requires: [SHR, AR],
-  steps: [...sharedGrant(SHARING), revoke, reportShare("report-after-revoke", {}, [err("hcp:invalidToken", "s")]), auditShared()],
+  steps: [...sharedGrant(), revoke, reportShare("report-after-revoke", {}, [err("hcp:invalidToken", "s")]), auditShared()],
   terminal: "completed", reads: ["K"], completion: { thread: "a1", assert: [{ at: "K", thread: "a1", ceremony: "completed" }, pl("K", "a1", `${AR}#response`, "events", { length: 0 })] },
 });
 

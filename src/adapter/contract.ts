@@ -86,6 +86,7 @@ export const OPTIONAL_CAPABILITIES = [
   "governance.declare",
   "governance.roles",
   "hcpHeldContext",
+  "hcpOnwardSharing",
   "hcpTestClock",
   "idempotencyKey",
   "initiate",
