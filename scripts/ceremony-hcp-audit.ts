@@ -219,7 +219,7 @@ const ackNotice = act("acknowledge-notice", sRN, "C", "revoked-ack", "ack", {}, 
 const s79 = scenario(79, {
   doc: "44", census: "DSM-03", title: "after a revocation the summary shows the grant revoked with its notice pending and notification none; after the client acknowledges the notice it shows the notice acknowledged and notification delivered",
   spec: [T("disclosures/summary/0.2/spec.md:264,266-268 (a 0.2 provider MUST send notice on every revoked grant: pending while a notice is owed and not acknowledged, acknowledged once the client acknowledged it)"), T("disclosures/summary/0.2/spec.md:181 (notification: delivered, abandoned or none for the most recent notice; none also covers a notice not yet sent or still being retried)"), T("disclosures/summary/0.2/spec.md:176 (grants carry each grant's status)")],
-  source: sDS2, requires: needs(DS2, RN),
+  source: sDS2, requires: needs(DS2),
   steps: [...readGranted, revoke, summaryOk("summary-before-ack", "d1"), ackNotice, summaryOk("summary-after-ack", "d2")], terminal: "completed", reads: ["K"],
   completion: completed("d2", "K", pl("K", "d1", `${DS2}#response`, "clients.0.grants.0.status", { equals: "revoked" }), pl("K", "d1", `${DS2}#response`, "clients.0.grants.0.notice.status", { equals: "pending" }), pl("K", "d1", `${DS2}#response`, "clients.0.notification", { equals: "none" }),
     pl("K", "d2", `${DS2}#response`, "clients.0.grants.0.notice.status", { equals: "acknowledged" }), pl("K", "d2", `${DS2}#response`, "clients.0.notification", { equals: "delivered" })),
@@ -227,7 +227,7 @@ const s79 = scenario(79, {
 const s80 = scenario(80, {
   doc: "44", census: "GRD-08", title: "when the client acknowledges the revocation notice the log shows a revocation.notified event for that grant",
   spec: [T("grants/revoked/0.1/spec.md:251 (the provider records revocation.notified on the first acknowledgement, or when it abandons delivery)"), T("disclosures/summary/0.2/spec.md:181 (one grant's outcome is in the revocation.notified audit event for that grant)")],
-  source: sRN, requires: needs(AR, RN),
+  source: sRN, requires: needs(AR),
   steps: [...readGranted, revoke, auditOk("audit-before-ack", "a1"), ackNotice, auditOk("audit-after-ack", "a2")], terminal: "completed", reads: ["K"],
   completion: completed("a2", "K", pl("K", "a1", `${AR}#response`, "events.[*eventType=revocation.notified]", { length: 0 }), pl("K", "a2", `${AR}#response`, "events.[*eventType=revocation.notified]", { length: 1 }), agree(ARR("a2"), GRANT, "events.[eventType=revocation.notified].grantId", "grant.grantId")),
 });
