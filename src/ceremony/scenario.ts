@@ -72,6 +72,11 @@ export interface Check {
   reply?: { code?: string; type?: string; status?: number };
   /** Two documents agree (or, with `equal: false`, differ) in one payload member (dotted path): the newest document of `type` that reached each named participant on each captured thread. Used where a rule is about two answers, such as one fixed refusal message whatever the reason. `nth` picks the document in arrival order (0 the first, -1 the newest, the default). */
   agree?: { a: { at: string; thread: string; type: string; nth?: number }; b: { at: string; thread: string; type: string; nth?: number }; member: string; equal?: boolean };
+  /**
+   * A member of a document that reached `at` on `thread` (docs/43): the newest of `type` (or the `nth`, 0 the first, -1 the newest), read by a dotted path under `payload` (an array
+   * element by its index). Exactly one test: `equals` a JSON value (null included), `present`, `absent`, or an array of `length`. For rules about what an answer carries or leaves out.
+   */
+  payload?: { type: string; member: string; nth?: number; equals?: unknown; present?: boolean; absent?: boolean; length?: number };
   /** The delivery receipt for the credential `step` issued carries the digest of that credential, on the credential's thread, at the issuer. */
   receiptMatches?: { step: string };
 }
@@ -142,8 +147,8 @@ function receivedProblems(v: unknown, path: string, who: Set<string>): string[] 
 function checkProblems(c: unknown, path: string, who: Set<string>, stepIds: Set<string>): string[] {
   if (!isObj(c)) return [`${path}: not an object`];
   const out: string[] = [];
-  const kinds = ["ceremony", "received", "stored", "receiptMatches", "reply", "agree"].filter((k) => c[k] !== undefined);
-  if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply, agree (got ${kinds.join(", ") || "none"})`);
+  const kinds = ["ceremony", "received", "stored", "receiptMatches", "reply", "agree", "payload"].filter((k) => c[k] !== undefined);
+  if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply, agree, payload (got ${kinds.join(", ") || "none"})`);
   if (c.at !== undefined && !who.has(String(c.at))) out.push(`${path}.at: ${String(c.at)} is not a participant`);
   if (c.at === undefined && c.receiptMatches === undefined && c.reply === undefined && c.agree === undefined) out.push(`${path}: at is required`);
   if (c.ceremony !== undefined && !(CEREMONY_STATES as readonly string[]).includes(String(c.ceremony))) out.push(`${path}.ceremony: unknown state ${String(c.ceremony)}`);
@@ -152,6 +157,11 @@ function checkProblems(c: unknown, path: string, who: Set<string>, stepIds: Set<
     const ag = c.agree as unknown;
     const side = (x: unknown): boolean => isObj(x) && who.has(String(x.at)) && typeof x.thread === "string" && typeof x.type === "string";
     if (!isObj(ag) || !side(ag.a) || !side(ag.b) || typeof ag.member !== "string") out.push(`${path}.agree: {a, b: {at (participant), thread, type}, member}`);
+  }
+  if (c.payload !== undefined) {
+    const pl = c.payload as unknown;
+    const tests = isObj(pl) ? ["equals", "present", "absent", "length"].filter((k) => k in pl) : [];
+    if (!isObj(pl) || typeof pl.type !== "string" || typeof pl.member !== "string" || tests.length !== 1 || (pl.length !== undefined && !Number.isInteger(pl.length))) out.push(`${path}.payload: {type, member, and exactly one of equals, present, absent, length (an integer)}`);
   }
   if (isObj(c.receiptMatches) && !stepIds.has(String(c.receiptMatches.step))) out.push(`${path}.receiptMatches.step: no step ${String(c.receiptMatches.step)}`);
   return out;

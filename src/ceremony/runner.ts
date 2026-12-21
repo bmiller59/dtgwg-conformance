@@ -198,6 +198,18 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     const eq = JSON.stringify(x) === JSON.stringify(y);
     return eq === (c.agree.equal !== false) ? { id, ok: true, detail: `${c.agree.member} ${eq ? "agrees" : "differs"} across the two documents` } : fail(`${c.agree.member} ${eq ? "is the same" : "differs"} in the two documents (${JSON.stringify(x)} and ${JSON.stringify(y)}), expected ${c.agree.equal !== false ? "the same" : "different"}`);
   }
+  if (c.payload !== undefined) {
+    const q = c.payload;
+    const r = await ctx.who[c.at!]!.a.observe({ query: "received", threadId: thread(ctx, c.thread, step), type: q.type });
+    const doc = (r.documents ?? []).at(q.nth ?? -1);
+    if (doc === undefined) return fail(`${c.at} holds no ${q.type} on the thread to read ${q.member} from`);
+    let cur: unknown = (JSON.parse(doc) as { payload?: unknown }).payload;
+    for (const k of q.member.split(".")) cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[k] : undefined;
+    const shown = cur === undefined ? "absent" : JSON.stringify(cur);
+    const ok = q.equals !== undefined || "equals" in q ? JSON.stringify(cur) === JSON.stringify(q.equals) && cur !== undefined : q.present === true ? cur !== undefined : q.absent === true ? cur === undefined : Array.isArray(cur) && cur.length === q.length;
+    const want = "equals" in q ? `equal ${JSON.stringify(q.equals)}` : q.present === true ? "be present" : q.absent === true ? "be absent" : `be a list of ${String(q.length)}`;
+    return ok ? { id, ok: true, detail: `${q.member} in the ${q.type} at ${c.at} is ${shown}` } : fail(`${q.member} in the ${q.type} at ${c.at} is ${shown}, expected it to ${want}`);
+  }
   const at = ctx.who[c.at!]!;
   // an executor that issues one request per approver (each its own signed document with its own id) has each approver file its request under that id:
   // a `received` or `ceremony` check at a participant that was asked reads the thread of the request it was sent

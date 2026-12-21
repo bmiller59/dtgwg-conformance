@@ -23,7 +23,8 @@ import type { InprocessConfig } from "../vti-inprocess/adapter.ts";
 import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult, ValidatePayloadParams, ValidatePayloadResult } from "../../adapter/contract.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
-import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, entryPayload, grantRequestPayload, queryPayload, signerFor, taskUri } from "./documents.ts";
+import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
+import type { EntryTaskArgs } from "./documents.ts";
 import type { Identity } from "./documents.ts";
 
 export const HCP_NAME = "verifiable-trust-infrastructure-hcp";
@@ -34,7 +35,9 @@ export const HCP_CEREMONY = "FC-HCP";
 export const CLIENT_KINDS = ["grants-request", "entries-query", "revoked-ack"] as const;
 export const MANAGER_KINDS = ["consent-decision", "entries-create", "grants-revoke"] as const;
 /** The step kinds both actors can build for the behavioural group BH-HCP (docs/42): the scenario chooses which actor sends which document, including the wrong one. */
-export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-create", "grants-revoke", "grants-relinquish", "grants-renew", "grants-elect", "grants-list", "grants-read-own"] as const;
+export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-create", "grants-revoke", "grants-relinquish", "grants-renew", "grants-elect", "grants-list", "grants-read-own",
+  // tranche 2 (docs/43): the entries/* tasks
+  "entries-get", "entries-revise", "entries-withdraw", "entries-confirm", "entries-hard-delete", "entries-restrict-purposes", "entries-set-categories"] as const;
 export const BEHAVIOURAL_GROUP = "BH-HCP";
 
 export interface HcpConfig extends InprocessConfig {
@@ -242,7 +245,7 @@ export class HcpActor implements Adapter {
       case "entries-query": {
         const token = str("token") ?? this.latestToken();
         if (token === undefined) throw new Error("entries-query: this client holds no access token");
-        return mk({ type: T.entriesQuery, recipient: p.to, payload: queryPayload(token, str("purpose") ?? (a.otherPurpose === true ? OTHER_PURPOSE : PURPOSE), str("query") ?? "seat"), ...t });
+        return mk({ type: T.entriesQuery, recipient: p.to, payload: queryPayload(token, str("purpose") ?? (a.otherPurpose === true ? OTHER_PURPOSE : PURPOSE), str("query") ?? "seat", { ...(typeof a.maxEntries === "number" ? { maxEntries: a.maxEntries } : {}), ...(Array.isArray(a.categories) ? { categories: a.categories as string[] } : {}) }), ...t });
       }
       case "revoked-ack": {
         const notice = await this.await((d) => d.type === T.grantsRevoked, this.awaitSecs);
@@ -258,7 +261,7 @@ export class HcpActor implements Adapter {
       case "entries-create": {
         const version = ver ?? "0.1";
         const purpose = version === "0.2" && !bool("omitPurpose") ? str("purpose") ?? PURPOSE : undefined;
-        return mk({ type: taskUri("hcp/entries/create", version), recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat", { ...(str("token") === undefined ? {} : { token: str("token")! }), ...(purpose === undefined ? {} : { purpose }), ...(str("category") === undefined ? {} : { category: str("category")! }), ...(str("token") === undefined || this.latestGrantSubject() === undefined ? {} : { subject: this.latestGrantSubject()! }) }), ...t });
+        return mk({ type: taskUri("hcp/entries/create", version), recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat", { ...(str("token") === undefined ? {} : { token: str("token")! }), ...(purpose === undefined ? {} : { purpose }), ...(str("category") === undefined ? {} : { category: str("category")! }), ...(str("token") === undefined || this.latestGrantSubject() === undefined ? {} : { subject: this.latestGrantSubject()! }), ...(str("language") === undefined ? {} : { language: str("language")! }), ...(str("confidence") === undefined ? {} : { confidence: str("confidence")! }), ...(Array.isArray(a.permittedPurposes) ? { permittedPurposes: a.permittedPurposes as string[] } : {}) }), ...t });
       }
       case "grants-revoke": {
         const grantId = str("grantId") ?? this.latestGrantId();
@@ -285,6 +288,20 @@ export class HcpActor implements Adapter {
         const token = str("token") ?? this.latestToken();
         if (token === undefined) throw new Error("grants-read-own: this actor holds no access token");
         return mk({ type: T.grantsReadOwn, recipient: p.to, payload: { accessToken: token }, ...t });
+      }
+      case "entries-get": case "entries-revise": case "entries-withdraw": case "entries-confirm": case "entries-hard-delete": case "entries-restrict-purposes": case "entries-set-categories": {
+        // docs/43: the document the scenario asks for, with only the members it names (the actor never decides who may do what: a Context Client can be told to build a Management Client's task)
+        const ta: EntryTaskArgs = {
+          version: ver ?? (p.kind === "entries-get" || p.kind === "entries-revise" || p.kind === "entries-withdraw" ? "0.3" : "0.1"),
+          ...(str("token") === undefined ? {} : { token: str("token")! }), ...(str("ref") === undefined ? {} : { ref: str("ref")! }), ...(str("entryId") === undefined ? {} : { entryId: str("entryId")! }),
+          ...(str("purpose") === undefined ? {} : { purpose: str("purpose")! }), ...(bool("omitPurpose") ? { omitPurpose: true } : {}), ...(bool("otherPurpose") ? { otherPurpose: true } : {}),
+          ...(str("reason") === undefined ? {} : { reason: str("reason")! }), ...(str("value") === undefined ? {} : { value: str("value")! }), ...(str("language") === undefined ? {} : { language: str("language")! }),
+          ...(typeof a.expectedVersion === "number" ? { expectedVersion: a.expectedVersion } : {}), ...(str("disposition") === undefined ? {} : { disposition: str("disposition")! }),
+          ...("permittedPurposes" in a ? { permittedPurposes: a.permittedPurposes as string[] | null } : {}), ...(Array.isArray(a.categories) ? { categories: a.categories as string[] } : {}),
+        };
+        const slug = p.kind.replace("entries-", "hcp/entries/");
+        const build: Record<string, (x: EntryTaskArgs) => Record<string, unknown>> = { "entries-get": getPayload, "entries-revise": revisePayload, "entries-withdraw": withdrawPayload, "entries-confirm": confirmPayload, "entries-hard-delete": hardDeletePayload, "entries-restrict-purposes": restrictPayload, "entries-set-categories": setCategoriesPayload };
+        return mk({ type: taskUri(slug, ta.version), recipient: p.to, payload: build[p.kind]!(ta), ...t });
       }
       default:
         throw new Error(`unknown step kind ${p.kind}`);

@@ -58,17 +58,50 @@ export function grantRequestPayload(purpose: string = PURPOSE, grantType?: "temp
 /** The Type URI of a task of the family at a version (the actors send older and newer versions where a scenario asks, docs/42). */
 export const taskUri = (slug: string, version: string): string => `${S}${slug}/${version}`;
 
-export function entryPayload(value: string, o: { token?: string; purpose?: string; category?: string; subject?: string } = {}): Record<string, unknown> {
+export function entryPayload(value: string, o: { token?: string; purpose?: string; category?: string; subject?: string; language?: string; confidence?: string | null; permittedPurposes?: string[] } = {}): Record<string, unknown> {
   return {
     ...(o.token === undefined ? {} : { accessToken: o.token }),
     ...(o.purpose === undefined ? {} : { purpose: o.purpose }),
     schema: "https://hcp.example/spec/entry/2.0",
     subject: { id: o.subject ?? "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6a80" },
-    content: { profile: "https://hcp.example/spec/content/text", value },
-    assertion: { declarationType: "person-declared" },
-    classification: { categories: [o.category ?? "preferences"] },
+    content: { profile: "https://hcp.example/spec/content/text", value, ...(o.language === undefined ? {} : { language: o.language }) },
+    assertion: { declarationType: "person-declared", ...(o.confidence === undefined ? {} : { confidence: o.confidence }) },
+    classification: { categories: [o.category ?? "preferences"], ...(o.permittedPurposes === undefined ? {} : { permittedPurposes: o.permittedPurposes }) },
     record: { provenance: { source: "person-input" } },
   };
 }
 
-export const queryPayload = (accessToken: string, purpose: string = PURPOSE, query = "seat"): Record<string, unknown> => ({ accessToken, purpose, query });
+export const queryPayload = (accessToken: string, purpose: string = PURPOSE, query = "seat", o: { maxEntries?: number; categories?: string[] } = {}): Record<string, unknown> => ({ accessToken, purpose, query, ...(o.maxEntries === undefined ? {} : { maxEntries: o.maxEntries }), ...(o.categories === undefined ? {} : { categories: o.categories }) });
+
+// ---- the entries/* tasks (docs/43): the actors build what the scenario tells them to, wrong or right; they never decide ----
+/** What the scenario names for an entries/* document: the member is present only where the scenario gives it (or where the task needs it by default). */
+export interface EntryTaskArgs {
+  version: string; token?: string; ref?: string; entryId?: string; purpose?: string; omitPurpose?: boolean; otherPurpose?: boolean; reason?: string; value?: string; language?: string;
+  expectedVersion?: number; disposition?: string; permittedPurposes?: string[] | null; categories?: string[];
+}
+/** The `purpose` member of a get, revise or withdraw: named, or the demo purpose where the request carries a token or the version needs it (0.1 and 0.2 of get require it; revise and withdraw take it from 0.3). */
+function taskPurpose(kind: "get" | "revise" | "withdraw", a: EntryTaskArgs): string | undefined {
+  if (a.omitPurpose === true) return undefined;
+  if (a.purpose !== undefined) return a.purpose;
+  if (a.otherPurpose === true) return OTHER_PURPOSE;
+  if (kind === "get") return a.token !== undefined || a.version !== "0.3" ? PURPOSE : undefined;
+  return a.version === "0.3" ? PURPOSE : undefined;
+}
+const named = (a: EntryTaskArgs): Record<string, unknown> => ({ ...(a.ref === undefined ? {} : { ref: a.ref }), ...(a.entryId === undefined ? {} : { entryId: a.entryId }) });
+const tokenOf = (a: EntryTaskArgs): Record<string, unknown> => (a.token === undefined ? {} : { accessToken: a.token });
+export function getPayload(a: EntryTaskArgs): Record<string, unknown> {
+  const purpose = taskPurpose("get", a);
+  return { ...named(a), ...(purpose === undefined ? {} : { purpose }), ...tokenOf(a) };
+}
+export function revisePayload(a: EntryTaskArgs): Record<string, unknown> {
+  const purpose = taskPurpose("revise", a);
+  return { ...named(a), expectedVersion: a.expectedVersion ?? 1, content: { profile: "https://hcp.example/spec/content/text", value: a.value ?? "Prefers an aisle seat", ...(a.language === undefined ? {} : { language: a.language }) }, reason: a.reason ?? "The person corrected it.", ...(purpose === undefined ? {} : { purpose }), ...tokenOf(a) };
+}
+export function withdrawPayload(a: EntryTaskArgs): Record<string, unknown> {
+  const purpose = taskPurpose("withdraw", a);
+  return { ...named(a), reason: a.reason ?? "The person asked to forget it.", ...(purpose === undefined ? {} : { purpose }), ...tokenOf(a) };
+}
+export const confirmPayload = (a: EntryTaskArgs): Record<string, unknown> => ({ entryId: a.entryId, disposition: a.disposition ?? "confirmed", expectedVersion: a.expectedVersion ?? 1, ...tokenOf(a) });
+export const hardDeletePayload = (a: EntryTaskArgs): Record<string, unknown> => ({ entryId: a.entryId, ...tokenOf(a) });
+export const restrictPayload = (a: EntryTaskArgs): Record<string, unknown> => ({ entryId: a.entryId, permittedPurposes: a.permittedPurposes === undefined ? [PURPOSE] : a.permittedPurposes, expectedVersion: a.expectedVersion ?? 1, ...tokenOf(a) });
+export const setCategoriesPayload = (a: EntryTaskArgs): Record<string, unknown> => ({ entryId: a.entryId, categories: a.categories ?? ["work_context"], expectedVersion: a.expectedVersion ?? 1, ...tokenOf(a) });
