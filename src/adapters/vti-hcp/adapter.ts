@@ -18,21 +18,42 @@
 // text: its git commit and the vta-service crate version), VTI_HCP_VERSION (overrides the version text), VTI_HOST_TIMEOUT_MS (start-up bound).
 // Adapter spec options (after `?`, joined with `&`): `role=P|C|K` (default P) and `ceremony=1` (P only: a fresh VTA per scenario, the ceremony roles, the
 // tsp and didcomm-v2 bindings).
-import { VtiInprocessAdapter } from "../vti-inprocess/adapter.ts";
+import { VtiInprocessAdapter, retryAfterMs } from "../vti-inprocess/adapter.ts";
 import type { InprocessConfig } from "../vti-inprocess/adapter.ts";
-import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult } from "../../adapter/contract.ts";
+import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult, ValidatePayloadParams, ValidatePayloadResult } from "../../adapter/contract.ts";
+import { cited } from "../../adapter/contract.ts";
+import { loadHcpTasks, TYPE_GATED_SLUGS } from "../../hcp/catalog.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
-import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, entryPayload, grantRequestPayload, queryPayload, signerFor } from "./documents.ts";
+import { GOVERNANCE_TASKS, TRANSFER_TASKS, chunkDigestMultibase, chunkParts, exportFixture, importInitiatePayload, OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, governancePayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
+import type { AuditTaskArgs, EntryTaskArgs } from "./documents.ts";
 import type { Identity } from "./documents.ts";
 
 export const HCP_NAME = "verifiable-trust-infrastructure-hcp";
 export const HCP_PLATFORM = "verifiable-trust-infrastructure";
 export const HCP_ROW_LABEL = "framework behaviour, in-process VTA over TSP/DIDComm (HCP provider, harness Context Client and Management Client)";
 export const HCP_CEREMONY = "FC-HCP";
+/** The VTI ref the HCP source facts of this adapter were checked at (the host binary's ref). */
+export const HCP_EVIDENCE_REF = "08dcb6d7";
+/** HCP task types VTI's specification crates hold no task for (no directory under vti-specs-hcp/trust-tasks/hcp, no handler): a cited `notOffered` entry, so their vectors are SKIP (reach). */
+export function hcpNotOffered(): Record<string, import("../../adapter/contract.ts").NotOfferedEntry> {
+  const reasons = Object.fromEntries(loadHcpTasks().filter((t) => TYPE_GATED_SLUGS.includes(t.slug)).map((t) => [t.typeUri, `VTI holds no task for ${t.slug} ${t.version}: its specification crates have no such task and its dispatch table no handler (the VTA answers delegations as an empty list inside the export bundle only)`]));
+  return cited(reasons, `VTI ${HCP_EVIDENCE_REF}: git ls-tree vti-specs-hcp/trust-tasks/hcp (audit, context-sources, directives, disclosures, entries, export, grants, import, management-client, rules, shares, transfer; no delegations) and a search of vta-hcp and vta-service/src for the task names`);
+}
 /** The step kinds of the two actors (`Capabilities.initiates`). */
 export const CLIENT_KINDS = ["grants-request", "entries-query", "revoked-ack"] as const;
 export const MANAGER_KINDS = ["consent-decision", "entries-create", "grants-revoke"] as const;
+/** The step kinds both actors can build for the behavioural group BH-HCP (docs/42): the scenario chooses which actor sends which document, including the wrong one. */
+export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-create", "grants-revoke", "grants-relinquish", "grants-renew", "grants-elect", "grants-list", "grants-read-own",
+  // tranche 2 (docs/43): the entries/* tasks
+  "entries-get", "entries-revise", "entries-withdraw", "entries-confirm", "entries-hard-delete", "entries-restrict-purposes", "entries-set-categories",
+  // tranche 3 (docs/44): the audit log, the disclosure summary and discovery
+  "audit-read", "disclosures-summary", "discovery",
+  // tranche 4 (docs/45): the governance tasks (the document is built member for member as the scenario names it)
+  ...Object.keys(GOVERNANCE_TASKS),
+  // tranche 5 (docs/46): export, import and the chunked transfer (the document and the bytes are built as the scenario names them)
+  ...Object.keys(TRANSFER_TASKS)] as const;
+export const BEHAVIOURAL_GROUP = "BH-HCP";
 
 export interface HcpConfig extends InprocessConfig {
   /** The ceremony track: a fresh VTA per `reset`, the FC-HCP roles and the tsp and didcomm-v2 bindings. */
@@ -40,7 +61,19 @@ export interface HcpConfig extends InprocessConfig {
   ctl?: Ctl;
 }
 
+/** A response to `hcp/grants/request` of any version. */
+const isGrantResponse = (type: unknown): boolean => typeof type === "string" && /\/hcp\/grants\/request\/\d+\.\d+#response$/.test(type);
 const parse = (s: string): Record<string, unknown> | undefined => { try { const v: unknown = JSON.parse(s); return isObject(v) ? v : undefined; } catch { return undefined; } };
+
+/**
+ * What the host's `/ctl/hcp/validate-payload` is asked for a document (pure): the schema key VTI's schema index uses (the bare Type URI for a request, the
+ * URI with `#response` for a response; a bare type is a request) and the payload. The envelope is not sent: the check is on the payload only.
+ */
+export function payloadCheckRequest(document: Record<string, unknown>): { type: string; payload: unknown } {
+  const type = document["type"];
+  if (typeof type !== "string") throw new Error("validatePayload: the document has no `type`");
+  return { type: type.endsWith("#request") ? type.slice(0, -"#request".length) : type, payload: document["payload"] };
+}
 
 /** The provider: VTI's VTA. Behaves as the in-process row for everything but the HCP carriers (`send` for a registered actor) and `hcp.configure`. */
 export class VtiHcpProvider extends VtiInprocessAdapter {
@@ -65,14 +98,21 @@ export class VtiHcpProvider extends VtiInprocessAdapter {
       platform: HCP_PLATFORM,
       version: `${c.version}; ${HCP_ROW_LABEL}`,
       bindings: [...c.bindings, ...(ceremony ? ["tsp", "didcomm-v2", "didcomm"] : [])],
-      optional: [...c.optional, ...(ceremony ? ["trigger.hcpSetup"] : [])],
-      ceremonyRoles: [...(c.ceremonyRoles ?? []), ...(ceremony ? [{ ceremony: HCP_CEREMONY, roles: ["provider"] }] : [])],
+      // `payloadValidate`: the payload check is VTI's own (its schema index and the checker its dispatch gate uses, called through the host).
+      notOffered: { ...(c.notOffered ?? {}), ...hcpNotOffered() },
+      optional: [...c.optional, "payloadValidate", ...(ceremony ? ["trigger.hcpSetup"] : [])],
+      ceremonyRoles: [...(c.ceremonyRoles ?? []), ...(ceremony ? [{ ceremony: HCP_CEREMONY, roles: ["provider"] }, { ceremony: BEHAVIOURAL_GROUP, roles: ["provider"] }] : [])],
     };
   }
 
   override async connect(params: ConnectParams): Promise<ConnectResult> {
     this.peers.add(params.peer.vid);
     return super.connect(params);
+  }
+
+  /** The HCP host's operation budget runs on a manual clock (one operation a second per subject) that never moves on its own: move it by the wait the refusal states. */
+  protected override async waitRateLimit(body: string): Promise<void> {
+    await this.hctl("hcp/clock", { advanceSecs: Math.ceil(retryAfterMs(body) / 1000) });
   }
 
   override async reset(): Promise<void> {
@@ -84,6 +124,14 @@ export class VtiHcpProvider extends VtiInprocessAdapter {
     if (action !== "hcp.configure") return super.trigger(action, args);
     await this.hctl("hcp/configure", { managementClient: args.managementClient ?? null, contextSources: args.contextSources ?? true });
     return { documents: [] };
+  }
+
+  /** Helper layer: the verdict of VTI's own payload check (`vti_specs::schema_index` + `vta_sdk::schema_cache::check`, run in the host). A type VTI holds no schema for is an error, never a verdict. */
+  async validatePayload(params: ValidatePayloadParams): Promise<ValidatePayloadResult> {
+    const req = payloadCheckRequest(params.document);
+    const r = await this.hctl("hcp/validate-payload", req);
+    if (r.known !== true) throw new Error(`VTI's schema index holds no payload schema for ${req.type}`);
+    return { valid: r.valid === true, ...(typeof r.reason === "string" ? { reason: r.reason } : {}) };
   }
 
   override async send(params: SendParams): Promise<SendResult> {
@@ -103,6 +151,8 @@ interface Held { dir: "in" | "out"; doc: Record<string, unknown> }
 export class HcpActor implements Adapter {
   protected identity: Identity | undefined;
   protected held: Held[] = [];
+  /** The bytes of each upload this actor opened with import/initiate, by the thread of the transfer (docs/46): put-chunk takes its chunks from them. */
+  protected uploads = new Map<string, { bytes: Buffer; chunkSize: number }>();
   protected providerDid = "";
   protected readonly role: "client" | "manager";
   protected readonly ctl: Ctl;
@@ -134,8 +184,8 @@ export class HcpActor implements Adapter {
       tierMax: 1,
       bindings: this.role === "client" ? ["tsp"] : ["didcomm-v2", "didcomm"],
       supportedTypes: [],
-      initiates: this.role === "client" ? [...CLIENT_KINDS] : [...MANAGER_KINDS],
-      ceremonyRoles: [{ ceremony: HCP_CEREMONY, roles: [this.role] }],
+      initiates: [...new Set([...(this.role === "client" ? CLIENT_KINDS : MANAGER_KINDS), ...BEHAVIOURAL_KINDS])],
+      ceremonyRoles: [{ ceremony: HCP_CEREMONY, roles: [this.role] }, { ceremony: BEHAVIOURAL_GROUP, roles: [this.role] }],
       optional: ["clockFree", "initiate", "peer.connect", "observe.received", "observe.ceremony", "transportIdentity"],
       notOffered: {},
       carriers: [],
@@ -157,7 +207,7 @@ export class HcpActor implements Adapter {
   async restart(): Promise<void> { /* nothing to restart */ }
   async verifyProof(): Promise<{ valid: boolean }> { throw new Error("verifyProof: not offered by the HCP harness actor"); }
   async trigger(): Promise<{ documents: string[] }> { return { documents: [] }; }
-  async reset(): Promise<void> { this.held = []; this.providerDid = ""; }
+  async reset(): Promise<void> { this.held = []; this.uploads.clear(); this.providerDid = ""; }
   async connect(params: ConnectParams): Promise<ConnectResult> {
     if (params.role === "provider") this.providerDid = params.peer.vid;
     return { connected: true };
@@ -187,12 +237,32 @@ export class HcpActor implements Adapter {
   }
 
   protected latestToken(): string | undefined {
-    for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.grantsRequest}#response` && isObject(h.doc.payload) && typeof h.doc.payload.accessToken === "string") return h.doc.payload.accessToken;
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && typeof h.doc.payload.accessToken === "string") return h.doc.payload.accessToken;
+    return undefined;
+  }
+  /** The Context Subject the latest grant names (an entry written under a token must name the grant's subject, entries/create Authorization). */
+  protected latestGrantSubject(): string | undefined {
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && isObject(h.doc.payload.grant.subject) && typeof h.doc.payload.grant.subject.id === "string") return h.doc.payload.grant.subject.id;
     return undefined;
   }
   protected latestGrantId(): string | undefined {
-    for (const h of [...this.held].reverse()) if (h.dir === "in" && h.doc.type === `${T.grantsRequest}#response` && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && typeof h.doc.payload.grant.grantId === "string") return h.doc.payload.grant.grantId;
+    for (const h of [...this.held].reverse()) if (h.dir === "in" && isGrantResponse(h.doc.type) && isObject(h.doc.payload) && isObject(h.doc.payload.grant) && typeof h.doc.payload.grant.grantId === "string") return h.doc.payload.grant.grantId;
     return undefined;
+  }
+
+  /** The bytes of an export (or an import's result) this actor retrieved with get-chunk on `thread`, in index order (the descriptor is the newest export/initiate or import/finalize answer on it). */
+  protected reassemble(thread: string): Buffer {
+    const answer = [...this.held].reverse().find((h) => h.dir === "in" && h.doc.threadId === thread && /\/hcp\/(export\/initiate|import\/finalize)\/0\.1#response$/.test(String(h.doc.type)));
+    const pl = answer !== undefined && isObject(answer.doc.payload) ? answer.doc.payload : {};
+    const d = (isObject(pl.descriptor) ? pl.descriptor : isObject(pl.result) ? pl.result : undefined) as Record<string, any> | undefined;
+    if (d === undefined) throw new Error(`reassemble: no descriptor was received on thread ${thread}`);
+    const parts: Buffer[] = [];
+    for (let i = 0; i < d.chunks.chunkCount; i++) {
+      const c = [...this.held].reverse().find((h) => h.dir === "in" && String(h.doc.type).endsWith("/hcp/transfer/get-chunk/0.1#response") && isObject(h.doc.payload) && h.doc.payload.bundleId === d.bundleId && h.doc.payload.index === i);
+      if (c === undefined || !isObject(c.doc.payload)) throw new Error(`reassemble: chunk ${i} of ${d.bundleId} was not retrieved`);
+      parts.push(Buffer.from(String(c.doc.payload.data), "base64url"));
+    }
+    return Buffer.concat(parts);
   }
 
   async initiate(p: InitiateParams): Promise<InitiateResult> {
@@ -205,13 +275,16 @@ export class HcpActor implements Adapter {
       return { threadId: doc.threadId, documents: [JSON.stringify(doc)], sent: false };
     };
     const t = p.thread === undefined ? {} : { threadId: p.thread };
+    const t0 = t;
+    const ver = str("version");
+    const bool = (k: string): boolean => a[k] === true;
     switch (p.kind) {
       case "grants-request":
-        return mk({ type: T.grantsRequest, recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE), ...t });
+        return mk({ type: taskUri("hcp/grants/request", ver ?? "0.1"), recipient: p.to, payload: grantRequestPayload(str("purpose") ?? PURPOSE, str("grantType") as "temporary" | "persistent" | undefined, bool("write")), ...t });
       case "entries-query": {
         const token = str("token") ?? this.latestToken();
         if (token === undefined) throw new Error("entries-query: this client holds no access token");
-        return mk({ type: T.entriesQuery, recipient: p.to, payload: queryPayload(token, str("purpose") ?? (a.otherPurpose === true ? OTHER_PURPOSE : PURPOSE), str("query") ?? "seat"), ...t });
+        return mk({ type: T.entriesQuery, recipient: p.to, payload: queryPayload(token, str("purpose") ?? (a.otherPurpose === true ? OTHER_PURPOSE : PURPOSE), str("query") ?? "seat", { ...(typeof a.maxEntries === "number" ? { maxEntries: a.maxEntries } : {}), ...(Array.isArray(a.categories) ? { categories: a.categories as string[] } : {}) }), ...t });
       }
       case "revoked-ack": {
         const notice = await this.await((d) => d.type === T.grantsRevoked, this.awaitSecs);
@@ -224,12 +297,100 @@ export class HcpActor implements Adapter {
         if (req === undefined || !isObject(req.payload)) throw new Error(`consent-decision: no task-consent/request for thread ${p.thread} reached this client's inbox`);
         return mk({ type: T.consentDecision, recipient: p.to, payload: { challenge: req.payload.challenge, payloadDigest: req.payload.payloadDigest, decision: str("decision") ?? "approve" }, purpose: "assertionMethod" });
       }
-      case "entries-create":
-        return mk({ type: T.entriesCreate, recipient: p.to, payload: entryPayload(str("value") ?? "Prefers a window seat"), ...t });
+      case "entries-create": {
+        const version = ver ?? "0.1";
+        const purpose = version === "0.2" && !bool("omitPurpose") ? str("purpose") ?? PURPOSE : undefined;
+        return mk({ type: taskUri("hcp/entries/create", version), recipient: p.to, payload: entryPayload(`${str("value") ?? "Prefers a window seat"}${typeof a.pad === "number" ? ` ${"y".repeat(a.pad)}` : ""}`, { ...(str("token") === undefined ? {} : { token: str("token")! }), ...(purpose === undefined ? {} : { purpose }), ...(str("category") === undefined ? {} : { category: str("category")! }), ...(str("token") === undefined || this.latestGrantSubject() === undefined ? {} : { subject: this.latestGrantSubject()! }), ...(str("language") === undefined ? {} : { language: str("language")! }), ...(str("confidence") === undefined ? {} : { confidence: str("confidence")! }), ...(Array.isArray(a.permittedPurposes) ? { permittedPurposes: a.permittedPurposes as string[] } : {}) }), ...t });
+      }
       case "grants-revoke": {
         const grantId = str("grantId") ?? this.latestGrantId();
         if (grantId === undefined) throw new Error("grants-revoke: no grant is known to this actor");
-        return mk({ type: T.grantsRevoke, recipient: p.to, payload: { grantId }, ...t });
+        return mk({ type: T.grantsRevoke, recipient: p.to, payload: { grantId, ...(str("token") === undefined ? {} : { accessToken: str("token") }) }, ...t });
+      }
+      case "grants-relinquish": {
+        const token = str("token") ?? this.latestToken(), grantId = str("grantId") ?? this.latestGrantId();
+        if (token === undefined || grantId === undefined) throw new Error("grants-relinquish: this actor holds no grant and token");
+        return mk({ type: T.grantsRelinquish, recipient: p.to, payload: { grantId, accessToken: token }, ...t });
+      }
+      case "grants-renew": {
+        const grantId = str("grantId") ?? this.latestGrantId();
+        if (grantId === undefined) throw new Error("grants-renew: no grant is known to this actor");
+        return mk({ type: T.grantsRenew, recipient: p.to, payload: { grantId }, ...t });
+      }
+      case "grants-elect": {
+        if (str("requestThreadId") === undefined) throw new Error("grants-elect: requestThreadId is required");
+        return mk({ type: T.grantsElect, recipient: p.to, payload: { requestThreadId: str("requestThreadId"), grantType: str("grantType") ?? "persistent", ...(str("token") === undefined ? {} : { accessToken: str("token") }) }, ...t });
+      }
+      case "audit-read": case "disclosures-summary": {
+        // docs/44: the document the scenario asks for, with only the members it names; a Context Client can be told to build a Management Client's task
+        const aa: AuditTaskArgs = {
+          ...(str("token") === undefined ? {} : { token: str("token")! }), ...(str("client") === undefined ? {} : { client: str("client")! }), ...(str("category") === undefined ? {} : { category: str("category")! }),
+          ...(str("eventType") === undefined ? {} : { eventType: str("eventType")! }), ...(str("from") === undefined ? {} : { from: str("from")! }), ...(str("to") === undefined ? {} : { to: str("to")! }),
+          ...(str("cursor") === undefined ? {} : { cursor: str("cursor")! }), ...(typeof a.limit === "number" ? { limit: a.limit } : {}),
+        };
+        return mk({ type: taskUri(p.kind === "audit-read" ? "hcp/audit/read" : "hcp/disclosures/summary", ver ?? (p.kind === "audit-read" ? "0.1" : "0.2")), recipient: p.to, payload: auditPayload(aa, p.kind === "disclosures-summary"), ...t });
+      }
+      case "directives-set": case "directives-list": case "directives-remove": case "rules-set": case "rules-list": case "rules-remove": case "context-sources-get": case "context-sources-set":
+      case "management-client-get": case "management-client-set": case "delegations-list": case "delegations-end":
+        return mk({ type: taskUri(GOVERNANCE_TASKS[p.kind]!, ver ?? "0.1"), recipient: p.to, payload: governancePayload(isObject(a.payload) ? a.payload : undefined, str("token")), ...t });
+      case "export": case "export-initiate": case "import": case "import-finalize": case "transfer-get-chunk": case "transfer-end": {
+        // docs/46: the document the scenario asks for, member for member (the actor never decides who may do what); an import may carry an export the actor builds from the scenario's fixture
+        const t = TRANSFER_TASKS[p.kind]!;
+        const payload: Record<string, unknown> = { ...(isObject(a.payload) ? a.payload : {}), ...(str("token") === undefined ? {} : { accessToken: str("token") }) };
+        if (p.kind === "import" && isObject(a.fixture)) payload.export = exportFixture(a.fixture);
+        return mk({ type: taskUri(t.slug, ver ?? t.version), recipient: p.to, payload, ...t0 });
+      }
+      case "import-initiate": {
+        // the upload is the bytes of the export the scenario builds (`fixture`), or those of an export retrieved on another thread (`fromThread`); the manifest is the one the bytes make unless the scenario names a defect
+        let bytes: Buffer;
+        if (isObject(a.fixture)) bytes = Buffer.from(JSON.stringify(exportFixture(a.fixture)), "utf8");
+        else if (str("fromThread") !== undefined) bytes = this.reassemble(str("fromThread")!);
+        else throw new Error("import-initiate: the scenario names no upload (fixture or fromThread)");
+        const chunkSize = typeof a.chunkSize === "number" ? a.chunkSize : 16384;
+        const payload = { ...importInitiatePayload(bytes, chunkSize, { ...(bool("badSha") ? { badSha: true } : {}), ...(bool("badCount") ? { badCount: true } : {}), ...(bool("fewDigests") ? { fewDigests: true } : {}) }, isObject(a.payload) ? a.payload : {}), ...(str("token") === undefined ? {} : { accessToken: str("token") }) };
+        const doc = mk({ type: taskUri("hcp/import/initiate", ver ?? "0.1"), recipient: p.to, payload, ...t0 });
+        this.uploads.set(doc.threadId ?? "", { bytes, chunkSize });
+        return doc;
+      }
+      case "transfer-put-chunk": {
+        // a chunk of the upload opened on this thread (or `uploadThread`), as the manifest has it, or the chunk the scenario spoils (`flip`: one byte changed; `short`: cut short), or literal bytes (`text`)
+        const up = this.uploads.get(str("uploadThread") ?? p.thread ?? "");
+        const index = typeof a.index === "number" ? a.index : 0;
+        let data: Buffer, digest: string;
+        if (str("text") !== undefined) { data = Buffer.from(str("text")!, "utf8"); digest = chunkDigestMultibase(data); }
+        else {
+          if (up === undefined) throw new Error("transfer-put-chunk: no upload was opened on this thread");
+          const parts = chunkParts(up.bytes, up.chunkSize);
+          const whole = parts[Math.min(index, parts.length - 1)]!;
+          digest = chunkDigestMultibase(whole);
+          data = bool("flip") ? Buffer.from(whole.map((b, i) => (i === 3 ? b ^ 1 : b))) : bool("short") ? whole.subarray(0, 100) : whole;
+          if (typeof a.digestOf === "number") digest = chunkDigestMultibase(parts[a.digestOf]!);
+        }
+        const payload = { ...(isObject(a.payload) ? a.payload : {}), bundleId: str("bundleId"), index, digestMultibase: digest, data: data.toString("base64url") };
+        return mk({ type: taskUri("hcp/transfer/put-chunk", ver ?? "0.1"), recipient: p.to, payload, ...t0 });
+      }
+      case "discovery":
+        return mk({ type: T.discovery, recipient: p.to, payload: discoveryPayload(Array.isArray(a.patterns) ? (a.patterns as string[]) : undefined), ...t });
+      case "grants-list":
+        return mk({ type: taskUri("hcp/grants/list", ver ?? "0.1"), recipient: p.to, payload: { ...(str("token") === undefined ? {} : { accessToken: str("token") }), ...(str("status") === undefined ? {} : { status: str("status") }) }, ...t });
+      case "grants-read-own": {
+        const token = str("token") ?? this.latestToken();
+        if (token === undefined) throw new Error("grants-read-own: this actor holds no access token");
+        return mk({ type: T.grantsReadOwn, recipient: p.to, payload: { accessToken: token }, ...t });
+      }
+      case "entries-get": case "entries-revise": case "entries-withdraw": case "entries-confirm": case "entries-hard-delete": case "entries-restrict-purposes": case "entries-set-categories": {
+        // docs/43: the document the scenario asks for, with only the members it names (the actor never decides who may do what: a Context Client can be told to build a Management Client's task)
+        const ta: EntryTaskArgs = {
+          version: ver ?? (p.kind === "entries-get" || p.kind === "entries-revise" || p.kind === "entries-withdraw" ? "0.3" : "0.1"),
+          ...(str("token") === undefined ? {} : { token: str("token")! }), ...(str("ref") === undefined ? {} : { ref: str("ref")! }), ...(str("entryId") === undefined ? {} : { entryId: str("entryId")! }),
+          ...(str("purpose") === undefined ? {} : { purpose: str("purpose")! }), ...(bool("omitPurpose") ? { omitPurpose: true } : {}), ...(bool("otherPurpose") ? { otherPurpose: true } : {}),
+          ...(str("reason") === undefined ? {} : { reason: str("reason")! }), ...(str("value") === undefined ? {} : { value: str("value")! }), ...(str("language") === undefined ? {} : { language: str("language")! }),
+          ...(typeof a.expectedVersion === "number" ? { expectedVersion: a.expectedVersion } : {}), ...(str("disposition") === undefined ? {} : { disposition: str("disposition")! }),
+          ...("permittedPurposes" in a ? { permittedPurposes: a.permittedPurposes as string[] | null } : {}), ...(Array.isArray(a.categories) ? { categories: a.categories as string[] } : {}),
+        };
+        const slug = p.kind.replace("entries-", "hcp/entries/");
+        const build: Record<string, (x: EntryTaskArgs) => Record<string, unknown>> = { "entries-get": getPayload, "entries-revise": revisePayload, "entries-withdraw": withdrawPayload, "entries-confirm": confirmPayload, "entries-hard-delete": hardDeletePayload, "entries-restrict-purposes": restrictPayload, "entries-set-categories": setCategoriesPayload };
+        return mk({ type: taskUri(slug, ta.version), recipient: p.to, payload: build[p.kind]!(ta), ...t });
       }
       default:
         throw new Error(`unknown step kind ${p.kind}`);

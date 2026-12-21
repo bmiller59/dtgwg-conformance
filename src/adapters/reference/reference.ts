@@ -10,7 +10,7 @@
 import { candidatePlainTasks } from "../../coverage/candidates.ts";
 import { badResponsePayload, EMIT_FAMILIES, loadPlainTasks, type PlainTask } from "../../plain/catalog.ts";
 import { gapTasks } from "../../plain/gap.ts";
-import { hcpTaskFor } from "../../hcp/catalog.ts";
+import { hcpTaskFor, loadHcpTasks, TYPE_GATED_SLUGS } from "../../hcp/catalog.ts";
 import { payloadErrors, type HcpMutant, HCP_MUTANT_IDS } from "../../hcp/validate.ts";
 import { exampleExtended, validate as validateSchema } from "../../plain/schema.ts";
 import { SeededState, type SEEDED_STATE_MUTANTS } from "./seeded-state.ts";
@@ -491,6 +491,8 @@ export class ReferenceAdapter implements Adapter {
       tierMax: this.attested ? 2 : 1,
       bindings: this.wit !== undefined ? ["in-process", "didcomm", "didcomm-v1", "didcomm-v2"] : this.https ? ["in-process", "https"] : ["in-process"],
       supportedTypes: this.typeList(),
+      // the HCP task types whose vectors gate on the type (group HCP): the oracle checks their payloads, so it serves them without listing them in discovery
+      unlistedTypes: loadHcpTasks().filter((t) => TYPE_GATED_SLUGS.includes(t.slug)).map((t) => t.typeUri),
       carriers: [{ typeUri: CARRIER_TYPE, class: "consequential", validPayload: { subject: "did:web:alice.example" } }, ...(this.attested && !this.m("openPayload") ? [] : [{ typeUri: CARRIER_TYPE, class: "openPayload" as const, validPayload: { subject: "did:web:alice.example" } }])],
       cryptosuites: ["eddsa-jcs-2022"],
       ...(this.ceremony ? { ceremony: this.ceremonyDecl() } : {}),

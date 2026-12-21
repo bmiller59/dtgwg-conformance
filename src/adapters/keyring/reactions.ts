@@ -29,11 +29,32 @@ export interface Script {
 export interface ReactionRequest { scenario: string; args?: Record<string, any>; script?: Script; vta?: string }
 export interface ReactionResult { scenario: string; outcome: Record<string, unknown>; sent: string[]; docs: Doc[] }
 
-export const SCENARIOS = ["call", "revoke", "reconcile", "mgmt", "pair-list", "pair-revoke", "pair-decide"] as const;
+export const SCENARIOS = ["call", "revoke", "reconcile", "mgmt", "approve", "pair-list", "pair-revoke", "pair-decide"] as const;
 const CLIENT = "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH";
 const GRANT_ID = "urn:uuid:11111111-2222-4333-8444-555555555555";
 const ENTRY_ID = "urn:uuid:aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const NOW = new Date("2026-11-12T10:00:00Z");
+const LINK_UUID = "7c2a9e41-5b3d-4f6a-8e1c-0a9b8d7c6e51";
+const LINK_THREAD = `urn:uuid:${LINK_UUID}`;
+const OTHER_THREAD = "urn:uuid:0f8c1d2e-3a4b-4c5d-8e6f-7a8b9c0d1e2f";
+const MIN_EXPORT = { "@context": ["https://hcp.example/contexts/v2"], type: "ContextExport", schema: "https://hcp.example/spec/export/2.0", subject: { id: "did:web:person.example" }, exportedBy: "https://context.provider.example", exportedAt: "2026-11-25T09:00:02Z", options: { excludeDeleted: true, includeVersions: false, includeAudit: false }, entries: [], directives: [], rules: [] };
+
+/** What a vector says about the consent request the scripted VTA sends the approver (the effects of VTI hcp.md 5.1, built here, never by keyring). */
+export interface ConsentSpec {
+  categories?: { category: string; description: string; actions: string[] }[];
+  purposes?: { purpose: string; description: string }[];
+  maxUseSeconds?: number;
+  persistence?: string;
+  /** seconds from the request to the grant's expiry (default 4 hours) */
+  expiresInSec?: number;
+  followsDirectives?: boolean;
+  clientName?: string;
+  operator?: { id: string; name: string };
+  /** effects of a kind the approver does not know, each a summary the person must still be shown */
+  extra?: { kind: string; summary: string }[];
+  /** the request answers another thread than the scanned link's */
+  otherThread?: boolean;
+}
 
 export function makeReactor(ctx: EmitCtx) {
   const req = ctx.require;
@@ -88,6 +109,68 @@ export function makeReactor(ctx: EmitCtx) {
     return Object.fromEntries(Object.entries(r).filter(([k]) => ["ok", "refused", "unreachable", "noAnswer", "missing", "off"].includes(k)));
   };
 
+  const { createHcpApproveFlow } = req(`${hcpRoot}/approveFlow`);
+  const { hcpMatchNumber } = req(`${hcpRoot}/matchNumber`);
+
+  /** keyring's approve flow (approveFlow.ts) over a fake approval source holding one consent request the vector describes; the person's acts are scripted. */
+  async function runApprove(a: Record<string, any>): Promise<Record<string, unknown>> {
+    const c: ConsentSpec = a.consent ?? {};
+    const expiresAt = new Date(NOW.getTime() + (c.expiresInSec ?? 4 * 3600) * 1000).toISOString().replace(".000Z", "Z");
+    const effects: any[] = [
+      { kind: "hcpClient", summary: `Run by ${c.operator?.name ?? "Example Labs"}.`, detail: { clientId: CLIENT, name: c.clientName ?? "hcp-cli", operator: c.operator ?? { id: "did:web:labs.example", name: "Example Labs" } } },
+      ...(c.categories ?? [{ category: "general_preferences", description: "General preferences", actions: ["read"] }]).map((x) => ({ kind: "hcpCategory", summary: `It can ${x.actions.join(" and ")} your ${x.description}.`, detail: x })),
+      ...(c.purposes ?? [{ purpose: "https://registry.trustoverip.org/dtg/purpose/personalisation/1", description: "tailor its answers" }]).map((x) => ({ kind: "hcpPurpose", summary: `To ${x.description}.`, detail: x })),
+      ...(c.maxUseSeconds === undefined ? [] : [{ kind: "hcpUseUntil", summary: `It can keep what it reads for up to ${c.maxUseSeconds} seconds after reading it.`, detail: { maxUseSeconds: c.maxUseSeconds } }]),
+      { kind: "hcpGrantTerm", summary: `${c.persistence ?? "temporary"} until ${expiresAt}.`, detail: { persistence: c.persistence ?? "temporary", expiresAt } },
+      ...(c.followsDirectives === undefined ? [] : [{ kind: "hcpDirectives", summary: c.followsDirectives ? "It follows the instructions you give it about answering." : "It does not follow the instructions you give it about answering.", detail: { followsDirectives: c.followsDirectives } }]),
+      ...(c.extra ?? []).map((x) => ({ kind: x.kind, summary: x.summary })),
+    ];
+    const approval: any = {
+      id: "consent-1", receivedAt: NOW.toISOString(), status: "pending", challenge: "challenge-1", taskType: `${SPEC}hcp/grants/request/0.1`, payloadDigest: "digest-1", requester: CLIENT,
+      approverSet: "owner", minApprovals: 1, expiresAt: new Date(NOW.getTime() + 5 * 60 * 1000).toISOString(), effects, parentThreadId: c.otherThread === true ? OTHER_THREAD : LINK_THREAD,
+    };
+    const decisions: { decision: string; reason?: string }[] = [];
+    let before = 0;
+    let after = 0;
+    const source = {
+      list: () => [approval],
+      subscribe: () => () => undefined,
+      decide: async (_id: string, decision: "approve" | "deny", reason?: string) => {
+        decisions.push({ decision, ...(reason === undefined ? {} : { reason }) });
+        approval.status = decision === "approve" ? "approved" : "denied";
+      },
+    };
+    const flow = createHcpApproveFlow({
+      source, lockout: { state: async () => ({ locked: false, minutesLeft: 0 }), recordWrongNumber: async () => undefined }, clock: () => NOW,
+      beforeApprove: async () => { before++; }, onApproved: async () => { after++; }, setTimer: () => () => undefined,
+    });
+    const link = { clientVid: CLIENT, uuid: LINK_UUID, threadId: LINK_THREAD };
+    let st = await flow.start({ name: "Sample agent", link });
+    const typed = a.typed ?? "right";
+    if (st.state === "numberEntry" && typed !== "none") st = await flow.typeNumber(typed === "wrong" ? "0000" === hcpMatchNumber(LINK_THREAD, CLIENT) ? "0001" : "0000" : hcpMatchNumber(LINK_THREAD, CLIENT));
+    let shown: Record<string, unknown> | null = null;
+    if (st.state === "approve") {
+      const v = st.view;
+      const kind = (k: string) => (v.details as any[]).filter((d) => d.kind === k).map((d) => d.detail);
+      shown = {
+        categories: kind("category").map((d: any) => ({ category: d.category, actions: d.actions })),
+        purposes: kind("purpose").map((d: any) => d.purpose),
+        maxUseSeconds: v.maxUseSeconds ?? null,
+        persistence: v.persistence,
+        expiresAt: v.expiresAt,
+        client: { name: v.readable.client.name, operator: v.operator },
+        followsDirectives: kind("directives")[0]?.followsDirectives ?? null,
+        notSignInLine: v.notSignIn?.key === "ApproveNotSignIn",
+        extraRowsShown: (c.extra ?? []).every((x) => (v.rows as string[]).includes(x.summary)),
+        rowCount: (v.rows as string[]).length,
+      };
+    }
+    const act = a.act ?? "approve";
+    if (st.state === "approve" && act === "approve") st = await flow.approve();
+    else if ((st.state === "approve" || st.state === "numberEntry") && act === "cancel") st = await flow.cancel();
+    return { state: st.state, ...(st.state === "failed" ? { failure: st.message.key } : {}), shown, decisions, recordedBeforeApprove: before, recorded: after };
+  }
+
   async function run(r: ReactionRequest): Promise<ReactionResult> {
     setAgentConnectEnabled(true);
     setHcpEnabled(true);
@@ -133,9 +216,20 @@ export function makeReactor(ctx: EmitCtx) {
           listGrants: () => mgmt.listGrants(),
           listDirectives: () => mgmt.listDirectives(),
           list: () => mgmt.list(),
+          import: () => mgmt.importContext(a.exported ?? MIN_EXPORT, { dryRun: true }),
+          importWithToken: () => mgmt.importContext({ ...MIN_EXPORT, accessToken: "scripted-token-value" }, { dryRun: true }),
         };
         if (call[m] === undefined) throw new Error(`reaction mgmt: no method ${m}`);
-        outcome = refusedOrOk(await call[m]!());
+        const res = await call[m]!();
+        outcome = refusedOrOk(res);
+        if (res.ok === true && m === "listDirectives") {
+          const ds: any[] = res.value;
+          outcome = { ok: true, count: ds.length, first: ds[0] === undefined ? null : { action: ds[0].action, effect: ds[0].effect, text: ds[0].text } };
+        }
+        break;
+      }
+      case "approve": {
+        outcome = await runApprove(a);
         break;
       }
       // The paired row (docs/41 section 5): the documents keyring builds are carried to a real VTA by the runner; the answer it gets back is scripted

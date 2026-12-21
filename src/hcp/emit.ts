@@ -31,6 +31,29 @@ export function hcpEmitPolicy(task: Pick<HcpTask, "dir">, hcpDir = HCP_DIR): Hcp
   return { proofRequired: after("proofRequirement", "request") === "REQUIRED", issuedAtRequired: after("issuedAtRequirement", "requirement") === "REQUIRED", recipientRequired: recipient >= 0 };
 }
 
+/**
+ * Rule X-19 (grants/revoke 0.1:120 and entries/query "Parties": a token is sent only to the provider VID, and travels only as `accessToken`): an emitted document
+ * never carries a token in `ext` or anywhere but its payload's `accessToken`. A document without a token states nothing here.
+ */
+export function tokenLeaks(doc: Record<string, unknown>): string[] {
+  const errs: string[] = [];
+  const walk = (v: unknown, path: string): void => {
+    if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}/${i}`));
+    else if (isObject(v)) for (const [k, x] of Object.entries(v)) {
+      if (path === "/ext" || path.startsWith("/ext/")) { if (/token/i.test(k)) errs.push(`an access token member (${k}) is carried in ext (${path}); a token travels only as the payload's accessToken (grants/revoke 0.1:120)`); }
+      walk(x, `${path}/${k}`);
+    }
+  };
+  walk(doc, "");
+  const payload = isObject(doc.payload) ? doc.payload : undefined;
+  const token = payload?.accessToken;
+  if (typeof token === "string" && token !== "") {
+    const { payload: _p, ...rest } = doc;
+    if (JSON.stringify(rest).includes(token)) errs.push("the access token is copied outside the payload's accessToken member (grants/revoke 0.1:120)");
+  }
+  return errs;
+}
+
 const WHOLE_SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 /** Errors of the documents an implementation emitted for the request of `task`; empty when every one is conforming. The type may be the bare type URI or carry `#request`. */
@@ -56,6 +79,7 @@ export function hcpEmittedErrors(task: HcpTask, requestedType: string, documents
     if (policy.recipientRequired && doc.recipient === undefined) errs.push("recipient is REQUIRED by the task specification and the emitted document has none");
     if (policy.proofRequired && doc.proof === undefined) errs.push("proof is REQUIRED by the task specification (proofRequirement.request) and the emitted document has none");
     if (policy.issuedAtRequired && doc.issuedAt === undefined) errs.push("issuedAt is REQUIRED by the task specification and the emitted document has none");
+    for (const e of tokenLeaks(doc)) errs.push(e);
     if (doc.proof !== undefined && doc.recipient === undefined) errs.push("the document carries a proof and no recipient (SPEC.md 7.2 item 8, audience binding)");
     if (doc.proof !== undefined && typeof doc.issuer !== "string") errs.push("the document carries a proof and no issuer to verify it against");
     if (typeof doc.issuedAt === "string" && !WHOLE_SECOND.test(doc.issuedAt)) opts.should(`issuedAt ${doc.issuedAt} is not whole-second RFC 3339 Z (docs/04 section 3: producers emit whole seconds)`);

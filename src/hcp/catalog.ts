@@ -12,6 +12,12 @@ import { fileURLToPath } from "node:url";
 import { readInvalidExamples, type InvalidExampleEntry } from "../plain/invalid-examples.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+/**
+ * Task families whose type an implementation may leave unserved altogether (VTI's specification crates hold no task for them): the vectors of these
+ * name the type in `requires`, so an adapter's `notOffered` entry for the type makes them a SKIP (reach, with the cited evidence) and not a FAIL.
+ */
+export const TYPE_GATED_SLUGS: readonly string[] = ["hcp/delegations/end", "hcp/delegations/list"];
+
 export const HCP_DIR = join(root, "vectors", "imported", "hcp");
 
 type J = Record<string, unknown>;

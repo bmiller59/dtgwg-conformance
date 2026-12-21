@@ -50,6 +50,11 @@ export interface StepDo {
    * Re-send a document a participant already built (docs/26), to the same recipient, unchanged (`same`: a replay), without its proof (`stripProof`), with one payload value altered
    * after signing under a fresh id (`tamper`: only the proof can refuse it) or under the same id (`conflict`). The runner signs nothing; the recipient's answer is read by a `reply` check.
    */
+  /**
+   * Move a participant's clock (the provider's: a rule that depends on time, docs/47). `advanceMs` moves it forward by that much; `toInstant` (a `$received` reference to an RFC 3339 instant a document stated, such as an `electBy`
+   * or an `expiresAt`) sets it to that instant plus `offsetMs` (default one second after). A participant that does not offer `hcpTestClock` is skipped by the scenario's `requires`, never failed.
+   */
+  clock?: { by: string; advanceMs?: number; toInstant?: unknown; offsetMs?: number };
   replay?: { step: string; by: string; to: string; mode: "same" | "stripProof" | "tamper" | "conflict"; /** Which document the step built (continuations included), default the first. */ index?: number };
 }
 /** Where a scenario takes its governance from: the participant whose declared essential governance fixes k and the approver set, and the slots that stand for the members of that set (in order; the first is the requester). The scenario fixes no role name and no k. */
@@ -65,11 +70,23 @@ export interface Check {
   /** The participant's reading of the thread. */
   ceremony?: CeremonyState;
   /** Documents that reached the participant: `count` is exact, otherwise at least one. `code` matches `/payload/code` of the document. */
-  received?: { type?: string; from?: string; count?: number; code?: string };
+  received?: { type?: string; from?: string; count?: number; /** At least this many (docs/47: a notice retried until acknowledged); not with count. */ atLeast?: number; code?: string; /** Count over every thread of the participant, not one captured thread (a notice opens a thread of its own). */ anyThread?: boolean };
   /** The participant's stored count of a kind. */
   stored?: { kind: string; count: number };
   /** The recipient's answer to the newest `replay` of this step (`code` may list alternatives joined with `|`; `type` is the answer's type; `status` the transport status). */
   reply?: { code?: string; type?: string; status?: number };
+  /** Two documents agree (or, with `equal: false`, differ) in one payload member (dotted path): the newest document of `type` that reached each named participant on each captured thread. Used where a rule is about two answers, such as one fixed refusal message whatever the reason. `nth` picks the document in arrival order (0 the first, -1 the newest, the default). */
+  agree?: { a: { at: string; thread: string; type: string; nth?: number }; b: { at: string; thread: string; type: string; nth?: number }; member: string; /** The member of `b` where it is not the one of `a` (docs/44: an id named differently in two documents). */ memberB?: string; equal?: boolean; /** Read both members as instants and require the first not after the second (docs/47: a renewed token never outlasts its grant); not with equal. */ atMost?: boolean };
+  /**
+   * A member of a document that reached `at` on `thread` (docs/43): the newest of `type` (or the `nth`, 0 the first, -1 the newest), read by a dotted path under `payload` (an array
+   * element by its index). Exactly one test: `equals` a JSON value (null included), `present`, `absent`, an array of `length`, an array that `includes` (or `excludes`) a value (an element equal to it, or an object element whose `type` is it). The path may select from an array by a member's value (src/ceremony/path.ts, docs/44). For rules about what an answer carries or leaves out.
+   */
+  payload?: { type: string; member: string; nth?: number; equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown; /** The value is absent, or its text does not contain this text. */ lacks?: string; /** The value is one of these. */ oneOf?: unknown[] };
+  /**
+   * A chunked transfer read the way the specification has the client read it (docs/46): the descriptor of the export/initiate (`export`) or import/finalize (`result`) answer on `thread`, and every get-chunk answer on that thread for its bundle,
+   * verified against the manifest and the whole digest; with a `member` (dotted path into the reassembled JSON) and exactly one test, a member of the reassembled document too.
+   */
+  transfer?: { kind: "export" | "result"; member?: string; equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown; lacks?: string; oneOf?: unknown[] };
   /** The delivery receipt for the credential `step` issued carries the digest of that credential, on the credential's thread, at the issuer. */
   receiptMatches?: { step: string };
 }
@@ -140,12 +157,28 @@ function receivedProblems(v: unknown, path: string, who: Set<string>): string[] 
 function checkProblems(c: unknown, path: string, who: Set<string>, stepIds: Set<string>): string[] {
   if (!isObj(c)) return [`${path}: not an object`];
   const out: string[] = [];
-  const kinds = ["ceremony", "received", "stored", "receiptMatches", "reply"].filter((k) => c[k] !== undefined);
-  if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply (got ${kinds.join(", ") || "none"})`);
+  const kinds = ["ceremony", "received", "stored", "receiptMatches", "reply", "agree", "payload", "transfer"].filter((k) => c[k] !== undefined);
+  if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply, agree, payload, transfer (got ${kinds.join(", ") || "none"})`);
   if (c.at !== undefined && !who.has(String(c.at))) out.push(`${path}.at: ${String(c.at)} is not a participant`);
-  if (c.at === undefined && c.receiptMatches === undefined && c.reply === undefined) out.push(`${path}: at is required`);
+  if (c.at === undefined && c.receiptMatches === undefined && c.reply === undefined && c.agree === undefined) out.push(`${path}: at is required`);
   if (c.ceremony !== undefined && !(CEREMONY_STATES as readonly string[]).includes(String(c.ceremony))) out.push(`${path}.ceremony: unknown state ${String(c.ceremony)}`);
   if (isObj(c.stored) && (typeof c.stored.kind !== "string" || !Number.isInteger(c.stored.count))) out.push(`${path}.stored: kind and integer count`);
+  if (c.agree !== undefined) {
+    const ag = c.agree as unknown;
+    const side = (x: unknown): boolean => isObj(x) && who.has(String(x.at)) && typeof x.thread === "string" && typeof x.type === "string";
+    if (!isObj(ag) || !side(ag.a) || !side(ag.b) || typeof ag.member !== "string") out.push(`${path}.agree: {a, b: {at (participant), thread, type}, member}`);
+  }
+  if (c.payload !== undefined) {
+    const pl = c.payload as unknown;
+    const tests = isObj(pl) ? ["equals", "present", "absent", "length", "includes", "excludes", "lacks", "oneOf"].filter((k) => k in pl) : [];
+    if (!isObj(pl) || typeof pl.type !== "string" || typeof pl.member !== "string" || tests.length !== 1 || (pl.length !== undefined && !Number.isInteger(pl.length))) out.push(`${path}.payload: {type, member, and exactly one of equals, present, absent, length (an integer), includes, excludes, lacks (a text), oneOf (a list)}`);
+    else if ((pl.lacks !== undefined && typeof pl.lacks !== "string") || (pl.oneOf !== undefined && !Array.isArray(pl.oneOf))) out.push(`${path}.payload: lacks is a text and oneOf a list`);
+  }
+  if (c.transfer !== undefined) {
+    const tr = c.transfer as unknown;
+    const tests = isObj(tr) ? ["equals", "present", "absent", "length", "includes", "excludes", "lacks", "oneOf"].filter((k) => k in tr) : [];
+    if (!isObj(tr) || (tr.kind !== "export" && tr.kind !== "result") || tests.length > 1 || (tests.length === 1) !== (typeof tr.member === "string")) out.push(`${path}.transfer: {kind: export or result, and either neither or both of member and exactly one test}`);
+  }
   if (isObj(c.receiptMatches) && !stepIds.has(String(c.receiptMatches.step))) out.push(`${path}.receiptMatches.step: no step ${String(c.receiptMatches.step)}`);
   return out;
 }
@@ -155,7 +188,7 @@ export function validateScenarioFile(f: unknown): string[] {
   if (!isObj(f)) return ["not an object"];
   const out: string[] = [];
   if (f.format !== SCENARIO_FORMAT) out.push(`format must be ${SCENARIO_FORMAT}`);
-  if (typeof f.group !== "string" || !/^FC-[A-Z]{3}$/.test(f.group)) out.push("group must be FC-<three capitals>");
+  if (typeof f.group !== "string" || !/^(FC|BH)-[A-Z]{3}$/.test(f.group)) out.push("group must be FC-<three capitals> (ceremony) or BH-<three capitals> (behavioural scenarios on the same runner, docs/42)");
   if (f.family !== "ceremony-scenarios") out.push("family must be ceremony-scenarios");
   if (f.evidence !== EVIDENCE_KIND) out.push(`evidence must be ${EVIDENCE_KIND}`);
   if (!isObj(f.ceremony) || typeof f.ceremony.name !== "string" || !isChannel(f.ceremony.channel)) out.push("ceremony: {name, channel (proposed or candidate), choreography}");
@@ -166,7 +199,7 @@ export function validateScenarioFile(f: unknown): string[] {
     const p = `scenarios[${i}]`;
     if (!isObj(s)) { out.push(`${p}: not an object`); continue; }
     const id = String(s.id);
-    if (!/^FC-[A-Z]{3}-\d{3}$/.test(id) || !id.startsWith(`${String(f.group)}-`)) out.push(`${p}.id: <group>-<NNN>, got ${id}`);
+    if (!/^(FC|BH)-[A-Z]{3}-\d{3}$/.test(id) || !id.startsWith(`${String(f.group)}-`)) out.push(`${p}.id: <group>-<NNN>, got ${id}`);
     if (seen.has(id)) out.push(`${p}.id: duplicate ${id}`);
     seen.add(id);
     out.push(...recordErrors(s, p));
@@ -185,8 +218,8 @@ export function validateScenarioFile(f: unknown): string[] {
     for (const [j, st] of (s.steps as unknown[]).entries()) {
       const sp = `${p}.steps[${j}]`;
       if (!isObj(st) || !isObj(st.do)) { out.push(`${sp}: {id, do}`); continue; }
-      const dos = ["connect", "decide", "initiate", "approve", "relayPushed", "replay"].filter((k) => (st.do as Record<string, unknown>)[k] !== undefined);
-      if (dos.length !== 1) out.push(`${sp}.do: exactly one of connect, decide, initiate, approve, relayPushed, replay`);
+      const dos = ["connect", "decide", "initiate", "approve", "relayPushed", "replay", "clock"].filter((k) => (st.do as Record<string, unknown>)[k] !== undefined);
+      if (dos.length !== 1) out.push(`${sp}.do: exactly one of connect, decide, initiate, approve, relayPushed, replay, clock`);
       const d = st.do as { connect?: unknown; decide?: Record<string, unknown>; initiate?: Record<string, unknown> };
       out.push(...receivedProblems((d.decide?.args ?? d.initiate?.args), `${sp}.do.args`, who));
       if (d.connect !== undefined && d.connect !== "all") out.push(`${sp}.do.connect: "all"`);
@@ -200,6 +233,11 @@ export function validateScenarioFile(f: unknown): string[] {
       if (rp !== undefined) {
         if (!who.has(String(rp.from)) || !who.has(String(rp.to)) || rp.from === rp.to) out.push(`${sp}.do.relayPushed: from and to are two participants`);
         if (!isObj(st.source)) out.push(`${sp}.source: a step that sends a document cites its task (source with tfRef and hashes)`);
+      }
+      const clk = (st.do as { clock?: Record<string, unknown> }).clock;
+      if (clk !== undefined) {
+        if (!who.has(String(clk.by)) || (Number.isInteger(clk.advanceMs) ? 1 : 0) + (clk.toInstant !== undefined ? 1 : 0) !== 1 || (clk.offsetMs !== undefined && !Number.isInteger(clk.offsetMs))) out.push(`${sp}.do.clock: {by (participant), and exactly one of an integer advanceMs and toInstant (a $received reference), offsetMs an integer}`);
+        out.push(...receivedProblems(clk.toInstant, `${sp}.do.clock.toInstant`, who));
       }
       const rpl = (st.do as { replay?: Record<string, unknown> }).replay;
       if (rpl !== undefined) {

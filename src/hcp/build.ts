@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { classifyInvalidExample } from "../plain/invalid-examples.ts";
 import { jsonHashOfText, specHashOfText } from "../vectors/spec-hash.ts";
 import type { Step, Vector, VectorFile } from "../vectors/types.ts";
-import { HCP_DIR, loadHcpTasks, type ExampleDoc, type HcpTask } from "./catalog.ts";
+import { HCP_DIR, loadHcpTasks, TYPE_GATED_SLUGS, type ExampleDoc, type HcpTask } from "./catalog.ts";
 import { foldSchemas, HCP_MUTANT_IDS, payloadErrors, type HcpMutant } from "./validate.ts";
 
 type J = Record<string, unknown>;
@@ -124,7 +124,7 @@ export function buildHcp(): { file: VectorFile; notGenerated: NotGenerated; coun
         id: `HCP-${String(n++).padStart(3, "0")}`, title: g.title, tier: 1,
         spec: [...g.spec, ...g.items.map((i) => i.cite), `payload schema of ${t.typeUri} (dtgwg-trust-tasks-tf ${commit.slice(0, 8)}, ${specPath.replace("spec.md", "payload.schema.json")})`],
         clarify: g.clarify ?? null,
-        requires: ["optional:payloadValidate"],
+        requires: ["optional:payloadValidate", ...(TYPE_GATED_SLUGS.includes(t.slug) ? [t.typeUri] : [])],
         ...(mutants.length === 0 ? {} : { mutants }),
         source, steps,
       } as Vector);

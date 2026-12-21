@@ -28,7 +28,7 @@ const node = (script: string, ...args: string[]): boolean => {
 const VECTORS: [string, string][] = [
   ["generate-vectors.ts", "vectors"], ["generate-plain.ts", "vectors/plain"], ["generate-emit.ts", "vectors/emit"],
   ["generate-emit-more.ts", "vectors/emit-more"], ["generate-witness-vectors.ts", "vectors/witness"], ["generate-2l.ts", "vectors/2l"],
-  ["generate-governance.ts", "vectors/governance"], ["generate-coverage.ts", "vectors/coverage"], ["generate-probe.ts", "vectors/probe"], ["generate-ceremony-scenarios.ts", "vectors/ceremony-scenarios"],
+  ["generate-governance.ts", "vectors/governance"], ["generate-coverage.ts", "vectors/coverage"], ["generate-probe.ts", "vectors/probe"], ["generate-ceremony-scenarios.ts", "vectors/ceremony-scenarios"], ["generate-bh-hcp.ts", "vectors/bh-hcp"],
   ["generate-gap.ts", "vectors/gap"], ["generate-complete.ts", "vectors/complete"], ["generate-alignment.ts", "vectors/alignment"],
 ];
 

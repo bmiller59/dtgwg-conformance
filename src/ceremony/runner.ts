@@ -5,7 +5,9 @@
 // `inconclusive`, `incomplete` or `skipped`; none of these is a conformance verdict, and the result is never added to a conformance count.
 import { createHash, randomUUID } from "node:crypto";
 import type { Adapter, CeremonyState, ObserveResult } from "../adapter/contract.ts";
+import { base58Decode } from "../crypto/base58.ts";
 import { digestMultibase } from "../crypto/digest.ts";
+import { arrayIncludes, readPath } from "./path.ts";
 import { TERMINAL_STATES } from "./scenario.ts";
 import type { Check, ReceivedRef, Scenario, ScenarioFile, ScenarioStatus, ScenarioStep } from "./scenario.ts";
 
@@ -118,7 +120,7 @@ async function readReceived(ctx: Ctx, r: ReceivedRef, step: string): Promise<unk
   const last = (res.documents ?? []).at(-1);
   if (last === undefined) throw new Stop("failed", step, `${r.at} received no ${r.type} on the thread to read ${r.member} from`);
   let cur: unknown = (JSON.parse(last) as { payload?: unknown }).payload;
-  for (const k of r.member.split(".")) cur = typeof cur === "object" && cur !== null ? (cur as Record<string, unknown>)[k] : undefined;
+  cur = readPath(cur, r.member);
   if (cur === undefined) throw new Stop("failed", step, `the ${r.type} that reached ${r.at} has no payload member ${r.member}`);
   return cur;
 }
@@ -147,12 +149,59 @@ function note(ctx: Ctx, step: string, kind: TranscriptEntry["kind"], from: strin
 function skipReason(s: Scenario, group: string, slot: string, caps: Ctx["caps"][string]): string | null {
   const decl = s.participants[slot]!;
   for (const r of decl.requires) {
+    if (r === "optional:hcpTestClock" && !caps.optional.includes("hcpTestClock")) return "needs a test clock";
     const ok = r.startsWith("optional:") ? caps.optional.includes(r.slice(9)) : r.startsWith("https://") ? caps.supportedTypes.includes(r) : true;
     if (!ok) return `${slot} (${caps.name}) does not offer ${r}`;
   }
   const roles = caps.ceremonyRoles?.find((c) => c.ceremony === group)?.roles;
   if (roles === undefined || !roles.includes(decl.role)) return `role not offered: ${slot} (${caps.name}) does not list ${decl.role} for ${group}`;
   return null;
+}
+
+/** The test a `payload` or `transfer` check puts on a value read from a document: exactly one of equals, present, absent, length, includes, excludes, lacks (a text or a list that does not contain a text) and oneOf. */
+export function valueTest(cur: unknown, q: { equals?: unknown; present?: boolean; absent?: boolean; length?: number; includes?: unknown; excludes?: unknown; lacks?: string; oneOf?: unknown[] }): { ok: boolean; want: string } {
+  if ("equals" in q) return { ok: JSON.stringify(cur) === JSON.stringify(q.equals) && cur !== undefined, want: `equal ${JSON.stringify(q.equals)}` };
+  if ("includes" in q) return { ok: arrayIncludes(cur, q.includes), want: `include ${JSON.stringify(q.includes)}` };
+  if ("excludes" in q) return { ok: Array.isArray(cur) && !arrayIncludes(cur, q.excludes), want: `be a list without ${JSON.stringify(q.excludes)}` };
+  if ("lacks" in q) return { ok: cur === undefined || !JSON.stringify(cur).includes(String(q.lacks)), want: `be absent or not contain ${JSON.stringify(q.lacks)}` };
+  if ("oneOf" in q) return { ok: (q.oneOf ?? []).some((v) => JSON.stringify(v) === JSON.stringify(cur)) && cur !== undefined, want: `be one of ${JSON.stringify(q.oneOf)}` };
+  if (q.present === true) return { ok: cur !== undefined, want: "be present" };
+  if (q.absent === true) return { ok: cur === undefined, want: "be absent" };
+  return { ok: Array.isArray(cur) && cur.length === q.length, want: `be a list of ${String(q.length)}` };
+}
+
+const b64u = (b: Uint8Array): string => Buffer.from(b).toString("base64url");
+/** The DigestMultibase of one chunk's raw bytes: base64url multibase ("u") of the sha2-256 multihash (the backup family's chunk digest). */
+export const chunkDigest = (bytes: Uint8Array): string => `u${b64u(new Uint8Array([0x12, 0x20, ...createHash("sha256").update(bytes).digest()]))}`;
+
+/** The bytes a DigestMultibase names: DigestMultibase allows base58btc ("z") and base64url ("u"), so two spellings of one multihash are the same digest. */
+const digestBytes = (v: string): string | undefined => { try { return v.startsWith("z") ? Buffer.from(base58Decode(v.slice(1))).toString("hex") : v.startsWith("u") ? Buffer.from(v.slice(1), "base64url").toString("hex") : undefined; } catch { return undefined; } };
+export const sameDigest = (a: string, b: string): boolean => { const x = digestBytes(a), y = digestBytes(b); return x !== undefined && x === y; };
+
+/**
+ * Reads a chunked transfer the way the specification has the Management Client read it (hcp/export/initiate, Chunked transfer, the algorithm reused from the backup family): the manifest is
+ * consistent (chunkCount is ceil(size / chunkSize), one digest per chunk, chunkSize within 16384 and 262144, at most 4096 chunks), every chunk was retrieved, each carries the digest the manifest
+ * states for its index and its bytes hash to it, every chunk but the last is exactly chunkSize bytes and the last between 1 and chunkSize, and the reassembled bytes match expectedSizeBytes and
+ * expectedSha256 and are one JSON text. A problem is the first rule broken.
+ */
+export function verifyTransfer(d: Record<string, any>, chunks: Record<string, any>[]): { problem?: string; size?: number; document?: unknown } {
+  const m = d.chunks as { chunkSize: number; chunkCount: number; chunkDigests: string[] } | undefined;
+  if (d.algorithm !== "chunkedTrustTask" || m === undefined) return { problem: `the descriptor names the algorithm ${String(d.algorithm)} and has ${m === undefined ? "no" : "a"} manifest` };
+  if (!Number.isInteger(m.chunkSize) || m.chunkSize < 16384 || m.chunkSize > 262144) return { problem: `chunkSize ${String(m.chunkSize)} is outside 16384 to 262144` };
+  if (m.chunkCount !== Math.ceil(d.expectedSizeBytes / m.chunkSize) || m.chunkCount > 4096 || m.chunkDigests.length !== m.chunkCount) return { problem: `the manifest is inconsistent: ${String(d.expectedSizeBytes)} bytes in chunks of ${m.chunkSize} is ${Math.ceil(d.expectedSizeBytes / m.chunkSize)} chunk(s), the manifest says ${m.chunkCount} with ${m.chunkDigests.length} digest(s)` };
+  const bytes: Buffer[] = [];
+  for (let i = 0; i < m.chunkCount; i++) {
+    const p = chunks.find((c) => c.index === i);
+    if (p === undefined) return { problem: `chunk ${i} of ${m.chunkCount} was never retrieved` };
+    const raw = Buffer.from(String(p.data), "base64url");
+    if (p.digestMultibase !== m.chunkDigests[i] || !sameDigest(chunkDigest(raw), m.chunkDigests[i]!)) return { problem: `chunk ${i} does not carry, or does not hash to, the digest the manifest states for it` };
+    if (i < m.chunkCount - 1 ? raw.length !== m.chunkSize : raw.length < 1 || raw.length > m.chunkSize) return { problem: `chunk ${i} is ${raw.length} bytes, the manifest says ${m.chunkSize}` };
+    bytes.push(raw);
+  }
+  const all = Buffer.concat(bytes);
+  if (all.length !== d.expectedSizeBytes) return { problem: `the reassembled bytes are ${all.length}, the descriptor says ${String(d.expectedSizeBytes)}` };
+  if (createHash("sha256").update(all).digest("hex") !== d.expectedSha256) return { problem: "the reassembled bytes do not hash to expectedSha256" };
+  try { return { size: all.length, document: JSON.parse(all.toString("utf8")) as unknown }; } catch { return { problem: "the reassembled bytes are not one JSON text" }; }
 }
 
 const thread = (ctx: Ctx, name: string | undefined, step: string): string => {
@@ -184,11 +233,56 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     const ok = docs.length > 0 && docs.some((d) => (want.type === undefined || d.type === want.type) && (want.code === undefined || want.code.split("|").includes(String(d.payload?.code)))) && (want.status === undefined || lr.status === want.status);
     return ok ? { id, ok: true, detail: `the answer to ${lr.step} was ${docs.map((d) => `${String(d.type).split("/").slice(-3).join("/")}${d.payload?.code === undefined ? "" : ` ${d.payload.code}`}`).join(", ")} (HTTP ${lr.status})` } : fail(`the answer to ${lr.step} was ${docs.length === 0 ? "none" : docs.map((d) => `${String(d.type)} ${String(d.payload?.code ?? "")}`).join(", ")} (HTTP ${lr.status}); expected ${JSON.stringify(want)}`);
   }
+  if (c.agree !== undefined) {
+    const read = async (x: { at: string; thread: string; type: string; nth?: number }, member: string): Promise<unknown> => {
+      const r = await ctx.who[x.at]!.a.observe({ query: "received", threadId: thread(ctx, x.thread, step), type: x.type });
+      const last = (r.documents ?? []).at(x.nth ?? -1);
+      if (last === undefined) return undefined;
+      let cur: unknown = (JSON.parse(last) as { payload?: unknown }).payload;
+      return readPath(cur, member);
+    };
+    const [x, y] = [await read(c.agree.a, c.agree.member), await read(c.agree.b, c.agree.memberB ?? c.agree.member)];
+    if (x === undefined || y === undefined) return fail(`${x === undefined ? c.agree.a.at : c.agree.b.at} holds no ${x === undefined ? c.agree.a.type : c.agree.b.type} to read ${c.agree.member} from`);
+    if (c.agree.atMost === true) {
+      const [ta, tb] = [Date.parse(String(x)), Date.parse(String(y))];
+      return Number.isFinite(ta) && Number.isFinite(tb) && ta <= tb ? { id, ok: true, detail: `${c.agree.member} (${String(x)}) is not after ${String(y)}` } : fail(`${c.agree.member} (${JSON.stringify(x)}) is after ${JSON.stringify(y)}, or not an instant`);
+    }
+    const eq = JSON.stringify(x) === JSON.stringify(y);
+    return eq === (c.agree.equal !== false) ? { id, ok: true, detail: `${c.agree.member} ${eq ? "agrees" : "differs"} across the two documents` } : fail(`${c.agree.member} ${eq ? "is the same" : "differs"} in the two documents (${JSON.stringify(x)} and ${JSON.stringify(y)}), expected ${c.agree.equal !== false ? "the same" : "different"}`);
+  }
+  if (c.payload !== undefined) {
+    const q = c.payload;
+    const r = await ctx.who[c.at!]!.a.observe({ query: "received", threadId: thread(ctx, c.thread, step), type: q.type });
+    const doc = (r.documents ?? []).at(q.nth ?? -1);
+    if (doc === undefined) return fail(`${c.at} holds no ${q.type} on the thread to read ${q.member} from`);
+    let cur: unknown = (JSON.parse(doc) as { payload?: unknown }).payload;
+    cur = readPath(cur, q.member);
+    const shown = cur === undefined ? "absent" : JSON.stringify(cur).slice(0, 300);
+    const t = valueTest(cur, q);
+    return t.ok ? { id, ok: true, detail: `${q.member} in the ${q.type} at ${c.at} is ${shown}` } : fail(`${q.member} in the ${q.type} at ${c.at} is ${shown}, expected it to ${t.want}`);
+  }
+  if (c.transfer !== undefined) {
+    const q = c.transfer;
+    const th = thread(ctx, c.thread, step);
+    const docs = async (type: string): Promise<Record<string, any>[]> => ((await ctx.who[c.at!]!.a.observe({ query: "received", threadId: th, type })).documents ?? []).map((d) => JSON.parse(d) as Record<string, any>);
+    const holder = q.kind === "export" ? "export/initiate" : "import/finalize";
+    const answer = (await docs(`https://trusttasks.org/spec/hcp/${holder}/0.1#response`)).at(-1);
+    const descriptor = q.kind === "export" ? answer?.payload?.descriptor : answer?.payload?.result;
+    if (descriptor === undefined) return fail(`${c.at} holds no ${holder} answer with a descriptor on the thread`);
+    const chunks = (await docs("https://trusttasks.org/spec/hcp/transfer/get-chunk/0.1#response")).map((d) => d.payload as Record<string, any>).filter((p) => p.bundleId === descriptor.bundleId);
+    const read = verifyTransfer(descriptor, chunks);
+    if (read.problem !== undefined) return fail(read.problem);
+    if (q.member === undefined) return { id, ok: true, detail: `${read.size} bytes in ${descriptor.chunks.chunkCount} chunk(s) verified against the manifest and the whole digest` };
+    const cur = readPath(read.document, q.member);
+    const shown = cur === undefined ? "absent" : JSON.stringify(cur).slice(0, 300);
+    const t = valueTest(cur, q);
+    return t.ok ? { id, ok: true, detail: `${q.member} in the reassembled ${q.kind} is ${shown}` } : fail(`${q.member} in the reassembled ${q.kind} is ${shown}, expected it to ${t.want}`);
+  }
   const at = ctx.who[c.at!]!;
   // an executor that issues one request per approver (each its own signed document with its own id) has each approver file its request under that id:
   // a `received` or `ceremony` check at a participant that was asked reads the thread of the request it was sent
   const own = (c.received !== undefined || c.ceremony !== undefined) && c.thread === undefined ? ctx.asked[c.at!] : undefined;
-  const th = c.ceremony !== undefined || c.received !== undefined ? own ?? thread(ctx, c.thread, step) : "";
+  const th = c.ceremony !== undefined || (c.received !== undefined && c.received.anyThread !== true) ? own ?? thread(ctx, c.thread, step) : "";
   if (c.ceremony !== undefined) {
     const r = await at.a.observe({ query: "ceremony", threadId: th });
     return r.value === c.ceremony ? { id, ok: true, detail: `${c.at} reads ${String(r.value)}` } : fail(`${c.at} reads ${String(r.value)}, expected ${c.ceremony}`);
@@ -198,10 +292,10 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     const from = q.from === undefined ? undefined : ctx.who[q.from]!.vid;
     // `type` may list alternatives joined with `|` (the shapes a hold can take); the participant is asked for every document of the thread and the runner filters
     const types = q.type === undefined ? undefined : q.type.split("|");
-    const r = await at.a.observe({ query: "received", threadId: th, ...(types === undefined || types.length > 1 ? {} : { type: types[0]! }), ...(from === undefined ? {} : { from }) });
+    const r = await at.a.observe({ query: "received", ...(q.anyThread === true ? {} : { threadId: th }), ...(types === undefined || types.length > 1 ? {} : { type: types[0]! }), ...(from === undefined ? {} : { from }) });
     const docs = (r.documents ?? []).filter((t) => types === undefined || types.length === 1 || types.includes(String((JSON.parse(t) as { type?: string }).type))).filter((t) => q.code === undefined || q.code.split("|").includes(String((JSON.parse(t) as { payload?: { code?: string } }).payload?.code)));
-    const ok = q.count === undefined ? docs.length >= 1 : docs.length === q.count;
-    return ok ? { id, ok: true, detail: `${c.at} received ${docs.length}` } : fail(`${c.at} received ${docs.length} matching document(s), expected ${q.count === undefined ? "at least 1" : q.count}`);
+    const ok = q.atLeast !== undefined ? docs.length >= q.atLeast : q.count === undefined ? docs.length >= 1 : docs.length === q.count;
+    return ok ? { id, ok: true, detail: `${c.at} received ${docs.length}` } : fail(`${c.at} received ${docs.length} matching document(s), expected ${q.atLeast !== undefined ? `at least ${q.atLeast}` : q.count === undefined ? "at least 1" : q.count}`);
   }
   const s = c.stored!;
   // `$K` in a kind stands for that participant's identifier (a subject the scenario cannot spell in advance: the wallet's own DID)
@@ -223,6 +317,14 @@ async function doStep(ctx: Ctx, step: Scenario["steps"][number]): Promise<void> 
   if (step.do.decide !== undefined) {
     const d = step.do.decide;
     await ctx.who[d.by]!.a.trigger(d.action, (await subst(ctx, d.args, step.id)) as Record<string, unknown>);
+    return;
+  }
+  if (step.do.clock !== undefined) {
+    const k = step.do.clock, a = ctx.who[k.by]!.a;
+    if (k.toInstant === undefined) { await a.advance(k.advanceMs!); return; }
+    const at = Date.parse(String(await subst(ctx, k.toInstant, step.id)));
+    if (!Number.isFinite(at)) throw new Stop("failed", step.id, `${k.by}: the clock cannot be set to ${JSON.stringify(k.toInstant)}, which is not an instant a document stated`);
+    await a.setClock(new Date(at + (k.offsetMs ?? 1000)).toISOString());
     return;
   }
   if (step.do.relayPushed !== undefined) {

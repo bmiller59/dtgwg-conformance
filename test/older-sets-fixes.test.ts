@@ -222,7 +222,7 @@ describe("F3-01 to F3-04: what the reachable-code audit looks at", () => {
   const cov = auditCoverage(root);
   const facts = loadTaskFacts(root);
   it("every set directory that holds runnable vectors is in the audit (dropping one fails here)", () => {
-    const dirs = readdirSync(join(root, "vectors"), { withFileTypes: true }).filter((e) => e.isDirectory() && !["imported", "ceremony-scenarios", "governance"].includes(e.name)).map((e) => e.name);
+    const dirs = readdirSync(join(root, "vectors"), { withFileTypes: true }).filter((e) => e.isDirectory() && !["imported", "ceremony-scenarios", "bh-hcp", "governance"].includes(e.name)).map((e) => e.name);
     const present = new Set(loadRunnableVectors(root).map((x) => x.set));
     for (const d of dirs) assert.ok(present.has(d), `${d} holds vectors the audit does not load`);
     assert.deepEqual(cov.map((c) => c.set).sort(), [...present].sort());

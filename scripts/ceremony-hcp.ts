@@ -24,7 +24,7 @@ const step = (s: ScenarioStep): ScenarioStep => s;
 const watched = (id: string): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/40): ${(HCP_CEREMONY_WATCH[id] ?? []).join(", ")}`;
 
 const REQ = ["optional:initiate", "optional:peer.connect", "optional:observe.received", "optional:observe.ceremony"];
-const base = {
+export const base = {
   participants: {
     P: { role: "provider", requires: ["optional:trigger.hcpSetup", GR, EQ, EC, RV] },
     C: { role: "client", requires: REQ },
@@ -33,26 +33,26 @@ const base = {
   carrier: { modes: ["runner-carried" as const] }, deadlineMs: 180000,
 };
 /** Not spec text: how VTI's provider is told who the Management Client is and how the person decides. Stated in every scenario that relies on it. */
-const VTI_NOTE = "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless";
+export const VTI_NOTE = "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless";
 
-const setup = [
+export const setup = [
   step({ id: "connect", do: { connect: "all" } }),
   step({ id: "configure", do: { decide: { by: "P", action: "hcp.configure", args: { managementClient: "$K", contextSources: true } } } }),
 ];
-const request = step({ id: "request", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", capture: "g" } },
+export const request = step({ id: "request", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", capture: "g" } },
   expect: [{ at: "C", thread: "g", received: { type: NEXT, count: 1 } }, { at: "C", thread: "g", ceremony: "held" }] });
-const approve = (decision: "approve" | "deny"): ScenarioStep => step({ id: decision, source: sDecision, do: { initiate: { by: "K", to: "P", kind: "consent-decision", thread: "g", args: { decision } } },
+export const approve = (decision: "approve" | "deny"): ScenarioStep => step({ id: decision, source: sDecision, do: { initiate: { by: "K", to: "P", kind: "consent-decision", thread: "g", args: { decision } } },
   expect: [{ at: "K", thread: "g", received: { type: CREQ, count: 1 } }] });
-const resubmit = step({ id: "resubmit", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", thread: "g" } },
+export const resubmit = step({ id: "resubmit", source: sGrant, do: { initiate: { by: "C", to: "P", kind: "grants-request", thread: "g" } },
   expect: [{ at: "C", thread: "g", received: { type: `${GR}#response`, count: 1 } }, { at: "C", thread: "g", ceremony: "completed" }] });
-const granted = [...setup, request, approve("approve"), resubmit];
-const createEntry = step({ id: "create-entry", source: sCreate, do: { initiate: { by: "K", to: "P", kind: "entries-create", capture: "e", args: { value: "Prefers a window seat" } } },
+export const granted = [...setup, request, approve("approve"), resubmit];
+export const createEntry = step({ id: "create-entry", source: sCreate, do: { initiate: { by: "K", to: "P", kind: "entries-create", capture: "e", args: { value: "Prefers a window seat" } } },
   expect: [{ at: "K", thread: "e", received: { type: `${EC}#response`, count: 1 } }] });
-const revoke = step({ id: "revoke", source: sRevoke, do: { initiate: { by: "K", to: "P", kind: "grants-revoke", capture: "r", args: { grantId: { $received: { at: "C", type: `${GR}#response`, thread: "g", member: "grant.grantId" } } } } },
+export const revoke = step({ id: "revoke", source: sRevoke, do: { initiate: { by: "K", to: "P", kind: "grants-revoke", capture: "r", args: { grantId: { $received: { at: "C", type: `${GR}#response`, thread: "g", member: "grant.grantId" } } } } },
   expect: [{ at: "K", thread: "r", received: { type: `${RV}#response`, count: 1 } }, { at: "K", thread: "r", ceremony: "completed" }] });
-const queryEntries = step({ id: "query", source: sQuery, do: { initiate: { by: "C", to: "P", kind: "entries-query", capture: "q" } },
+export const queryEntries = step({ id: "query", source: sQuery, do: { initiate: { by: "C", to: "P", kind: "entries-query", capture: "q" } },
   expect: [{ at: "C", thread: "q", received: { type: `${EQ}#response`, count: 1 } }] });
-const reads = (...r: string[]) => ({ reads: r });
+export const reads = (...r: string[]) => ({ reads: r });
 
 const sc001: Scenario = {
   id: "FC-HCP-001", title: "a Context Client's grant request is held for the person; after the Management Client approves it, the resubmission on the same thread gets the grant and an access token",

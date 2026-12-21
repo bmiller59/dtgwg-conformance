@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { ReferenceAdapter } from "../src/adapters/reference/reference.ts";
 import { MUTANTS } from "../src/adapters/reference/mutants.ts";
-import { extractExamples, HCP_DIR, loadHcpTasks } from "../src/hcp/catalog.ts";
+import { extractExamples, HCP_DIR, loadHcpTasks, TYPE_GATED_SLUGS } from "../src/hcp/catalog.ts";
 import { classifyInvalidExample } from "../src/plain/invalid-examples.ts";
 import { foldSchemas, HCP_MUTANT_IDS, payloadErrors } from "../src/hcp/validate.ts";
 import { checkNonVacuity, runSuite } from "../src/runner/suite.ts";
@@ -131,7 +131,8 @@ describe("group HCP: the vectors", () => {
       assert.equal(v.source?.channel, "registry", v.id);
       assert.equal(v.tier, 1, v.id);
       assert.ok(v.steps.every((s) => s.validatePayload !== undefined && s.send === undefined), v.id);
-      assert.deepEqual(v.requires, ["optional:payloadValidate"], v.id);
+      const gated = TYPE_GATED_SLUGS.some((slug) => v.title.startsWith(`${slug} `));
+      assert.deepEqual(v.requires, gated ? ["optional:payloadValidate", `https://trusttasks.org/spec/${v.title.split(" ")[0]}/${v.title.split(" ")[1]!.replace(":", "")}`] : ["optional:payloadValidate"], v.id);
     }
     assert.ok(suite.files.every((f) => f.file.family === "hcp"));
   });
@@ -166,6 +167,24 @@ describe("group HCP: the vectors", () => {
     const schema = run.results.filter((r) => !r.id.startsWith("HCP-REST-"));
     assert.deepEqual(schema.filter((r) => r.status !== "PASS" && r.status !== "CLARIFY"), []);
     assert.equal(schema.length, vectors.length);
+  });
+  it("the delegations vectors name their task type: an adapter that holds no such task and cites a notOffered entry skips them with the evidence, never fails them", async () => {
+    const gatedIds = vectors.filter((v) => TYPE_GATED_SLUGS.some((slug) => v.title.startsWith(`${slug} `))).map((v) => v.id);
+    assert.deepEqual(gatedIds, ["HCP-014", "HCP-015", "HCP-016", "HCP-017", "HCP-018", "HCP-019", "HCP-020", "HCP-021"]);
+    const types = loadHcpTasks().filter((t) => TYPE_GATED_SLUGS.includes(t.slug)).map((t) => t.typeUri);
+    const a = new ReferenceAdapter();
+    const caps = await a.capabilities();
+    const notOffered = Object.fromEntries(types.map((t) => [t, { reason: "VTI holds no such task", evidence: "VTI source" }]));
+    const bare = Object.assign(Object.create(a) as ReferenceAdapter, { capabilities: async () => ({ ...caps, unlistedTypes: [], notOffered }) });
+    const run = await runSuite({ adapter: bare, suite, tier: 1, today, fixtureRoot: FIXTURES });
+    for (const r of run.results.filter((x) => gatedIds.includes(x.id))) {
+      assert.equal(r.status, "SKIP", r.id);
+      assert.equal(r.evidence, "VTI source", r.id);
+    }
+    assert.deepEqual(run.results.filter((x) => !gatedIds.includes(x.id) && !x.id.startsWith("HCP-REST-") && x.status !== "PASS" && x.status !== "CLARIFY"), []);
+    // the reference serves the types (unlisted in discovery), so it runs them
+    const ref = await runSuite({ adapter: a, suite, tier: 1, today, fixtureRoot: FIXTURES });
+    for (const r of ref.results.filter((x) => gatedIds.includes(x.id))) assert.ok(r.status === "PASS" || r.status === "CLARIFY", r.id);
   });
   it("an adapter that does not declare payloadValidate skips every vector, never passes it", async () => {
     const a = new ReferenceAdapter();

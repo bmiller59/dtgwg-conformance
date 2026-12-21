@@ -173,6 +173,12 @@ const DEVICE_REGISTER_TYPE = "https://trusttasks.org/spec/device/register/0.2";
 
 const unsupported = (what: string): Error => new Error(`not supported by the VTI in-process adapter: ${what}`);
 
+/** The wait a rate-limited answer asks for (`retryAfterSecs`, default one second, at most ten), in milliseconds. */
+export function retryAfterMs(body: string): number {
+  const v = parseJson(body)?.retryAfterSecs;
+  return (typeof v === "number" && v > 0 ? Math.min(v, 10) : 1) * 1000 + 100;
+}
+
 function parseJson(text: string): Record<string, unknown> | undefined {
   try {
     const v: unknown = JSON.parse(text);
@@ -263,13 +269,20 @@ export class VtiInprocessAdapter implements Adapter {
   private async discoverTypes(): Promise<string[]> {
     await this.load();
     const a = this.actor("A");
-    const now = Date.now();
-    const doc = signDocument(
-      { id: `urn:uuid:${randomUUID()}`, type: DISCOVERY_V0_3, issuer: a.did, recipient: this.vtaDid, issuedAt: new Date(Math.floor(now / 1000) * 1000).toISOString().replace(".000Z", "Z"), payload: {} },
-      a,
-      { created: now },
-    );
-    const r = await this.post(JSON.stringify(doc), { kind: "actor", vid: a.did });
+    // the VTA rate-limits the caller (`operations-subject`); a run that starts many scenarios in a row asks once per participant, so wait the stated time and ask again (the answer is a read; a host whose budget clock is manual moves it, docs/47)
+    let r: SendResult | undefined;
+    for (let tries = 0; tries < 8; tries++) {
+      const now = Date.now();
+      const doc = signDocument(
+        { id: `urn:uuid:${randomUUID()}`, type: DISCOVERY_V0_3, issuer: a.did, recipient: this.vtaDid, issuedAt: new Date(Math.floor(now / 1000) * 1000).toISOString().replace(".000Z", "Z"), payload: {} },
+        a,
+        { created: now },
+      );
+      r = await this.post(JSON.stringify(doc), { kind: "actor", vid: a.did });
+      if (r.transport.status !== 429) break;
+      await this.waitRateLimit(r.replies[0] ?? "");
+    }
+    if (r === undefined) throw new Error("discovery 0.3 query to the VTA: no answer");
     const body = r.replies[0] === undefined ? undefined : parseJson(r.replies[0]);
     const payload = body !== undefined && isObject(body.payload) ? body.payload : undefined;
     if (r.transport.status !== 200 || payload === undefined || !Array.isArray(payload.supportedTypes)) {
@@ -509,6 +522,11 @@ export class VtiInprocessAdapter implements Adapter {
   }
 
   /** Deferred queries: the VTA's own `credential-exchange/pending-list`, asked by its operator (super admin). */
+  /** How the adapter waits out a rate-limited answer: sleeps the stated time. A host whose budget clock is manual (the HCP row) overrides this to move that clock. */
+  protected async waitRateLimit(body: string): Promise<void> {
+    await new Promise((ok) => setTimeout(ok, retryAfterMs(body)));
+  }
+
   private async deferralsNow(): Promise<number> {
     await this.load();
     const op = ed25519Signer(seedOf(OPERATOR_SEED));
@@ -519,8 +537,16 @@ export class VtiInprocessAdapter implements Adapter {
       { created: now },
     );
     const headers = { "content-type": "application/json", authorization: `Bearer ${await this.bearer(op.did, "admin")}` };
-    const res = await fetch(`${this.baseUrl}/trust-tasks`, { method: "POST", headers, body: JSON.stringify(doc), signal: AbortSignal.timeout(60_000) });
-    const text = await res.text();
+    let res = await fetch(`${this.baseUrl}/trust-tasks`, { method: "POST", headers, body: JSON.stringify(doc), signal: AbortSignal.timeout(60_000) });
+    let text = await res.text();
+    // the VTA rate-limits the operator (`operations-subject`); a fast run of vectors snapshots once per vector, so wait the stated time and ask again (the answer is a read)
+    for (let tries = 0; res.status === 429 && tries < 8; tries++) {
+      await this.waitRateLimit(text);
+      const t = Date.now();
+      const again = signDocument({ id: `urn:uuid:${randomUUID()}`, type: PENDING_LIST_TYPE, issuer: op.did, recipient: this.vtaDid, issuedAt: new Date(Math.floor(t / 1000) * 1000).toISOString().replace(".000Z", "Z"), payload: {} }, op, { created: t });
+      res = await fetch(`${this.baseUrl}/trust-tasks`, { method: "POST", headers, body: JSON.stringify(again), signal: AbortSignal.timeout(60_000) });
+      text = await res.text();
+    }
     const body = parseJson(text);
     const payload = body !== undefined && isObject(body.payload) ? body.payload : undefined;
     if (res.status !== 200 || payload === undefined || !Array.isArray(payload.pending)) {

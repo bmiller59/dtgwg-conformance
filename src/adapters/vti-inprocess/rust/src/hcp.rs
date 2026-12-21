@@ -241,7 +241,7 @@ pub async fn configure(State(h): State<Shared>, Json(req): Json<Value>) -> Json<
             Some(m) => m,
             None => ctx.state.config.read().await.hcp.management_client.clone().unwrap_or_else(|| ctx.vta_did.clone()),
         };
-        let rec = vta_hcp::context_sources::ContextSourcesRecord { sources: parsed, set_by, set_at: chrono::Utc::now(), request: None };
+        let rec = vta_hcp::context_sources::ContextSourcesRecord { sources: parsed, set_by, set_at: std::time::SystemTime::now(), request: None };
         if let Err(e) = ctx.state.hcp.stores.put_context_sources(&rec).await {
             return bad(format!("context sources: {e:?}"));
         }
@@ -379,4 +379,17 @@ pub async fn state(State(h): State<Shared>) -> Json<Value> {
         .filter(|d| d["type"] == vta_sdk::trust_tasks::TASK_HCP_GRANTS_REVOKED_0_1)
         .collect();
     Json(json!({"grants": grants, "notices": notices}))
+}
+
+/// Payload validation by VTI's own code: the schema `vti_specs::schema_index::schema_for` holds for the Type URI (request under the bare URI,
+/// response under `#response`) checked with `vta_sdk::schema_cache::check`, the two calls the VTA's dispatch gate (`validate_payload` in
+/// vta-service/src/trust_tasks/mod.rs) makes. Nothing of the suite's validator is used. `known: false` means VTI holds no schema for the URI.
+pub async fn validate_payload(Json(req): Json<Value>) -> Json<Value> {
+    let Some(type_uri) = req.get("type").and_then(Value::as_str) else { return bad("validate-payload: `type` is not a string") };
+    let payload = req.get("payload").cloned().unwrap_or(Value::Null);
+    let Some(schema) = vti_specs::schema_index::schema_for(type_uri) else { return Json(json!({ "known": false })) };
+    match vta_sdk::schema_cache::check(schema, &payload) {
+        Ok(()) => Json(json!({ "known": true, "valid": true })),
+        Err(e) => Json(json!({ "known": true, "valid": false, "reason": e.to_string() })),
+    }
 }

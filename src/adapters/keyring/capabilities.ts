@@ -57,10 +57,10 @@ export interface KeyringBuild {
   tfCommit: string;
 }
 
-/** Why a schema-validation vector (HCP-NNN) is SKIP: keyring ships no HCP payload validator. */
+/** Why a schema-validation vector (HCP-NNN) is SKIP: keyring applies no payload schema to HCP documents. */
 export const PAYLOAD_VALIDATE_NOT_OFFERED: NotOfferedEntry = {
-  reason: "keyring ships no HCP payload validator: it builds the documents and trusts the provider's answers; it validates payloads only in its own tests, not in shipped code",
-  evidence: "keyring 91118184d (release/tessero): no hcp reference in packages/trust-tasks/src (grep -rli hcp), no ajv or schema validator import in packages/core/src or packages/trust-tasks/src; the only validation is hcp/__tests__/schemas.test.ts",
+  reason: "keyring applies no payload schema to HCP documents: its HCP code builds the documents and reads the provider's answers without a schema check, and the only HCP schema checks are in its own tests. Its generic Ajv validator (packages/trust-tasks/src/validator.ts) is not wired to any hcp task, so calling it with the suite's schema would measure Ajv and the suite's schemas, not keyring",
+  evidence: "keyring 0f1d9de45 (fix/agent-version-over-mediator) and 91118184d (release/tessero): the one validator, trustTaskPayloadValidator, is used only by TrustTasksService.consume (core/src/modules/trust-tasks) and the witness server, with the spec supplied by the caller; nothing under core/src/modules/connected-agents (non-test) imports it, registerTrustTask, consumeInbound or ajv/zod, no registerTrustTask call names an hcp task, and @openvtc/trust-tasks carries no hcp spec; the HCP schemas appear only under __tests__ fixtures",
 };
 
 /** Essential governance (docs/04 section 19) of the emit surface: nothing to state, and why. */
