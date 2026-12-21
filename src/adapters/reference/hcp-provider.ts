@@ -208,6 +208,24 @@ export const HCP_BEHAVIOURAL_WATCH_T3: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-086": ["discoveryOmitsServed", "discoveryAdvertisesUnserved"], "BH-HCP-087": ["servesOtherVersion"], "BH-HCP-088": ["summaryVersionNotEchoed"],
 };
 
+/**
+ * The mutants each tranche 4 BH-HCP scenario (BH-HCP-089 onward, the governance tasks, docs/45) ends `failed` for. The generator writes this into the scenario's citations and
+ * test/hcp-behavioural-governance.test.ts runs every pair; a probe per mutant in test/hcp-governance.test.ts shows the mutant breaks its rule on a single request. A mutant not listed here
+ * (mcSetAnyone, mcSetByUnlisted) needs a second administrator or a state the harness cannot reach, so only its model probe catches it.
+ */
+export const HCP_BEHAVIOURAL_WATCH_T4: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
+  "BH-HCP-089": ["directiveSetAnyone", "directiveListAnyone", "directiveRemoveAnyone"], "BH-HCP-090": ["ruleSetAnyone", "ruleListAnyone", "ruleRemoveAnyone"], "BH-HCP-091": ["governanceTokenAuthorizes"],
+  "BH-HCP-092": ["directiveNotStored", "directiveSetByWrong", "directiveRemoveKeeps"], "BH-HCP-093": ["ruleNotStored", "ruleEffectNotDeny", "ruleRemoveKeeps"], "BH-HCP-094": ["directiveRemoveUnknownOk"],
+  "BH-HCP-095": ["ruleRemoveUnknownOk"], "BH-HCP-096": ["ruleNeitherAccepted"], "BH-HCP-097": ["directiveNotDelivered", "directiveCategoryIgnored"], "BH-HCP-098": ["directiveNotInReadOwn", "directiveRemovedStillDelivered"],
+  "BH-HCP-099": ["auditSkipsDirectiveSet", "auditSkipsDirectiveRemoved", "auditSkipsRuleSet", "auditSkipsRuleRemoved"], "BH-HCP-100": ["duplicateReexecuted"],
+  "BH-HCP-101": ["csGetAnyone", "csSetAnyone"], "BH-HCP-102": ["csTooManyAccepted", "csUnknownContextAccepted", "csDuplicatePrefixAccepted", "csFallbackExcludedAccepted"], "BH-HCP-103": ["csSameSettingChanged"],
+  "BH-HCP-104": ["csPreviousOmitted", "csClearKeepsEntries", "csClearDeletes", "csClearedCreateAllowed"], "BH-HCP-105": ["mcGetAnyone", "mcSetAnyone"], "BH-HCP-106": ["mcGetSourceWrong"],
+  "BH-HCP-107": ["mcSetIgnoresConfig", "mcMixedMembersAccepted"], "BH-HCP-108": ["mcSameValueChanged", "mcNotEligibleAccepted"], "BH-HCP-109": ["mcLastKeyRemoved", "mcPrimaryNotListedAccepted", "mcCancelNothingAccepted"],
+  "BH-HCP-110": ["dlgListAnyone"], "BH-HCP-111": ["dlgEndAnyone", "dlgEndUnknownOk", "dlgSubjectEndsAny"],
+  "BH-HCP-112": ["dlgEndKeepsGrants", "dlgEndNoNotice", "dlgNoticeReasonWrong", "dlgEndNoAudit", "dlgEndedReasonWrong", "dlgListIgnoresStatus", "dlgListHidesEnded"],
+  "BH-HCP-113": ["auditSkipsConfirmed", "auditSkipsHardDeleted", "auditSkipsRestricted", "auditSkipsRecategorized"],
+};
+
 /** What the provider has to put on an actor's carrier on its own (a consent request to the Management Client, a revocation notice to the client). */
 export interface Push { to: string; doc: Doc }
 export interface Handled { reply: Doc | null; push: Push[] }

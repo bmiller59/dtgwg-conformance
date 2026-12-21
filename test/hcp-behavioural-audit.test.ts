@@ -11,7 +11,7 @@ import { validateScenarioFile } from "../src/ceremony/scenario.ts";
 import { ROOT } from "./helpers.ts";
 import { bhFiles, playOracle } from "./hcp-play.ts";
 
-const t3 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 60);
+const t3 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 60 && Number(s.id.slice(-3)) < 89);
 
 describe("BH-HCP tranche 3: the audit, summary, read-back and discovery scenarios against the reference HCP provider", () => {
   it("the scenarios continue the numbering from BH-HCP-060 with no gap, and each names its census row, its spec lines and its mutants", () => {

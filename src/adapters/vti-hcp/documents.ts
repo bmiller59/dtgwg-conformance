@@ -117,3 +117,15 @@ export const auditPayload = (a: AuditTaskArgs, summary = false): Record<string, 
 });
 /** A trust-task-discovery 0.4 request: the slug globs the answer is narrowed to (absent: every task). */
 export const discoveryPayload = (patterns?: string[]): Record<string, unknown> => (patterns === undefined ? {} : { patterns });
+
+// ---- tranche 4 (docs/45): the governance tasks. The actor builds the document the scenario describes, member for member; it never decides who may do what ----
+/** The step kinds of the governance tasks and the family each builds a document of (every one at version 0.1 unless the scenario names another). */
+export const GOVERNANCE_TASKS: Readonly<Record<string, string>> = {
+  "directives-set": "hcp/directives/set", "directives-list": "hcp/directives/list", "directives-remove": "hcp/directives/remove",
+  "rules-set": "hcp/rules/set", "rules-list": "hcp/rules/list", "rules-remove": "hcp/rules/remove",
+  "context-sources-get": "hcp/context-sources/get", "context-sources-set": "hcp/context-sources/set",
+  "management-client-get": "hcp/management-client/get", "management-client-set": "hcp/management-client/set",
+  "delegations-list": "hcp/delegations/list", "delegations-end": "hcp/delegations/end",
+};
+/** What the scenario names for a governance document: its payload members, and the access token where it presents one. */
+export const governancePayload = (payload: Record<string, unknown> | undefined, token: string | undefined): Record<string, unknown> => ({ ...(payload ?? {}), ...(token === undefined ? {} : { accessToken: token }) });

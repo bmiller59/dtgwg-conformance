@@ -317,6 +317,8 @@ export class HcpEntryEngine {
     // deleted, accepting sets it active (HCP 4.7.3)
     if (!this.m("confirmAppendsNothing")) e.confirmations.push({ disposition: req.payload.disposition, confirmedBy: { id: String(e.subject?.id ?? "hcp-sub-oracle") }, confirmedAt: iso(this.h.now()) });
     e.status = req.payload.disposition === "rejected" ? (this.m("rejectKeepsActive") ? "active" : "deleted") : "active";
+    // CNF (confirm/0.1/spec.md:54) Side effects: the provider appends a context.confirmed audit event naming the entry by its id (HCP 8.1)
+    if (!this.h.has("auditSkipsConfirmed")) this.h.audit({ type: "context.confirmed", initiator: { role: "management-client", id: String(req.issuer) }, entryId: e.id, categories: [...e.categories] });
     return this.h.answer(req, `${uri}#response`, { entry: this.wholeEntry(e) });
   }
 
@@ -331,6 +333,8 @@ export class HcpEntryEngine {
     if (e === undefined) return this.m("hardDeleteRepeatSucceeds") ? this.h.answer(req, `${uri}#response`, { entryId: req.payload.entryId, hardDeleted: true, respondedAt: iso(this.h.now()) }) : this.denied(req, "no such entry");
     // HDL Rules carried from HCP, Outcome and Any status: an entry in any status may be hard-deleted; it is unrecoverable and never returned again by any operation
     if (this.m("hardDeleteKeepsEntry")) e.status = "deleted"; else this.entries.splice(this.entries.indexOf(e), 1);
+    // HDL (hard-delete/0.1/spec.md:52) Side effects: the provider appends a context.hardDeleted audit event naming the entry by its id (HCP 8.1)
+    if (!this.h.has("auditSkipsHardDeleted")) this.h.audit({ type: "context.hardDeleted", initiator: { role: "management-client", id: String(req.issuer) }, entryId: e.id, categories: [...e.categories] });
     return this.h.answer(req, `${uri}#response`, { entryId: e.id, hardDeleted: true, respondedAt: iso(this.h.now()) });
   }
 
@@ -346,6 +350,8 @@ export class HcpEntryEngine {
     const given: string[] | null = req.payload.permittedPurposes;
     if (given === null) { if (!this.m("restrictNullKeepsNarrowing")) e.permittedPurposes = null; }
     else e.permittedPurposes = given.length === 0 && this.m("restrictEmptyAsNull") ? null : [...given];
+    // RPU (restrict-purposes/0.1/spec.md:53) Side effects: the provider appends a context.restricted audit event naming the entry by its id (HCP 8.1)
+    if (!this.h.has("auditSkipsRestricted")) this.h.audit({ type: "context.restricted", initiator: { role: "management-client", id: String(req.issuer) }, entryId: e.id, categories: [...e.categories] });
     return this.h.answer(req, `${uri}#response`, { entry: this.wholeEntry(e) });
   }
 
@@ -359,6 +365,8 @@ export class HcpEntryEngine {
     if (req.payload.expectedVersion !== e.version && !this.m("setCategoriesNoVersionCheck")) return this.tooLate(req, e);
     // SCT Request: categories replaces the old list whole; SCT Rules, Scope: the grants that reach the entry follow from the moment of the change; no new version
     e.categories = this.m("setCategoriesAppends") ? [...new Set([...e.categories, ...req.payload.categories])] : [...req.payload.categories];
+    // SCT (set-categories/0.1/spec.md:110) Side effects: the provider appends a context.recategorized audit event naming the entry by its id (HCP 8.1)
+    if (!this.h.has("auditSkipsRecategorized")) this.h.audit({ type: "context.recategorized", initiator: { role: "management-client", id: String(req.issuer) }, entryId: e.id, categories: [...e.categories] });
     return this.h.answer(req, `${uri}#response`, { entry: this.wholeEntry(e) });
   }
 }

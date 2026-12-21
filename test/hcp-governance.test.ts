@@ -29,6 +29,7 @@ async function fixture(w: World): Promise<{ token: string; grantId: string }> {
   const g = await w.grant(); await w.create(); w.t += 2000; return { token: g.token, grantId: g.grantId };
 }
 const queryDirectives = async (w: World, token: string): Promise<Doc[]> => { w.t += 2000; return ((await w.query(token))!.payload.directives as Doc[]); };
+const entryOf = async (w: World): Promise<string> => (await w.create())!.payload.entry.id as string;
 const sources = async (w: World): Promise<Doc[]> => ok(await send(w, "context-sources/get", {}), "context-sources/get").sources;
 const GENERAL = { contextId: "general", prefixes: [], defaultCategory: "general_preferences" };
 const set = (w: World, s: Doc[], as: Who = w.manager): Promise<Doc | null> => send(w, "context-sources/set", { sources: s }, as);
@@ -89,6 +90,11 @@ const PROBES: Record<(typeof HCP_T4_MUTANT_IDS)[number], (w: World) => Promise<v
   async auditSkipsDirectiveRemoved(w) { const d = await setDirective(w); ok(await send(w, "directives/remove", { directiveId: d.directiveId }), "directives/remove"); assert.equal((await events(w, "directive.removed")).length, 1); },
   async auditSkipsRuleSet(w) { await setRule(w); assert.equal((await events(w, "rule.set")).length, 1); },
   async auditSkipsRuleRemoved(w) { const r = await setRule(w); ok(await send(w, "rules/remove", { ruleId: r.ruleId }), "rules/remove"); assert.equal((await events(w, "rule.removed")).length, 1); },
+  // ---- the events of the entries/* governance tasks ----
+  async auditSkipsConfirmed(w) { const e = await entryOf(w); ok(await send(w, "entries/confirm", { entryId: e, disposition: "confirmed", expectedVersion: 1 }), "entries/confirm"); assert.equal((await events(w, "context.confirmed")).length, 1); },
+  async auditSkipsHardDeleted(w) { const e = await entryOf(w); ok(await send(w, "entries/hard-delete", { entryId: e }), "entries/hard-delete"); assert.equal((await events(w, "context.hardDeleted")).length, 1); },
+  async auditSkipsRestricted(w) { const e = await entryOf(w); ok(await send(w, "entries/restrict-purposes", { entryId: e, permittedPurposes: [PURPOSE], expectedVersion: 1 }), "entries/restrict-purposes"); assert.equal((await events(w, "context.restricted")).length, 1); },
+  async auditSkipsRecategorized(w) { const e = await entryOf(w); ok(await send(w, "entries/set-categories", { entryId: e, categories: ["work_context"], expectedVersion: 1 }), "entries/set-categories"); assert.equal((await events(w, "context.recategorized")).length, 1); },
   // ---- context sources ----
   async csGetAnyone(w) { assert.ok(isDenied(await send(w, "context-sources/get", {}, w.client))); assert.equal((await sources(w)).length, 1); },
   async csSetAnyone(w) { assert.ok(isDenied(await set(w, [], w.client))); assert.equal((await sources(w)).length, 1); },
@@ -158,7 +164,7 @@ const PROBES: Record<(typeof HCP_T4_MUTANT_IDS)[number], (w: World) => Promise<v
 describe("the reference HCP provider: the governance tasks (docs/45)", () => {
   it("every tranche 4 mutant has a probe, and each description cites its rule", () => {
     assert.deepEqual(Object.keys(PROBES).sort(), [...HCP_T4_MUTANT_IDS].sort());
-    for (const [m, d] of Object.entries(HCP_GOV_MUTANTS)) assert.match(d, /\((?:DIS|DIL|DIR|RUS|RUL|RUR|CSS|CSG|MCS|MCG|DLL|DLE|HCP)/, m);
+    for (const [m, d] of Object.entries(HCP_GOV_MUTANTS)) assert.match(d, /\((?:DIS|DIL|DIR|RUS|RUL|RUR|CSS|CSG|MCS|MCG|DLL|DLE|HCP|entries\/)/, m);
   });
   for (const m of HCP_T4_MUTANT_IDS) {
     it(`${m}: the oracle satisfies the probe`, async () => { await PROBES[m]!(await World.make()); });

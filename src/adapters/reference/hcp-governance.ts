@@ -45,6 +45,11 @@ export const HCP_GOV_MUTANTS = {
   auditSkipsDirectiveRemoved: "appends no directive.removed event when a directive is removed (DIR Rules carried from HCP, Audit)",
   auditSkipsRuleSet: "appends no rule.set event when a rule is set (RUS Rules carried from HCP, Audit)",
   auditSkipsRuleRemoved: "appends no rule.removed event when a rule is removed (RUR Rules carried from HCP, Audit)",
+  // ---- the events of the entries/* governance tasks that tranche 3 left (read back through audit/read) ----
+  auditSkipsConfirmed: "appends no context.confirmed event when the person confirms an entry (entries/confirm 0.1 Side effects, line 54: the provider appends a context.confirmed audit event)",
+  auditSkipsHardDeleted: "appends no context.hardDeleted event when an entry is hard-deleted (entries/hard-delete 0.1 Side effects, line 52)",
+  auditSkipsRestricted: "appends no context.restricted event when an entry's purposes are restricted (entries/restrict-purposes 0.1 Side effects, line 53)",
+  auditSkipsRecategorized: "appends no context.recategorized event when an entry's categories are set (entries/set-categories 0.1 Side effects, line 110)",
   // ---- context sources (CSG, CSS) ----
   csGetAnyone: "answers context-sources/get to a sender that is neither the Management Client in effect nor an administrator (CSG Authorization: any other caller, a Context Client included, is permissionDenied)",
   csSetAnyone: "changes the setting for a sender that is not the Management Client in effect (CSS Authorization: any other issuer, an administrator that is not the Management Client included, is permissionDenied)",

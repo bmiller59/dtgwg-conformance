@@ -25,7 +25,7 @@ import { cited } from "../../adapter/contract.ts";
 import { loadHcpTasks, TYPE_GATED_SLUGS } from "../../hcp/catalog.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
-import { OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
+import { GOVERNANCE_TASKS, OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, governancePayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
 import type { AuditTaskArgs, EntryTaskArgs } from "./documents.ts";
 import type { Identity } from "./documents.ts";
 
@@ -48,7 +48,9 @@ export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-cr
   // tranche 2 (docs/43): the entries/* tasks
   "entries-get", "entries-revise", "entries-withdraw", "entries-confirm", "entries-hard-delete", "entries-restrict-purposes", "entries-set-categories",
   // tranche 3 (docs/44): the audit log, the disclosure summary and discovery
-  "audit-read", "disclosures-summary", "discovery"] as const;
+  "audit-read", "disclosures-summary", "discovery",
+  // tranche 4 (docs/45): the governance tasks (the document is built member for member as the scenario names it)
+  ...Object.keys(GOVERNANCE_TASKS)] as const;
 export const BEHAVIOURAL_GROUP = "BH-HCP";
 
 export interface HcpConfig extends InprocessConfig {
@@ -308,6 +310,9 @@ export class HcpActor implements Adapter {
         };
         return mk({ type: taskUri(p.kind === "audit-read" ? "hcp/audit/read" : "hcp/disclosures/summary", ver ?? (p.kind === "audit-read" ? "0.1" : "0.2")), recipient: p.to, payload: auditPayload(aa, p.kind === "disclosures-summary"), ...t });
       }
+      case "directives-set": case "directives-list": case "directives-remove": case "rules-set": case "rules-list": case "rules-remove": case "context-sources-get": case "context-sources-set":
+      case "management-client-get": case "management-client-set": case "delegations-list": case "delegations-end":
+        return mk({ type: taskUri(GOVERNANCE_TASKS[p.kind]!, ver ?? "0.1"), recipient: p.to, payload: governancePayload(isObject(a.payload) ? a.payload : undefined, str("token")), ...t });
       case "discovery":
         return mk({ type: T.discovery, recipient: p.to, payload: discoveryPayload(Array.isArray(a.patterns) ? (a.patterns as string[]) : undefined), ...t });
       case "grants-list":
