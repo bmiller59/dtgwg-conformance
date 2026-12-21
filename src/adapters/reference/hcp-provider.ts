@@ -218,12 +218,12 @@ export const HCP_BEHAVIOURAL_WATCH_T4: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-092": ["directiveNotStored", "directiveSetByWrong", "directiveRemoveKeeps"], "BH-HCP-093": ["ruleNotStored", "ruleEffectNotDeny", "ruleRemoveKeeps"], "BH-HCP-094": ["directiveRemoveUnknownOk"],
   "BH-HCP-095": ["ruleRemoveUnknownOk"], "BH-HCP-096": ["ruleNeitherAccepted"], "BH-HCP-097": ["directiveNotDelivered", "directiveCategoryIgnored"], "BH-HCP-098": ["directiveNotInReadOwn", "directiveRemovedStillDelivered"],
   "BH-HCP-099": ["auditSkipsDirectiveSet", "auditSkipsDirectiveRemoved", "auditSkipsRuleSet", "auditSkipsRuleRemoved"], "BH-HCP-100": ["duplicateReexecuted"],
-  "BH-HCP-101": ["csGetAnyone", "csSetAnyone"], "BH-HCP-102": ["csTooManyAccepted", "csUnknownContextAccepted", "csDuplicatePrefixAccepted", "csFallbackExcludedAccepted"], "BH-HCP-103": ["csSameSettingChanged"],
-  "BH-HCP-104": ["csPreviousOmitted", "csClearKeepsEntries", "csClearDeletes", "csClearedCreateAllowed"], "BH-HCP-105": ["mcGetAnyone", "mcSetAnyone"], "BH-HCP-106": ["mcGetSourceWrong"],
+  "BH-HCP-101": ["csGetAnyone", "csSetAnyone"], "BH-HCP-102": ["csTooManyAccepted", "csUnknownContextAccepted"], "BH-HCP-103": ["csSameSettingChanged"],
+  "BH-HCP-104": ["csPreviousOmitted", "csClearKeepsEntries", "csClearedCreateAllowed"], "BH-HCP-105": ["mcGetAnyone", "mcSetAnyone"], "BH-HCP-106": ["mcGetSourceWrong"],
   "BH-HCP-107": ["mcSetIgnoresConfig", "mcMixedMembersAccepted"], "BH-HCP-108": ["mcSameValueChanged", "mcNotEligibleAccepted"], "BH-HCP-109": ["mcLastKeyRemoved", "mcPrimaryNotListedAccepted", "mcCancelNothingAccepted"],
   "BH-HCP-110": ["dlgListAnyone"], "BH-HCP-111": ["dlgEndAnyone", "dlgEndUnknownOk", "dlgSubjectEndsAny"],
   "BH-HCP-112": ["dlgEndKeepsGrants", "dlgEndNoNotice", "dlgNoticeReasonWrong", "dlgEndNoAudit", "dlgEndedReasonWrong", "dlgListIgnoresStatus", "dlgListHidesEnded"],
-  "BH-HCP-113": ["auditSkipsConfirmed", "auditSkipsHardDeleted", "auditSkipsRestricted", "auditSkipsRecategorized"],
+  "BH-HCP-113": ["auditSkipsConfirmed", "auditSkipsHardDeleted", "auditSkipsRestricted", "auditSkipsRecategorized"], "BH-HCP-114": ["csClearDeletes"], "BH-HCP-115": ["csDuplicatePrefixAccepted", "csFallbackExcludedAccepted"],
 };
 
 /** What the provider has to put on an actor's carrier on its own (a consent request to the Management Client, a revocation notice to the client). */

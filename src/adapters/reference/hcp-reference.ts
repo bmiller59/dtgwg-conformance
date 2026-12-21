@@ -83,7 +83,7 @@ export class HcpOracleProvider implements Adapter {
     return {
       name: this.label, implementation: "reference-hcp-provider", version: "suite reference, HCP provider role (docs/40)", tierMax: 1, bindings: ["in-process"],
       supportedTypes: Object.entries(HCP_SERVED).flatMap(([slug, vs]) => vs.map((v) => hcpUri(slug, v))), carriers: [], cryptosuites: ["eddsa-jcs-2022"],
-      optional: ["trigger.hcpSetup"], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
+      optional: ["trigger.hcpSetup", "hcpHeldContext"], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
       pins: { framework: "0.6.0", error: "0.6", binding: "none" }, ceremonyRoles: [{ ceremony: "FC-HCP", roles: ["provider"] }, { ceremony: "BH-HCP", roles: ["provider"] }],
     } as Capabilities;
   }

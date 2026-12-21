@@ -168,35 +168,50 @@ const s101 = scenario(101, {
   steps: [...setup, csGet("get-by-client", "c1", "C", [denied("c1", "C")]), csSet("set-by-client", "c2", [], "C", [denied("c2", "C")]), csGet("get-by-manager", "c3")],
   terminal: "completed", reads: ["K"], completion: completed("c3", "K", pl("K", "c3", R("context-sources/get"), "maxSources", { equals: 1 }), pl("K", "c3", R("context-sources/get"), "providerExcludedPrefixes", { present: true }), pl("K", "c3", R("context-sources/get"), "sources", { length: 1 })),
 });
+const HELD = "optional:hcpHeldContext";
 const s102 = scenario(102, {
-  doc: "45", census: "CSR-02, CSR-03", title: "a setting with two sources, with a context the provider does not hold, with a prefix named twice and with the fallback prefix excluded is each refused with its own error, and the setting in effect does not change",
-  spec: [T("context-sources/set/0.1/spec.md:263 (more sources than it accepts: tooManySources, details.maxSources)"), T("context-sources/set/0.1/spec.md:264 (a contextId it does not hold for the person: unknownContext, details.contextId)"), T("context-sources/set/0.1/spec.md:265 (a prefix map that cannot be applied: invalidMap, reason duplicatePrefix)"), T("context-sources/set/0.1/spec.md:275 (fallbackExcluded is the person's mistake and is refused: invalidMap)")],
+  doc: "45", census: "CSR-02", title: "a setting with two sources and a setting with a context the provider does not hold are each refused with their own error, and the setting in effect does not change",
+  spec: [T("context-sources/set/0.1/spec.md:263 (more sources than it accepts: tooManySources, details.maxSources)"), T("context-sources/set/0.1/spec.md:264 (a contextId it does not hold for the person: unknownContext, details.contextId)"), T("context-sources/set/0.1/spec.md:261-262 (the provider checks in this order and refuses the first failure, changing nothing)")],
   source: sg("context-sources/set"), requires: needs("context-sources/get", "context-sources/set"),
   steps: [...setup, csGet("get-before", "c0"),
     csSet("two-sources", "c1", [GENERAL, { ...GENERAL, contextId: "work" }], "K", [csErr("tooManySources", "c1")]),
-    csSet("unknown-context", "c2", [{ ...GENERAL, contextId: "no-such-context" }], "K", [csErr("unknownContext", "c2")]),
+    csSet("unknown-context", "c2", [{ ...GENERAL, contextId: "no-such-context" }], "K", [csErr("unknownContext", "c2")]), csGet("get-after", "c5")],
+  terminal: "completed", reads: ["K"],
+  completion: completed("c5", "K", pl("K", "c1", ERR, "details.maxSources", { equals: 1 }), pl("K", "c2", ERR, "details.contextId", { equals: "no-such-context" }), agree({ at: "K", thread: "c5", type: R("context-sources/get") }, { at: "K", thread: "c0", type: R("context-sources/get") }, "sources")),
+});
+const s115 = scenario(115, {
+  doc: "45", census: "CSR-02, CSR-03", title: "for a context the provider holds, a prefix named twice and an excluded fallback prefix are each refused with invalidMap and their own reason, and the setting in effect does not change",
+  spec: [T("context-sources/set/0.1/spec.md:265 (a prefix map that cannot be applied: invalidMap, reason duplicatePrefix)"), T("context-sources/set/0.1/spec.md:275 (fallbackExcluded is the person's mistake and is refused: invalidMap)")],
+  source: sg("context-sources/set"), requires: [...needs("context-sources/get", "context-sources/set"), HELD],
+  steps: [...setup, csGet("get-before", "c0"),
     csSet("duplicate-prefix", "c3", [{ ...GENERAL, prefixes: [{ prefix: "a/", category: "general_preferences" }, { prefix: "a/", category: "general_preferences" }] }], "K", [csErr("invalidMap", "c3")]),
     csSet("fallback-excluded", "c4", [{ ...GENERAL, excludedPrefixes: ["hcp/"] }], "K", [csErr("invalidMap", "c4")]), csGet("get-after", "c5")],
   terminal: "completed", reads: ["K"],
-  completion: completed("c5", "K", pl("K", "c1", ERR, "details.maxSources", { equals: 1 }), pl("K", "c2", ERR, "details.contextId", { equals: "no-such-context" }), pl("K", "c3", ERR, "details.reason", { equals: "duplicatePrefix" }), pl("K", "c4", ERR, "details.reason", { equals: "fallbackExcluded" }),
-    agree({ at: "K", thread: "c5", type: R("context-sources/get") }, { at: "K", thread: "c0", type: R("context-sources/get") }, "sources")),
+  completion: completed("c5", "K", pl("K", "c3", ERR, "details.reason", { equals: "duplicatePrefix" }), pl("K", "c4", ERR, "details.reason", { equals: "fallbackExcluded" }), agree({ at: "K", thread: "c5", type: R("context-sources/get") }, { at: "K", thread: "c0", type: R("context-sources/get") }, "sources")),
 });
 const s103 = scenario(103, {
   doc: "45", census: "CSR-04", title: "a request that names the setting already in effect changes nothing and answers changed false",
   spec: [T("context-sources/set/0.1/spec.md:291 (where sources equals the setting in effect the provider changes nothing and answers with changed false)")],
-  source: sg("context-sources/set"), requires: needs("context-sources/get", "context-sources/set"),
+  source: sg("context-sources/set"), requires: [...needs("context-sources/get", "context-sources/set"), HELD],
   steps: [...setup, csGet("get", "c0"), csSet("set-same", "c1", SETTING("c0"))],
   terminal: "completed", reads: ["K"], completion: completed("c1", "K", pl("K", "c1", R("context-sources/set"), "changed", { equals: false })),
 });
 const s104 = scenario(104, {
-  doc: "45", census: "CSR-05", title: "after the Management Client clears the setting the context is named in previous, a query returns no entry, an entry cannot be written and nothing is deleted: setting it again restores the entry",
-  spec: [T("context-sources/set/0.1/spec.md:292 (a context that leaves stops being entries: queries no longer return them; the provider MUST NOT delete anything; the response names the context in previous)"), T("context-sources/set/0.1/spec.md:293 (moving back restores)"), T("context-sources/set/0.1/spec.md:296 (an empty sources takes every context out: entries/create is refused with permissionDenied)")],
+  doc: "45", census: "CSR-05", title: "after the Management Client clears the setting the context is named in previous, a query returns no entry, an entry cannot be written and the setting reads empty",
+  spec: [T("context-sources/set/0.1/spec.md:292 (a context that leaves stops being entries: queries no longer return them; the response names the context in previous)"), T("context-sources/set/0.1/spec.md:296 (an empty sources takes every context out; the provider then holds no entries: a query returns none, and entries/create is refused with permissionDenied)")],
   source: sg("context-sources/set"), requires: needs("context-sources/get", "context-sources/set"),
-  steps: [...readGranted, csGet("get", "c0"), csSet("clear", "c1", []), query("query-cleared", "q1"),
-    act("create-cleared", sg("context-sources/set"), "K", "entries-create", "e2", { value: "Prefers an aisle seat" }, [denied("e2")]), csGet("get-cleared", "c2"), csSet("restore", "c3", SETTING("c0")), query("query-restored", "q2")],
+  steps: [...readGranted, csSet("clear", "c1", []), query("query-cleared", "q1"),
+    act("create-cleared", sg("context-sources/set"), "K", "entries-create", "e2", { value: "Prefers an aisle seat" }, [denied("e2")]), csGet("get-cleared", "c2")],
+  terminal: "completed", reads: ["K"],
+  completion: completed("c2", "K", pl("K", "c1", R("context-sources/set"), "changed", { equals: true }), pl("K", "c1", R("context-sources/set"), "previous", { length: 1 }), pl("C", "q1", `${EQ}#response`, "entries", { length: 0 }), pl("K", "c2", R("context-sources/get"), "sources", { length: 0 })),
+});
+const s114 = scenario(114, {
+  doc: "45", census: "CSR-05", title: "after the setting is cleared and set again, nothing was deleted: the entry the Management Client wrote comes back in the Context Client's query",
+  spec: [T("context-sources/set/0.1/spec.md:292 (a context that leaves: the provider MUST NOT delete anything)"), T("context-sources/set/0.1/spec.md:293 (a context joins: an item that was an entry before is restored with what the provider kept; moving back restores)")],
+  source: sg("context-sources/set"), requires: [...needs("context-sources/get", "context-sources/set"), HELD],
+  steps: [...readGranted, csGet("get", "c0"), csSet("clear", "c1", []), csSet("restore", "c3", SETTING("c0")), query("query-restored", "q2")],
   terminal: "completed", reads: ["C"],
-  completion: completed("q2", "C", pl("K", "c1", R("context-sources/set"), "changed", { equals: true }), pl("K", "c1", R("context-sources/set"), "previous", { length: 1 }), pl("C", "q1", `${EQ}#response`, "entries", { length: 0 }), pl("K", "c2", R("context-sources/get"), "sources", { length: 0 }),
-    pl("K", "c3", R("context-sources/set"), "changed", { equals: true }), pl("C", "q2", `${EQ}#response`, "entries", { length: 1 })),
+  completion: completed("q2", "C", pl("K", "c3", R("context-sources/set"), "changed", { equals: true }), pl("C", "q2", `${EQ}#response`, "entries", { length: 1 })),
 });
 
 // ---- (c) the Management Client -----------------------------------------------------------------------------------------------------------------------------------------------
@@ -289,7 +304,7 @@ const s113 = scenario(113, {
   terminal: "completed", reads: ["K"], completion: completed("a4", "K", auditCount("a1", 1), auditCount("a2", 1), auditCount("a3", 1), auditCount("a4", 1)),
 });
 
-export const governanceScenarios: Scenario[] = [s89, s90, s91, s92, s93, s94, s95, s96, s97, s98, s99, s100, s101, s102, s103, s104, s105, s106, s107, s108, s109, s110, s111, s112, s113];
+export const governanceScenarios: Scenario[] = [s89, s90, s91, s92, s93, s94, s95, s96, s97, s98, s99, s100, s101, s102, s103, s104, s105, s106, s107, s108, s109, s110, s111, s112, s113, s114, s115];
 
 /** The whole group BH-HCP: tranche 1 (docs/42), tranche 2 (docs/43), tranche 3 (docs/44) and tranche 4 (docs/45, the governance tasks). */
 export const bhFileAll: ScenarioFile = {
