@@ -232,6 +232,25 @@ export const HCP_BEHAVIOURAL_WATCH_T4: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-113": ["auditSkipsConfirmed", "auditSkipsHardDeleted", "auditSkipsRestricted", "auditSkipsRecategorized"], "BH-HCP-114": ["csClearDeletes"], "BH-HCP-115": ["csDuplicatePrefixAccepted", "csFallbackExcludedAccepted"],
 };
 
+/**
+ * The mutants each tranche 5 BH-HCP scenario (BH-HCP-116 onward, export, import and the chunked transfer, docs/46) ends `failed` for. The generator writes this into the scenario's citations and
+ * test/hcp-behavioural-transfer.test.ts runs every pair; a probe per mutant in test/hcp-transfer.test.ts shows the mutant breaks its rule on a single request. A mutant not listed here
+ * (putLengthUnchecked, endRepeatFails, exportTooLargeStages, exportTooLargeEvent) needs a manifest the harness cannot lie about, a refusal the specification leaves to the provider, or an export of the provider's size limit (class E), so only its model probe catches it.
+ */
+export const HCP_BEHAVIOURAL_WATCH_T5: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
+  "BH-HCP-116": ["exportAnyone", "exportInitiateAnyone", "importAnyone", "importInitiateAnyone"], "BH-HCP-117": ["transferTokenAuthorizes"],
+  "BH-HCP-118": ["exportOmitsDeleted", "exportOptionsOmitted", "exportVersionsUnasked", "exportAuditUnasked"], "BH-HCP-119": ["exportExcludeDeletedIgnored"], "BH-HCP-120": ["exportKeepsErased"],
+  "BH-HCP-121": ["exportOmitsRules", "exportOmitsDirectives", "exportOmitsDelegations"], "BH-HCP-122": ["exportVersionsOmitted"], "BH-HCP-123": ["exportAuditOmitted"], "BH-HCP-124": ["exportNoEvent"],
+  "BH-HCP-125": ["descriptorCountWrong", "descriptorShaWrong", "chunkDigestWrong", "maxChunkSizeIgnored", "exportEventPerChunk"], "BH-HCP-126": ["getChunkConsumes", "getChunkOutOfRangeServed", "getChunkDigestWrong"],
+  "BH-HCP-127": ["bindingNotChecked", "unknownBundleDistinct", "wrongKindServed", "endBindingNotChecked"], "BH-HCP-128": ["endKeepsServing"], "BH-HCP-129": ["hardDeleteKeepsTransfer"],
+  "BH-HCP-130": ["authorityNotChecked"], "BH-HCP-131": ["laterTaskSchemaSkipped"], "BH-HCP-132": ["importNoEvent", "importOutcomeCountWrong"], "BH-HCP-133": ["importRewritesProvenance"],
+  "BH-HCP-134": ["importDryRunChanges", "importDryRunAudits"], "BH-HCP-135": ["importOverwrites", "importRejectionDiscloses"], "BH-HCP-136": ["importDuplicateNotSkipped"], "BH-HCP-137": ["importReinstatesDeleted"],
+  "BH-HCP-138": ["importCategoryMapIgnored", "importNoRecategorizedEvent"], "BH-HCP-139": ["importRulesNotApplied", "importDirectivesNotApplied"], "BH-HCP-140": ["importEstablishesDelegations"], "BH-HCP-141": ["importPartial"],
+  "BH-HCP-142": ["importNoEvent", "importDuplicateNotSkipped"], "BH-HCP-143": ["putRepeatFails", "putRemainingWrong", "finalizeResultNotStaged"], "BH-HCP-144": ["finalizeIncompleteRuns", "finalizeDigestBeforeIncomplete"],
+  "BH-HCP-145": ["putDigestUnchecked", "putOutOfRangeAccepted"], "BH-HCP-146": ["finalizeShaUnchecked"], "BH-HCP-147": ["manifestNotChecked"], "BH-HCP-148": ["finalizeTwice"], "BH-HCP-149": ["finalizeIgnoresOptions"],
+  "BH-HCP-150": ["bindingNotChecked", "wrongKindServed"], "BH-HCP-151": ["finalizeRefusalKeepsTransfer"],
+};
+
 /** What the provider has to put on an actor's carrier on its own (a consent request to the Management Client, a revocation notice to the client). */
 export interface Push { to: string; doc: Doc }
 export interface Handled { reply: Doc | null; push: Push[] }
