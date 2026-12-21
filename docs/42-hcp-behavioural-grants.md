@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-Group BH-HCP (`vectors/bh-hcp/bh-hcp.json`, its own `scenarios-manifest.json`, authored in `scripts/ceremony-hcp-behavioural.ts`, written by `scripts/generate-bh-hcp.ts`) is the first tranche of behavioural vectors for the Human Context Protocol trust tasks: the **refusal and security paths** of the grant lifecycle, which the payload-schema group HCP ([39](39-hcp-schema-vectors.md)) and the success-path ceremonies FC-HCP ([40](40-hcp-ceremonies.md)) do not show. Every scenario cites its row of the rules census (a working list of the rules the 54 HCP task versions state, class B single request and answer, class D several steps) and the specification line it rests on.
+Group BH-HCP (`vectors/bh-hcp/bh-hcp.json`, its own `scenarios-manifest.json`, authored in `scripts/ceremony-hcp-behavioural.ts`, written by `scripts/generate-bh-hcp.ts`) is the first tranche (BH-HCP-001 to 024; the entries tranche is [43](43-hcp-behavioural-entries.md)) of behavioural vectors for the Human Context Protocol trust tasks: the **refusal and security paths** of the grant lifecycle, which the payload-schema group HCP ([39](39-hcp-schema-vectors.md)) and the success-path ceremonies FC-HCP ([40](40-hcp-ceremonies.md)) do not show. Every scenario cites its row of the rules census (a working list of the rules the 54 HCP task versions state, class B single request and answer, class D several steps) and the specification line it rests on.
 
 BH-HCP rides the ceremony runner (`npm run ceremony`, [25](25-ceremony-scenarios.md)) because the provider has to be driven through a grant before a refusal means anything: a Context Client `C` (TSP), the person's Management Client `K` (DIDComm) and a provider `P`. The group prefix `BH-` (behavioural) is accepted by the scenario validator beside `FC-`. A result is a **scenario outcome** (`completed`, `ended-as-specified`, `failed`, `skipped`), never a conformance count and never a PASS total; a SKIP is reach, not a pass.
 
@@ -46,7 +46,7 @@ Scenarios whose rule is the family's own reading, marked "pending HCP confirmati
 - Class E rows (not observable or not settled by the text): the stale `issuedAt` window, rate limiting, the committed-but-withheld form, token handling inside the provider. Draft spec questions 01 to 07 record them; none is a scenario.
 - Rules that need time: a hold that lapses, an election closed by `electBy`, renewal of an expired grant, revocation of an expired grant, the notice retry schedule. The oracle models them (probes with a movable clock); a platform cannot be made to wait an hour.
 - Rules that need a second registered client (a client's grant refused to another client, cross-client list disclosure) or a multi-person provider (`subjectHint`).
-- The rest of the census: tranche 2 (entries/*), 3 (audit and disclosures), 4 (governance), 5 (export, import, transfer) and the client-side class C rows.
+- The rest of the census: tranche 2 (entries/*, [43](43-hcp-behavioural-entries.md)) is covered separately; tranches 3 (audit and disclosures), 4 (governance), 5 (export, import, transfer) and the client-side class C rows.
 
 ## 4. The VTI row
 
