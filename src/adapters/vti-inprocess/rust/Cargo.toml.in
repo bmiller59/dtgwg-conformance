@@ -14,12 +14,14 @@ publish = false
 default = []
 # The HCP carrier control routes (src/hcp.rs). The launcher makes it a default feature when VTI_HOST_FEATURES lists `hcp`, and the
 # `vta-service` line then lists it too; built by hand: `cargo build --features hcp`.
-hcp = ["vta-service/hcp", "vta-sdk/session", "vta-sdk/tsp", "dep:vta-hcp", "dep:chrono"]
+hcp = ["vta-service/hcp", "vta-sdk/session", "vta-sdk/tsp", "dep:vta-hcp", "dep:vti-specs", "dep:chrono"]
 
 [dependencies]
 vta-service = { path = "@VTI_ROOT@/vta-service", features = ["test-support", "transport-harness"] }
 vta-sdk = { path = "@VTI_ROOT@/vta-sdk" }
 vta-hcp = { path = "@VTI_ROOT@/vta-hcp", optional = true }
+# VTI's own payload-schema index (`schema_index::schema_for`), the one its dispatch gate validates with; used by /ctl/hcp/validate-payload.
+vti-specs = { path = "@VTI_ROOT@/vti-specs", optional = true }
 chrono = { version = "0.4", optional = true }
 vti-common = { path = "@VTI_ROOT@/vti-common" }
 tokio = { version = "1.49", features = ["full"] }
