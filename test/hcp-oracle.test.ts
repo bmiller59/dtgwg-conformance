@@ -14,14 +14,16 @@ import { payloadErrors } from "../src/hcp/validate.ts";
 import { HcpOracle } from "../src/adapters/reference/hcp-reference.ts";
 import { FIXED_DENIED_MESSAGE, HCP_CEREMONY_WATCH, HCP_LIFECYCLE_MUTANT_IDS, HCP_PROVIDER_MUTANTS, HCP_PROVIDER_MUTANT_IDS as ALL_MUTANT_IDS, HCP_URI } from "../src/adapters/reference/hcp-provider.ts";
 import type { HcpLifecycleMutant, HcpProviderMutant } from "../src/adapters/reference/hcp-provider.ts";
+import { HCP_ENTRY_MUTANT_IDS } from "../src/adapters/reference/hcp-entries.ts";
+import type { HcpEntryMutant } from "../src/adapters/reference/hcp-entries.ts";
 import { ROOT } from "./helpers.ts";
 import { playOracle } from "./hcp-play.ts";
 import { ACCESS, ENTRY, HOUR, PURPOSE, World, code, isDenied } from "./hcp-world.ts";
 import type { Doc } from "./hcp-world.ts";
 
 /** Each probe asserts the behaviour the specification states for one rule; it passes on the oracle and throws on the mutant that breaks the rule. */
-const HCP_PROVIDER_MUTANT_IDS = ALL_MUTANT_IDS.filter((m): m is Exclude<HcpProviderMutant, HcpLifecycleMutant> => !(HCP_LIFECYCLE_MUTANT_IDS as readonly string[]).includes(m));
-const PROBES: Record<Exclude<HcpProviderMutant, HcpLifecycleMutant>, (w: World) => Promise<void>> = {
+const HCP_PROVIDER_MUTANT_IDS = ALL_MUTANT_IDS.filter((m): m is Exclude<HcpProviderMutant, HcpLifecycleMutant | HcpEntryMutant> => !(HCP_LIFECYCLE_MUTANT_IDS as readonly string[]).includes(m) && !(HCP_ENTRY_MUTANT_IDS as readonly string[]).includes(m));
+const PROBES: Record<Exclude<HcpProviderMutant, HcpLifecycleMutant | HcpEntryMutant>, (w: World) => Promise<void>> = {
   async grantWithoutHold(w) { const r = await w.request(); assert.equal(r.reply.type, HCP_URI.nextStep, "a new request is held"); assert.equal(w.oracle.model.grantsHeld(), 0); },
   async holdAsError(w) { const r = await w.request(); assert.equal(r.reply.type, HCP_URI.nextStep); const again = await w.resubmit(r.thread); assert.equal(again!.type, HCP_URI.nextStep, "a further next step while the person has not decided"); },
   async reAskPerson(w) { const r = await w.request(); await w.resubmit(r.thread); await w.resubmit(r.thread); assert.equal(w.oracle.model.consentRequestsSent(r.thread), 1, "one request to the person per held thread"); },

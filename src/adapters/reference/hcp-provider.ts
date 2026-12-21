@@ -26,6 +26,7 @@ import type { KeyResolver } from "../../crypto/proof.ts";
 import { hcpTaskFor } from "../../hcp/catalog.ts";
 import { payloadErrors } from "../../hcp/validate.ts";
 import { HCP_ENTRY_MUTANTS, HCP_ENTRY_SERVED, HcpEntryEngine } from "./hcp-entries.ts";
+import type { EntryGrant } from "./hcp-entries.ts";
 
 type Doc = Record<string, any>;
 const S = "https://trusttasks.org/spec/";
@@ -506,7 +507,7 @@ export class HcpProviderModel {
     const t = this.now();
     // QRY Response: each entry a Disclosure (hcp-entries.ts); directives is always present for a Context Client, empty when none applies (question 42)
     return this.answer(req, `${HCP_URI.entriesQuery}#response`, {
-      entries: this.ent.query(g, req.payload.purpose, searched, String(req.payload.query), req.payload.maxEntries),
+      entries: this.ent.query(g as EntryGrant, req.payload.purpose, searched, String(req.payload.query), req.payload.maxEntries),
       retrievalId: uuid(), minimization: { method: "lexical" }, categoriesSearched: searched, ...(this.m("directivesOmitted") ? {} : { directives: [] }), respondedAt: iso(t),
     });
   }

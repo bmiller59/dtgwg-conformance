@@ -188,8 +188,9 @@ export class HcpEntryEngine {
       if (p.entryId === undefined) return this.denied(req, "a ref names an entry only under a grant");
       return { entry: this.entries.find((e) => e.id === p.entryId), grant: null };
     }
-    const g = this.h.grantOfToken(req, p.accessToken);
-    if (!("grantId" in g)) return g;
+    const found = this.h.grantOfToken(req, p.accessToken);
+    if (!("grantId" in found)) return found;
+    const g = found as EntryGrant;
     // a Context Client that names the entry by entryId is refused with permissionDenied (question 6)
     if (p.entryId !== undefined && !(this.m("contextClientMayNameById") && this.entries.some((e) => e.id === p.entryId && this.covers(e, g)))) return this.denied(req, "a Context Client names an entry by ref");
     const e = p.ref === undefined ? this.entries.find((x) => x.id === p.entryId) : this.entries.find((x) => this.refOf(x, g) === p.ref);
@@ -209,7 +210,7 @@ export class HcpEntryEngine {
     if (ver === "0.3" && req.payload.accessToken !== undefined && req.payload.purpose === undefined && !this.m("getPurposeOptional")) return this.h.malformed(req);
     const t = this.target(req);
     if (!("entry" in t)) return t;
-    const { entry: e, grant: g } = t;
+    const { entry: e, grant: g } = t as { entry: Entry | undefined; grant: EntryGrant | null };
     const out = (entry: Doc, directives: unknown): Doc => this.h.answer(req, `${uri}#response`, { entry, retrievalId: uuid(), minimization: { method: "none" }, directives, respondedAt: iso(this.h.now()) });
     if (g === null) {
       // GET Authorization: the Management Client reads an entry of the Authorizing Principal in any status, as the whole Entry, with directives null (question 42)
@@ -233,7 +234,7 @@ export class HcpEntryEngine {
     if (!this.h.payloadOk(checked, uri)) return this.h.malformed(req);
     const t = this.target(req);
     if (!("entry" in t)) return t;
-    const { entry: e, grant: g } = t;
+    const { entry: e, grant: g } = t as { entry: Entry | undefined; grant: EntryGrant | null };
     if (e === undefined) return this.denied(req, "no such entry");
     if (g !== null) {
       // REV Authorization: the grant MUST let the caller write the entry's categories, and the entry is one disclosed to it under the same grant
@@ -262,7 +263,7 @@ export class HcpEntryEngine {
     if (!this.h.payloadOk(checked, uri)) return this.h.malformed(req);
     const t = this.target(req);
     if (!("entry" in t)) return t;
-    const { entry: e, grant: g } = t;
+    const { entry: e, grant: g } = t as { entry: Entry | undefined; grant: EntryGrant | null };
     if (e === undefined) return this.denied(req, "no such entry");
     if (g !== null) {
       // WDR Authorization: the entry MUST be one the grant lets the caller write; WDR 0.3 Request (HCP 6.1.5.2): the purpose is one the grant approves
