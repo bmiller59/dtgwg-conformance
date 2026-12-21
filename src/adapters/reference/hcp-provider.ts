@@ -78,7 +78,7 @@ const HCP_GOV_URI = (slug: string): string => hcpUri(slug, "0.1");
 export const HCP_CLOCK_MUTANTS = {
   postApprovalWindowShort: "ends the post-approval window after ten minutes instead of an hour, so a resubmission 30 minutes after the response is refused (grants/request 0.3 After approval: within the hour the same grant and a new token)",
   electByHoldsForever: "keeps a persistent request awaiting the election after electBy has passed instead of issuing the grant temporary (grants/request 0.3 rule 7: when electBy passes with no election, the provider issues the grant temporary, election none)",
-  electAfterClosedSucceeds: "accepts an election that arrives after electBy and issues the grant the person chose (grants/elect Errors: the request's electBy passed before the election arrived: electionClosed, the grant was issued temporary)",
+  electAfterClosedSucceeds: "answers an election that arrives after electBy otherwise than with electionClosed: it issues the grant the person chose, or says alreadyElected (grants/elect Errors: the request's electBy passed before the election arrived: electionClosed, the grant was issued temporary)",
   electClosesEarly: "closes the election an hour before electBy, so an election just before electBy is refused (grants/elect: the person may elect until electBy)",
   renewExpiredIssues: "issues a token on the renewal of a temporary grant that has expired instead of grantExpired (grants/renew, When a grant can be renewed: an expired temporary grant is grantExpired)",
   expiredTokenAccepted: "accepts the token of a grant whose expiresAt has passed (entries/query Errors: an expired token is hcp:invalidToken; a token never outlasts its grant)",
@@ -160,6 +160,17 @@ export const HCP_PROVIDER_MUTANTS = {
   duplicateReexecuted: "executes a re-delivered document again instead of answering it with the original response (SPEC 7.2 item 11; entries/query 0.1 question 4: a re-delivered document with the same id and content is not executed twice)",
 } as const;
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
+/**
+ * The mutants each tranche 6 BH-HCP scenario (BH-HCP-153 onward, the rules that need a moving clock, docs/47) ends `failed` for. The generator writes this into the scenario's citations and
+ * test/hcp-behavioural-clock.test.ts runs every pair; a probe per mutant in test/hcp-clock.test.ts shows the mutant breaks its rule on its own. A mutant not listed here (noticeRetriedPast24h)
+ * needs the time of each attempt, which a scenario cannot compare with the first attempt's.
+ */
+export const HCP_BEHAVIOURAL_WATCH_T6: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
+  "BH-HCP-153": ["holdNeverExpires"], "BH-HCP-154": ["noPostApprovalWindow", "postApprovalWindowShort", "secondGrantOnResubmit"], "BH-HCP-155": ["electAfterClosedSucceeds"],
+  "BH-HCP-156": ["electClosesEarly"], "BH-HCP-157": ["expiredTokenAccepted", "expiredStatusActive"], "BH-HCP-158": ["renewExpiredIssues"], "BH-HCP-159": ["renewOutlastsGrant"],
+  "BH-HCP-160": ["revokeExpiredFails", "revokeExpiredRevokes"], "BH-HCP-161": ["auditCursorShortLived"], "BH-HCP-162": ["transferNeverExpires"],
+  "BH-HCP-163": ["noticeNotRetried", "noticeRetriesTooFew", "noticeAttemptNewNoticeId"], "BH-HCP-164": ["noticeRetriedAfterAck"], "BH-HCP-165": ["noticeAbandonNotRecorded", "noticeNotRetried"], "BH-HCP-166": ["electByHoldsForever", "electAfterClosedSucceeds"],
+};
 /** The mutants added in tranche 5 (docs/46): the export, import and transfer engine's (hcp-transfer.ts). Probed in test/hcp-transfer.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T5. */
 export const HCP_T5_MUTANT_IDS: readonly HcpTransferMutant[] = HCP_TRANSFER_MUTANT_IDS;
 /** The mutants added in tranche 4 (docs/45): the governance engine's (hcp-governance.ts). Probed in test/hcp-governance.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T4. */
@@ -800,6 +811,8 @@ export class HcpProviderModel {
     const hold = this.holds.get(req.payload.requestThreadId);
     const notAwaiting = (): Doc => this.error(req, "hcp/grants/elect:notAwaiting", "No request is awaiting an election.");
     if (hold === undefined || hold.ver !== "0.3" || hold.grantType !== "persistent") return this.m("electNotAwaitingSucceeds") ? this.answer(req, `${HCP_URI.grantElect}#response`, { grantId: "urn:uuid:00000000-0000-4000-8000-000000000000", grantType: req.payload.grantType, expiresAt: null }) : notAwaiting();
+    // grants/elect Errors: the provider already issued the grant temporary because electBy passed (election none): the election is electionClosed, not alreadyElected, and names that grant
+    if (hold.election === "none" && hold.grantId !== undefined && !this.m("electAfterClosedSucceeds")) return this.error(req, "hcp/grants/elect:electionClosed", "The election came too late.", false, { grantId: hold.grantId });
     if (hold.election !== undefined || hold.state === "granted" || (hold.state === "approved" && hold.grantId !== undefined)) {
       const gr = hold.grantId === undefined ? undefined : this.grants.get(hold.grantId);
       if (this.m("electRepeatAccepted") && gr !== undefined) return this.answer(req, `${HCP_URI.grantElect}#response`, { grantId: gr.grantId, grantType: gr.grantType, expiresAt: gr.expiresAt === null ? null : iso(gr.expiresAt) });

@@ -34,7 +34,12 @@ const PROBES: Record<keyof typeof HCP_CLOCK_MUTANTS, (w: World) => Promise<void>
     const r = (await w.resubmit(g.thread))!; assert.equal(r.payload.grant.grantId, g.grantId); assert.notEqual(r.payload.accessToken, g.token);
   },
   async electByHoldsForever(w) { const p = await persistent(w); w.oracle.advanceClock(3 * HOUR); assert.equal((await p.resubmit())!.payload.election, "none"); },
-  async electAfterClosedSucceeds(w) { const p = await persistent(w); w.oracle.advanceClock(3 * HOUR); const e = (await elect(w, p.thread))!; assert.equal(code(e), "hcp/grants/elect:electionClosed"); assert.equal(typeof e.payload.details.grantId, "string"); },
+  async electAfterClosedSucceeds(w) {
+    const p = await persistent(w); w.oracle.advanceClock(3 * HOUR); const e = (await elect(w, p.thread))!; assert.equal(code(e), "hcp/grants/elect:electionClosed"); assert.equal(typeof e.payload.details.grantId, "string");
+    // the grant was already issued temporary by a resubmission after electBy: the election is still electionClosed, and names that grant
+    const q = await persistent(w); w.oracle.advanceClock(3 * HOUR); const r = (await q.resubmit())!; const e2 = (await elect(w, q.thread))!;
+    assert.equal(code(e2), "hcp/grants/elect:electionClosed"); assert.equal(e2.payload.details.grantId, r.payload.grant.grantId);
+  },
   async electClosesEarly(w) { const p = await persistent(w); w.oracle.setClockTo(Date.parse(p.electBy) - MIN); assert.equal((await elect(w, p.thread))!.payload.grantType, "persistent"); },
   async renewExpiredIssues(w) { const g = await w.grant(); w.oracle.advanceClock(5 * HOUR); assert.equal(code(await w.send(w.doc(w.client, HCP_URI.grantRenew, { grantId: g.grantId }))), "hcp/grants/renew:grantExpired"); },
   async expiredTokenAccepted(w) { const g = await w.grant(); w.oracle.advanceClock(5 * HOUR); assert.equal(code(await w.query(g.token)), "hcp:invalidToken"); },

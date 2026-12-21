@@ -375,6 +375,9 @@ const s152 = scenario(152, {
   terminal: "completed", reads: ["K"], completion: completed("x", "K", tr("x"), agree({ at: "C", thread: "b1", type: ERR }, { at: "K", thread: "b2", type: ERR }, "message")),
 });
 
+/** The helpers the clock tranche (scripts/ceremony-hcp-clock.ts, docs/47) builds on. */
+export { bigExport, exi, getChunk, tx, BUNDLE, oneOfCodes, q19, needs, pl, completed, refused, ok as okT, R as RT, sx as sxT };
+
 export const transferScenarios: Scenario[] = [s116, s117, s118, s119, s120, s121, s122, s123, s124, s125, s126, s127, s128, s129, s130, s131, s132, s133, s134, s135, s136, s137, s138, s139, s140, s141, s142, s143, s144, s145, s146, s147, s148, s149, s150, s151, s152];
 
 /** The whole group BH-HCP: tranches 1 to 4 and tranche 5 (docs/46, export, import and the chunked transfer). */

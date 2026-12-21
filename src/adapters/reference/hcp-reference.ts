@@ -88,13 +88,15 @@ export class HcpOracleProvider implements Adapter {
   private readonly peers = new Set<string>();
   private readonly oracle: HcpOracle;
   private readonly label: string;
-  constructor(oracle: HcpOracle, mutants: readonly string[] = []) { this.oracle = oracle; this.label = mutants.length === 0 ? "reference-hcp-provider" : `reference-hcp-provider+${mutants.join("+")}`; }
+  private readonly clock: boolean;
+  /** `clock: false` stands for a provider that cannot move its clock (the VTI row): it does not offer hcpTestClock, so the scenarios that need it are skipped. */
+  constructor(oracle: HcpOracle, mutants: readonly string[] = [], o: { clock?: boolean } = {}) { this.oracle = oracle; this.clock = o.clock !== false; this.label = mutants.length === 0 ? "reference-hcp-provider" : `reference-hcp-provider+${mutants.join("+")}`; }
 
   async capabilities(): Promise<Capabilities> {
     return {
       name: this.label, implementation: "reference-hcp-provider", version: "suite reference, HCP provider role (docs/40)", tierMax: 1, bindings: ["in-process"],
       supportedTypes: Object.entries(HCP_SERVED).flatMap(([slug, vs]) => vs.map((v) => hcpUri(slug, v))), carriers: [], cryptosuites: ["eddsa-jcs-2022"],
-      optional: ["trigger.hcpSetup", "hcpHeldContext", "hcpTestClock"], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
+      optional: ["trigger.hcpSetup", "hcpHeldContext", ...(this.clock ? ["hcpTestClock"] : [])], notOffered: {}, window: { maxAgeSeconds: 600, clockSkewSeconds: 60, expiryHorizonSeconds: 2_592_000 },
       pins: { framework: "0.6.0", error: "0.6", binding: "none" }, ceremonyRoles: [{ ceremony: "FC-HCP", roles: ["provider"] }, { ceremony: "BH-HCP", roles: ["provider"] }],
     } as Capabilities;
   }

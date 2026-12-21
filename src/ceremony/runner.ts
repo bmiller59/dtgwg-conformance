@@ -243,6 +243,10 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     };
     const [x, y] = [await read(c.agree.a, c.agree.member), await read(c.agree.b, c.agree.memberB ?? c.agree.member)];
     if (x === undefined || y === undefined) return fail(`${x === undefined ? c.agree.a.at : c.agree.b.at} holds no ${x === undefined ? c.agree.a.type : c.agree.b.type} to read ${c.agree.member} from`);
+    if (c.agree.atMost === true) {
+      const [ta, tb] = [Date.parse(String(x)), Date.parse(String(y))];
+      return Number.isFinite(ta) && Number.isFinite(tb) && ta <= tb ? { id, ok: true, detail: `${c.agree.member} (${String(x)}) is not after ${String(y)}` } : fail(`${c.agree.member} (${JSON.stringify(x)}) is after ${JSON.stringify(y)}, or not an instant`);
+    }
     const eq = JSON.stringify(x) === JSON.stringify(y);
     return eq === (c.agree.equal !== false) ? { id, ok: true, detail: `${c.agree.member} ${eq ? "agrees" : "differs"} across the two documents` } : fail(`${c.agree.member} ${eq ? "is the same" : "differs"} in the two documents (${JSON.stringify(x)} and ${JSON.stringify(y)}), expected ${c.agree.equal !== false ? "the same" : "different"}`);
   }
@@ -290,8 +294,8 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     const types = q.type === undefined ? undefined : q.type.split("|");
     const r = await at.a.observe({ query: "received", ...(q.anyThread === true ? {} : { threadId: th }), ...(types === undefined || types.length > 1 ? {} : { type: types[0]! }), ...(from === undefined ? {} : { from }) });
     const docs = (r.documents ?? []).filter((t) => types === undefined || types.length === 1 || types.includes(String((JSON.parse(t) as { type?: string }).type))).filter((t) => q.code === undefined || q.code.split("|").includes(String((JSON.parse(t) as { payload?: { code?: string } }).payload?.code)));
-    const ok = q.count === undefined ? docs.length >= 1 : docs.length === q.count;
-    return ok ? { id, ok: true, detail: `${c.at} received ${docs.length}` } : fail(`${c.at} received ${docs.length} matching document(s), expected ${q.count === undefined ? "at least 1" : q.count}`);
+    const ok = q.atLeast !== undefined ? docs.length >= q.atLeast : q.count === undefined ? docs.length >= 1 : docs.length === q.count;
+    return ok ? { id, ok: true, detail: `${c.at} received ${docs.length}` } : fail(`${c.at} received ${docs.length} matching document(s), expected ${q.atLeast !== undefined ? `at least ${q.atLeast}` : q.count === undefined ? "at least 1" : q.count}`);
   }
   const s = c.stored!;
   // `$K` in a kind stands for that participant's identifier (a subject the scenario cannot spell in advance: the wallet's own DID)
