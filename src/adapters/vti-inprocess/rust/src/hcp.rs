@@ -241,7 +241,7 @@ pub async fn configure(State(h): State<Shared>, Json(req): Json<Value>) -> Json<
             Some(m) => m,
             None => ctx.state.config.read().await.hcp.management_client.clone().unwrap_or_else(|| ctx.vta_did.clone()),
         };
-        let rec = vta_hcp::context_sources::ContextSourcesRecord { sources: parsed, set_by, set_at: chrono::Utc::now(), request: None };
+        let rec = vta_hcp::context_sources::ContextSourcesRecord { sources: parsed, set_by, set_at: std::time::SystemTime::now(), request: None };
         if let Err(e) = ctx.state.hcp.stores.put_context_sources(&rec).await {
             return bad(format!("context sources: {e:?}"));
         }
