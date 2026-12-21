@@ -21,6 +21,8 @@
 import { VtiInprocessAdapter, retryAfterMs } from "../vti-inprocess/adapter.ts";
 import type { InprocessConfig } from "../vti-inprocess/adapter.ts";
 import type { Adapter, Capabilities, ConnectParams, ConnectResult, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProvisionedRole, SendParams, SendResult, ValidatePayloadParams, ValidatePayloadResult } from "../../adapter/contract.ts";
+import { cited } from "../../adapter/contract.ts";
+import { loadHcpTasks, TYPE_GATED_SLUGS } from "../../hcp/catalog.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
 import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
@@ -31,6 +33,13 @@ export const HCP_NAME = "verifiable-trust-infrastructure-hcp";
 export const HCP_PLATFORM = "verifiable-trust-infrastructure";
 export const HCP_ROW_LABEL = "framework behaviour, in-process VTA over TSP/DIDComm (HCP provider, harness Context Client and Management Client)";
 export const HCP_CEREMONY = "FC-HCP";
+/** The VTI ref the HCP source facts of this adapter were checked at (the host binary's ref). */
+export const HCP_EVIDENCE_REF = "08dcb6d7";
+/** HCP task types VTI's specification crates hold no task for (no directory under vti-specs-hcp/trust-tasks/hcp, no handler): a cited `notOffered` entry, so their vectors are SKIP (reach). */
+export function hcpNotOffered(): Record<string, import("../../adapter/contract.ts").NotOfferedEntry> {
+  const reasons = Object.fromEntries(loadHcpTasks().filter((t) => TYPE_GATED_SLUGS.includes(t.slug)).map((t) => [t.typeUri, `VTI holds no task for ${t.slug} ${t.version}: its specification crates have no such task and its dispatch table no handler (the VTA answers delegations as an empty list inside the export bundle only)`]));
+  return cited(reasons, `VTI ${HCP_EVIDENCE_REF}: git ls-tree vti-specs-hcp/trust-tasks/hcp (audit, context-sources, directives, disclosures, entries, export, grants, import, management-client, rules, shares, transfer; no delegations) and a search of vta-hcp and vta-service/src for the task names`);
+}
 /** The step kinds of the two actors (`Capabilities.initiates`). */
 export const CLIENT_KINDS = ["grants-request", "entries-query", "revoked-ack"] as const;
 export const MANAGER_KINDS = ["consent-decision", "entries-create", "grants-revoke"] as const;
@@ -84,6 +93,7 @@ export class VtiHcpProvider extends VtiInprocessAdapter {
       version: `${c.version}; ${HCP_ROW_LABEL}`,
       bindings: [...c.bindings, ...(ceremony ? ["tsp", "didcomm-v2", "didcomm"] : [])],
       // `payloadValidate`: the payload check is VTI's own (its schema index and the checker its dispatch gate uses, called through the host).
+      notOffered: { ...(c.notOffered ?? {}), ...hcpNotOffered() },
       optional: [...c.optional, "payloadValidate", ...(ceremony ? ["trigger.hcpSetup"] : [])],
       ceremonyRoles: [...(c.ceremonyRoles ?? []), ...(ceremony ? [{ ceremony: HCP_CEREMONY, roles: ["provider"] }, { ceremony: BEHAVIOURAL_GROUP, roles: ["provider"] }] : [])],
     };
