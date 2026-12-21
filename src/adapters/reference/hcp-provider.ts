@@ -28,7 +28,7 @@ import { payloadErrors } from "../../hcp/validate.ts";
 import { HCP_ENTRY_MUTANTS, HCP_ENTRY_SERVED, HcpEntryEngine } from "./hcp-entries.ts";
 import type { EntryGrant } from "./hcp-entries.ts";
 import { HCP_AUDIT_MUTANTS, HCP_AUDIT_MUTANT_IDS, HCP_AUDIT_SERVED, HcpAuditEngine } from "./hcp-audit.ts";
-import type { AuditInput } from "./hcp-audit.ts";
+import type { AuditInput, HcpAuditMutant } from "./hcp-audit.ts";
 
 type Doc = Record<string, any>;
 const S = "https://trusttasks.org/spec/";
@@ -130,7 +130,8 @@ export const HCP_PROVIDER_MUTANTS = {
 export type HcpProviderMutant = keyof typeof HCP_PROVIDER_MUTANTS;
 /** The mutants added in tranche 3 (docs/44): the audit ones (hcp-audit.ts) and the discovery, list, read-own, renew and duplicate ones. Probed in test/hcp-audit.test.ts, watched by HCP_BEHAVIOURAL_WATCH_T3. */
 export const HCP_T3_PROVIDER_MUTANT_IDS = ["discoveryOmitsServed", "discoveryAdvertisesUnserved", "listStatusIgnored", "listClientNameIsId", "readOwnNoDirectives", "renewIssuesSecondGrant", "duplicateReexecuted"] as const satisfies readonly HcpProviderMutant[];
-export const HCP_T3_MUTANT_IDS: readonly HcpProviderMutant[] = [...HCP_AUDIT_MUTANT_IDS, ...HCP_T3_PROVIDER_MUTANT_IDS];
+export type HcpT3Mutant = HcpAuditMutant | (typeof HCP_T3_PROVIDER_MUTANT_IDS)[number];
+export const HCP_T3_MUTANT_IDS: readonly HcpT3Mutant[] = [...HCP_AUDIT_MUTANT_IDS, ...HCP_T3_PROVIDER_MUTANT_IDS];
 /** The mutants added for the grant lifecycle (docs/42): probed in test/hcp-lifecycle.test.ts and watched by the BH-HCP scenarios in HCP_BEHAVIOURAL_WATCH. */
 export const HCP_LIFECYCLE_MUTANT_IDS = [
   "servesOtherVersion", "noManagementClientCheck", "persistentGrantAtApproval", "createPurposeOptional", "createPurposeNotApproved", "electAnyone", "electRepeatAccepted", "electNotAwaitingSucceeds",

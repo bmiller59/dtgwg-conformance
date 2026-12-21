@@ -48,7 +48,7 @@ const summaryOk = (id: string, cap: string, args: Record<string, unknown> = {}, 
 const queryAgain = (id: string, cap: string): ScenarioStep => act(id, sEQ, "C", "entries-query", cap, {}, [got(`${EQ}#response`, cap)]);
 const readGranted = [...granted, createEntry, queryEntries];
 const list = (id: string, by: "C" | "K", cap: string, args: Record<string, unknown>, expect: Check[]): ScenarioStep => act(id, sGL, by, "grants-list", cap, args, expect);
-const completed = (thread: string, at: string, ...assert: Check[]) => ({ thread, assert: [{ at, thread, ceremony: "completed" }, ...assert] });
+const completed = (thread: string, at: string, ...assert: Check[]): { thread: string; assert: Check[] } => ({ thread, assert: [{ at, thread, ceremony: "completed" } as Check, ...assert] });
 
 const q56 = PENDING + " (question 56, a Management Client without a token)";
 const q22 = PENDING + " (question 22, token binding)";
