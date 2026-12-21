@@ -20,6 +20,7 @@ export const T = {
   grantsReadOwn: `${S}hcp/grants/read-own/0.1`,
   consentRequest: `${S}task-consent/request/0.1`,
   consentDecision: `${S}task-consent/decision/0.2`,
+  discovery: `${S}trust-task-discovery/0.4`,
   nextStep: `${S}trust-task-next-step/0.1`,
   error: `${S}trust-task-error/0.6`,
 } as const;
@@ -105,3 +106,14 @@ export const confirmPayload = (a: EntryTaskArgs): Record<string, unknown> => ({ 
 export const hardDeletePayload = (a: EntryTaskArgs): Record<string, unknown> => ({ entryId: a.entryId, ...tokenOf(a) });
 export const restrictPayload = (a: EntryTaskArgs): Record<string, unknown> => ({ entryId: a.entryId, permittedPurposes: a.permittedPurposes === undefined ? [PURPOSE] : a.permittedPurposes, expectedVersion: a.expectedVersion ?? 1, ...tokenOf(a) });
 export const setCategoriesPayload = (a: EntryTaskArgs): Record<string, unknown> => ({ entryId: a.entryId, categories: a.categories ?? ["work_context"], expectedVersion: a.expectedVersion ?? 1, ...tokenOf(a) });
+
+// ---- tranche 3 (docs/44): audit/read, disclosures/summary and discovery ----
+/** What the scenario names for an audit/read or disclosures/summary document: the filters, paging members and token only where it gives them. */
+export interface AuditTaskArgs { token?: string; client?: string; category?: string; eventType?: string; from?: string; to?: string; cursor?: string; limit?: number }
+export const auditPayload = (a: AuditTaskArgs, summary = false): Record<string, unknown> => ({
+  ...(a.token === undefined ? {} : { accessToken: a.token }), ...(a.client === undefined ? {} : { client: a.client }), ...(a.category === undefined ? {} : { category: a.category }),
+  ...(summary || a.eventType === undefined ? {} : { eventType: a.eventType }), ...(a.from === undefined ? {} : { from: a.from }), ...(a.to === undefined ? {} : { to: a.to }),
+  ...(a.cursor === undefined ? {} : { cursor: a.cursor }), ...(a.limit === undefined ? {} : { limit: a.limit }),
+});
+/** A trust-task-discovery 0.4 request: the slug globs the answer is narrowed to (absent: every task). */
+export const discoveryPayload = (patterns?: string[]): Record<string, unknown> => (patterns === undefined ? {} : { patterns });

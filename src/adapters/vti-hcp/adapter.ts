@@ -25,8 +25,8 @@ import { cited } from "../../adapter/contract.ts";
 import { loadHcpTasks, TYPE_GATED_SLUGS } from "../../hcp/catalog.ts";
 import { isObject } from "../../util/json.ts";
 import type { Ctl } from "./host.ts";
-import { OTHER_PURPOSE, PURPOSE, SEEDS, T, buildDocument, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
-import type { EntryTaskArgs } from "./documents.ts";
+import { OTHER_PURPOSE, PURPOSE, SEEDS, T, auditPayload, buildDocument, discoveryPayload, confirmPayload, entryPayload, getPayload, grantRequestPayload, hardDeletePayload, queryPayload, restrictPayload, revisePayload, setCategoriesPayload, signerFor, taskUri, withdrawPayload } from "./documents.ts";
+import type { AuditTaskArgs, EntryTaskArgs } from "./documents.ts";
 import type { Identity } from "./documents.ts";
 
 export const HCP_NAME = "verifiable-trust-infrastructure-hcp";
@@ -46,7 +46,9 @@ export const MANAGER_KINDS = ["consent-decision", "entries-create", "grants-revo
 /** The step kinds both actors can build for the behavioural group BH-HCP (docs/42): the scenario chooses which actor sends which document, including the wrong one. */
 export const BEHAVIOURAL_KINDS = ["grants-request", "entries-query", "entries-create", "grants-revoke", "grants-relinquish", "grants-renew", "grants-elect", "grants-list", "grants-read-own",
   // tranche 2 (docs/43): the entries/* tasks
-  "entries-get", "entries-revise", "entries-withdraw", "entries-confirm", "entries-hard-delete", "entries-restrict-purposes", "entries-set-categories"] as const;
+  "entries-get", "entries-revise", "entries-withdraw", "entries-confirm", "entries-hard-delete", "entries-restrict-purposes", "entries-set-categories",
+  // tranche 3 (docs/44): the audit log, the disclosure summary and discovery
+  "audit-read", "disclosures-summary", "discovery"] as const;
 export const BEHAVIOURAL_GROUP = "BH-HCP";
 
 export interface HcpConfig extends InprocessConfig {
@@ -297,8 +299,19 @@ export class HcpActor implements Adapter {
         if (str("requestThreadId") === undefined) throw new Error("grants-elect: requestThreadId is required");
         return mk({ type: T.grantsElect, recipient: p.to, payload: { requestThreadId: str("requestThreadId"), grantType: str("grantType") ?? "persistent", ...(str("token") === undefined ? {} : { accessToken: str("token") }) }, ...t });
       }
+      case "audit-read": case "disclosures-summary": {
+        // docs/44: the document the scenario asks for, with only the members it names; a Context Client can be told to build a Management Client's task
+        const aa: AuditTaskArgs = {
+          ...(str("token") === undefined ? {} : { token: str("token")! }), ...(str("client") === undefined ? {} : { client: str("client")! }), ...(str("category") === undefined ? {} : { category: str("category")! }),
+          ...(str("eventType") === undefined ? {} : { eventType: str("eventType")! }), ...(str("from") === undefined ? {} : { from: str("from")! }), ...(str("to") === undefined ? {} : { to: str("to")! }),
+          ...(str("cursor") === undefined ? {} : { cursor: str("cursor")! }), ...(typeof a.limit === "number" ? { limit: a.limit } : {}),
+        };
+        return mk({ type: taskUri(p.kind === "audit-read" ? "hcp/audit/read" : "hcp/disclosures/summary", ver ?? (p.kind === "audit-read" ? "0.1" : "0.2")), recipient: p.to, payload: auditPayload(aa, p.kind === "disclosures-summary"), ...t });
+      }
+      case "discovery":
+        return mk({ type: T.discovery, recipient: p.to, payload: discoveryPayload(Array.isArray(a.patterns) ? (a.patterns as string[]) : undefined), ...t });
       case "grants-list":
-        return mk({ type: T.grantsList, recipient: p.to, payload: { ...(str("token") === undefined ? {} : { accessToken: str("token") }), ...(str("status") === undefined ? {} : { status: str("status") }) }, ...t });
+        return mk({ type: taskUri("hcp/grants/list", ver ?? "0.1"), recipient: p.to, payload: { ...(str("token") === undefined ? {} : { accessToken: str("token") }), ...(str("status") === undefined ? {} : { status: str("status") }) }, ...t });
       case "grants-read-own": {
         const token = str("token") ?? this.latestToken();
         if (token === undefined) throw new Error("grants-read-own: this actor holds no access token");
