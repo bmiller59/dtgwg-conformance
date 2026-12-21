@@ -5,6 +5,7 @@
 // `inconclusive`, `incomplete` or `skipped`; none of these is a conformance verdict, and the result is never added to a conformance count.
 import { createHash, randomUUID } from "node:crypto";
 import type { Adapter, CeremonyState, ObserveResult } from "../adapter/contract.ts";
+import { base58Decode } from "../crypto/base58.ts";
 import { digestMultibase } from "../crypto/digest.ts";
 import { arrayIncludes, readPath } from "./path.ts";
 import { TERMINAL_STATES } from "./scenario.ts";
@@ -172,6 +173,10 @@ const b64u = (b: Uint8Array): string => Buffer.from(b).toString("base64url");
 /** The DigestMultibase of one chunk's raw bytes: base64url multibase ("u") of the sha2-256 multihash (the backup family's chunk digest). */
 export const chunkDigest = (bytes: Uint8Array): string => `u${b64u(new Uint8Array([0x12, 0x20, ...createHash("sha256").update(bytes).digest()]))}`;
 
+/** The bytes a DigestMultibase names: DigestMultibase allows base58btc ("z") and base64url ("u"), so two spellings of one multihash are the same digest. */
+const digestBytes = (v: string): string | undefined => { try { return v.startsWith("z") ? Buffer.from(base58Decode(v.slice(1))).toString("hex") : v.startsWith("u") ? Buffer.from(v.slice(1), "base64url").toString("hex") : undefined; } catch { return undefined; } };
+export const sameDigest = (a: string, b: string): boolean => { const x = digestBytes(a), y = digestBytes(b); return x !== undefined && x === y; };
+
 /**
  * Reads a chunked transfer the way the specification has the Management Client read it (hcp/export/initiate, Chunked transfer, the algorithm reused from the backup family): the manifest is
  * consistent (chunkCount is ceil(size / chunkSize), one digest per chunk, chunkSize within 16384 and 262144, at most 4096 chunks), every chunk was retrieved, each carries the digest the manifest
@@ -188,7 +193,7 @@ export function verifyTransfer(d: Record<string, any>, chunks: Record<string, an
     const p = chunks.find((c) => c.index === i);
     if (p === undefined) return { problem: `chunk ${i} of ${m.chunkCount} was never retrieved` };
     const raw = Buffer.from(String(p.data), "base64url");
-    if (p.digestMultibase !== m.chunkDigests[i] || chunkDigest(raw) !== m.chunkDigests[i]) return { problem: `chunk ${i} does not carry, or does not hash to, the digest the manifest states for it` };
+    if (p.digestMultibase !== m.chunkDigests[i] || !sameDigest(chunkDigest(raw), m.chunkDigests[i]!)) return { problem: `chunk ${i} does not carry, or does not hash to, the digest the manifest states for it` };
     if (i < m.chunkCount - 1 ? raw.length !== m.chunkSize : raw.length < 1 || raw.length > m.chunkSize) return { problem: `chunk ${i} is ${raw.length} bytes, the manifest says ${m.chunkSize}` };
     bytes.push(raw);
   }

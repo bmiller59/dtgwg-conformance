@@ -11,7 +11,8 @@ import { SEEDS, TRANSFER_TASKS, chunkDigestMultibase, chunkParts, exportFixture,
 import { verifyDocumentProof } from "../src/crypto/proof.ts";
 import { hcpTaskFor } from "../src/hcp/catalog.ts";
 import { payloadErrors } from "../src/hcp/validate.ts";
-import { chunkDigest, valueTest, verifyTransfer } from "../src/ceremony/runner.ts";
+import { base58Encode } from "../src/crypto/base58.ts";
+import { chunkDigest, sameDigest, valueTest, verifyTransfer } from "../src/ceremony/runner.ts";
 
 const B = "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff";
 const E1 = "urn:uuid:13462b18-de39-4fcc-b94d-56b776184381";
@@ -85,6 +86,14 @@ describe("the runner's transfer reading and value tests (docs/46)", () => {
     assert.match(verifyTransfer({ ...desc, expectedSha256: "0".repeat(64) }, chunks).problem ?? "", /sha|digest|hash/i);
     assert.match(verifyTransfer(desc, [{ ...chunks[0]!, digestMultibase: chunkDigest(Buffer.from("x")) }, chunks[1]!]).problem ?? "", /digest/i);
     assert.match(verifyTransfer(desc, [{ ...chunks[0]!, data: Buffer.from(parts[0]!.subarray(0, 100)).toString("base64url") }, chunks[1]!]).problem ?? "", /./);
+  });
+  it("a digest is the same in base58btc (z) and base64url (u) spelling, and a transfer whose manifest and chunks use the z spelling is accepted", () => {
+    const z = (b: Uint8Array): string => `z${base58Encode(Buffer.from(chunkDigest(b).slice(1), "base64url"))}`;
+    assert.equal(sameDigest(z(parts[0]!), chunkDigest(parts[0]!)), true);
+    assert.equal(sameDigest(z(parts[0]!), chunkDigest(parts[1]!)), false);
+    assert.equal(sameDigest("not a digest", chunkDigest(parts[0]!)), false);
+    const zd = { ...desc, chunks: { ...desc.chunks, chunkDigests: parts.map(z) } };
+    assert.equal(verifyTransfer(zd, chunks.map((c, i) => ({ ...c, digestMultibase: z(parts[i]!) }))).problem, undefined);
   });
   it("the value tests", () => {
     assert.equal(valueTest("abc", { lacks: "x" }).ok, true); assert.equal(valueTest(undefined, { lacks: "x" }).ok, true); assert.equal(valueTest("abc", { lacks: "b" }).ok, false);

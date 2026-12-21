@@ -242,13 +242,13 @@ export const HCP_BEHAVIOURAL_WATCH_T5: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-118": ["exportOmitsDeleted", "exportOptionsOmitted", "exportVersionsUnasked", "exportAuditUnasked"], "BH-HCP-119": ["exportExcludeDeletedIgnored"], "BH-HCP-120": ["exportKeepsErased"],
   "BH-HCP-121": ["exportOmitsRules", "exportOmitsDirectives", "exportOmitsDelegations"], "BH-HCP-122": ["exportVersionsOmitted"], "BH-HCP-123": ["exportAuditOmitted"], "BH-HCP-124": ["exportNoEvent"],
   "BH-HCP-125": ["descriptorCountWrong", "descriptorShaWrong", "chunkDigestWrong", "maxChunkSizeIgnored", "exportEventPerChunk"], "BH-HCP-126": ["getChunkConsumes", "getChunkOutOfRangeServed", "getChunkDigestWrong"],
-  "BH-HCP-127": ["bindingNotChecked", "unknownBundleDistinct", "wrongKindServed", "endBindingNotChecked"], "BH-HCP-128": ["endKeepsServing"], "BH-HCP-129": ["hardDeleteKeepsTransfer"],
+  "BH-HCP-127": ["unknownBundleDistinct", "wrongKindServed"], "BH-HCP-128": ["endKeepsServing"], "BH-HCP-129": ["hardDeleteKeepsTransfer"],
   "BH-HCP-130": ["authorityNotChecked"], "BH-HCP-131": ["laterTaskSchemaSkipped"], "BH-HCP-132": ["importNoEvent", "importOutcomeCountWrong"], "BH-HCP-133": ["importRewritesProvenance"],
   "BH-HCP-134": ["importDryRunChanges", "importDryRunAudits"], "BH-HCP-135": ["importOverwrites", "importRejectionDiscloses"], "BH-HCP-136": ["importDuplicateNotSkipped"], "BH-HCP-137": ["importReinstatesDeleted"],
   "BH-HCP-138": ["importCategoryMapIgnored", "importNoRecategorizedEvent"], "BH-HCP-139": ["importRulesNotApplied", "importDirectivesNotApplied"], "BH-HCP-140": ["importEstablishesDelegations"], "BH-HCP-141": ["importPartial"],
   "BH-HCP-142": ["importNoEvent", "importDuplicateNotSkipped"], "BH-HCP-143": ["putRepeatFails", "putRemainingWrong", "finalizeResultNotStaged"], "BH-HCP-144": ["finalizeIncompleteRuns", "finalizeDigestBeforeIncomplete"],
   "BH-HCP-145": ["putDigestUnchecked", "putOutOfRangeAccepted"], "BH-HCP-146": ["finalizeShaUnchecked"], "BH-HCP-147": ["manifestNotChecked"], "BH-HCP-148": ["finalizeTwice"], "BH-HCP-149": ["finalizeIgnoresOptions"],
-  "BH-HCP-150": ["bindingNotChecked", "wrongKindServed"], "BH-HCP-151": ["finalizeRefusalKeepsTransfer"],
+  "BH-HCP-150": ["wrongKindServed"], "BH-HCP-151": ["finalizeRefusalKeepsTransfer"], "BH-HCP-152": ["bindingNotChecked", "endBindingNotChecked", "unknownBundleDistinct"],
 };
 
 /** What the provider has to put on an actor's carrier on its own (a consent request to the Management Client, a revocation notice to the client). */

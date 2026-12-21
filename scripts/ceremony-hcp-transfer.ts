@@ -89,19 +89,19 @@ const s117 = scenario(117, {
 
 // ---- (b) what an export carries ----------------------------------------------------------------------------------------------------------------------------------------------------
 const s118 = scenario(118, {
-  doc: "46", census: "EXP-02, EXP-03", title: "a default export carries every entry, the withdrawn one with status deleted included, states its options as false, and carries no versions and no audit",
-  spec: [T("export/0.1/spec.md:334 (Rules carried from HCP, Default content: every status, deleted included)"), T("export/0.1/spec.md:208 (Response: options is present and states includeVersions and includeAudit; versions and audit only where asked)")],
+  doc: "46", census: "EXP-02, EXP-03", title: "a default export carries every entry, the withdrawn one with status deleted included, states includeVersions and includeAudit as false, and carries no versions and no audit",
+  spec: [T("export/0.1/spec.md:334 (Rules carried from HCP, Default content: every status, deleted included)"), T("export/0.1/spec.md:208 (Response: options is required and carries includeVersions and includeAudit, true or false; versions and audit only where asked)")],
   source: sx("export"), requires: needs("export", "entries/withdraw"),
   steps: [...setup, create("e", "Prefers a window seat"), create("e2", "Likes quiet hotels"), entryTask("withdraw", "entries-withdraw", "withdraw", "w", "0.2"), exp("export", "x")],
-  terminal: "completed", reads: ["K"], completion: completed("x", "K", pl("K", "x", R("export"), "export.entries", { length: 2 }), pl("K", "x", R("export"), "export.options", { equals: { excludeDeleted: false, includeVersions: false, includeAudit: false } }),
+  terminal: "completed", reads: ["K"], completion: completed("x", "K", pl("K", "x", R("export"), "export.entries", { length: 2 }), pl("K", "x", R("export"), "export.options.includeVersions", { equals: false }), pl("K", "x", R("export"), "export.options.includeAudit", { equals: false }),
     pl("K", "x", R("export"), "export.versions", { absent: true }), pl("K", "x", R("export"), "export.audit", { absent: true }), pl("K", "x", R("export"), "export.entries.0.record.status", { oneOf: ["deleted", "active"] })),
 });
 const s119 = scenario(119, {
-  doc: "46", census: "EXP-03", title: "an export that asks for excludeDeleted leaves the withdrawn entry out and states excludeDeleted true in its options",
+  doc: "46", census: "EXP-03", title: "an export that asks for excludeDeleted leaves the withdrawn entry out",
   spec: [T("export/0.1/spec.md:172 (Request: excludeDeleted omits the entries whose status is deleted)")],
   source: sx("export"), requires: needs("export", "entries/withdraw"),
   steps: [...setup, create("e", "Prefers a window seat"), create("e2", "Likes quiet hotels"), entryTask("withdraw", "entries-withdraw", "withdraw", "w", "0.2"), exp("export", "x", { excludeDeleted: true })],
-  terminal: "completed", reads: ["K"], completion: completed("x", "K", pl("K", "x", R("export"), "export.entries", { length: 1 }), pl("K", "x", R("export"), "export.options.excludeDeleted", { equals: true })),
+  terminal: "completed", reads: ["K"], completion: completed("x", "K", pl("K", "x", R("export"), "export.entries", { length: 1 })),
 });
 const s120 = scenario(120, {
   doc: "46", census: "EXP-04", title: "a hard-deleted entry is in no export, whatever the options (versions and audit asked for): its content is nowhere in the document",
@@ -158,16 +158,15 @@ const s126 = scenario(126, {
   terminal: "completed", reads: ["K"], completion: completed("x", "K", tr("x"), pl("K", "x", R("transfer/get-chunk"), "index", { equals: 1 })),
 });
 const s127 = scenario(127, {
-  doc: "46", census: "EXI-03, GCH-04, END-02", title: "a transfer belongs to the sender that opened it: another VID's get-chunk and end, a bundleId nobody holds and a put-chunk for an export are each notFound (the same message for the unknown and the other's), and the owner still retrieves the chunks",
-  spec: [T("export/initiate/0.1/spec.md:204 (Binding: the transfer belongs to the VID that opened it; any other, an unknown bundleId or one of the wrong kind is notFound with one message)"), T("transfer/end/0.1/spec.md:70 (Authorization: any other VID is notFound)")],
+  doc: "46", census: "EXI-03, GCH-04", title: "a bundleId nobody holds and a put-chunk for a staged export are each notFound with the one message, and the owner still retrieves the chunks",
+  spec: [T("export/initiate/0.1/spec.md:204 (Binding: an unknown bundleId or one of the wrong kind for the task is notFound, with one message so that a caller cannot learn which transfers exist)"), T("transfer/get-chunk/0.1/spec.md:83 (Authorization)")],
   source: sx("transfer/get-chunk"), requires: needs("export/initiate", "transfer/get-chunk", "transfer/end", "transfer/put-chunk"),
   steps: [...bigExport([exi("initiate", "x", { maxChunkSize: 16384 }),
-    tx("get-by-other", "transfer/get-chunk", "C", "b1", { bundleId: BUNDLE(), index: 0 }, [code("transfer/get-chunk", "notFound", "b1", "C")]),
     tx("get-unknown", "transfer/get-chunk", "K", "b2", { bundleId: "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff", index: 0 }, [code("transfer/get-chunk", "notFound", "b2")]),
-    tx("end-by-other", "transfer/end", "C", "b3", { bundleId: BUNDLE() }, [code("transfer/end", "notFound", "b3", "C")]),
+    tx("end-unknown", "transfer/end", "K", "b3", { bundleId: "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff" }, [code("transfer/end", "notFound", "b3")]),
     act("put-to-export", sx("transfer/put-chunk"), "K", "transfer-put-chunk", "b4", { index: 0, bundleId: BUNDLE(), text: "hello" }, [code("transfer/put-chunk", "notFound", "b4")]),
     getChunk("chunk-0", 0), getChunk("chunk-1", 1)])],
-  terminal: "completed", reads: ["K"], completion: completed("x", "K", tr("x"), agree({ at: "C", thread: "b1", type: ERR }, { at: "K", thread: "b2", type: ERR }, "message")),
+  terminal: "completed", reads: ["K"], completion: completed("x", "K", tr("x"), agree({ at: "K", thread: "b2", type: ERR }, { at: "K", thread: "b4", type: ERR }, "message")),
 });
 const s128 = scenario(128, {
   doc: "46", census: "END-01, END-03", title: "after the client ends a transfer the provider has discarded it: ended is true and a later get-chunk is refused (terminalState, or notFound for a transfer it no longer remembers)",
@@ -347,14 +346,12 @@ const s149 = scenario(149, {
   terminal: "completed", reads: ["K"], completion: completed("a1", "K", tr("f", "result", "dryRun", { equals: true }), entriesAfter(0), events("a1", 0)),
 });
 const s150 = scenario(150, {
-  doc: "46", census: "IMI-04, EXI-03", title: "an import transfer belongs to the sender that opened it: another VID's put-chunk and finalize, and a get-chunk for an import bundle, are each notFound, and the owner finishes the import",
-  spec: [T("export/initiate/0.1/spec.md:204 (Binding: any other VID, an unknown bundleId or a bundleId of the wrong kind is notFound)"), T("transfer/put-chunk/0.1/spec.md:87 (Authorization)"), T("import/finalize/0.1/spec.md:95 (Authorization)")],
-  source: sx("transfer/put-chunk"), requires: needs(...TASKS),
-  steps: [...setup, upload(), act("put-by-other", sx("transfer/put-chunk"), "C", "transfer-put-chunk", "b1", { index: 0, bundleId: BUNDLE_I(), text: "hello" }, [err("hcp/transfer/put-chunk:notFound", "b1", "C")]),
-    finalize("finalize-by-other", "b2", [err("hcp/import/finalize:notFound", "b2", "C")], "C"),
-    tx("get-from-import", "transfer/get-chunk", "K", "b3", { bundleId: BUNDLE_I(), index: 0 }, [code("transfer/get-chunk", "notFound", "b3")]),
+  doc: "46", census: "IMI-04, EXI-03", title: "a get-chunk for an import transfer's bundleId is notFound (the wrong kind for the task), and the owner finishes the import",
+  spec: [T("export/initiate/0.1/spec.md:204 (Binding: a bundleId of the wrong kind for the task is notFound: an import transfer to get-chunk)"), T("transfer/get-chunk/0.1/spec.md:83 (Authorization)")],
+  source: sx("transfer/get-chunk"), requires: needs(...TASKS),
+  steps: [...setup, upload(), tx("get-from-import", "transfer/get-chunk", "K", "b3", { bundleId: BUNDLE_I(), index: 0 }, [code("transfer/get-chunk", "notFound", "b3")]),
     put("put-0", 0, "p1", [ok("transfer/put-chunk", "p1")]), put("put-1", 1, "p2", [ok("transfer/put-chunk", "p2")]), finalize("finalize", "f", [ok("import/finalize", "f")])],
-  terminal: "completed", reads: ["K"], completion: completed("f", "K", agree({ at: "C", thread: "b1", type: ERR }, { at: "K", thread: "b3", type: ERR }, "message"), ok("import/finalize", "f")),
+  terminal: "completed", reads: ["K"], completion: completed("f", "K", ok("import/finalize", "f")),
 });
 const s151 = scenario(151, {
   doc: "46", census: "FIN-06", title: "an upload whose document the provider refuses as a whole at finalize (a rule with neither operators nor requires) is refused with malformedRequest, nothing is imported, and the transfer is ended",
@@ -365,7 +362,20 @@ const s151 = scenario(151, {
   terminal: "completed", reads: ["K"], completion: completed("z", "K", oneOfCodes("f2", "hcp/import/finalize:terminalState", "hcp/import/finalize:notFound"), entriesAfter(0)),
 });
 
-export const transferScenarios: Scenario[] = [s116, s117, s118, s119, s120, s121, s122, s123, s124, s125, s126, s127, s128, s129, s130, s131, s132, s133, s134, s135, s136, s137, s138, s139, s140, s141, s142, s143, s144, s145, s146, s147, s148, s149, s150, s151];
+const s152 = scenario(152, {
+  doc: "46", census: "EXI-03, END-02, PCH-05, FIN-07", title: "a transfer belongs to the sender that opened it: another VID's get-chunk, end, put-chunk and finalize are each notFound, with the same message as for a bundleId nobody holds, and the owner still retrieves the chunks",
+  spec: [T("export/initiate/0.1/spec.md:204 (Binding: the provider MUST answer every later task of the transfer only for the VID that opened it and refuse any other with the task's notFound)"), T("transfer/end/0.1/spec.md:70 (Authorization: any other VID is notFound)"), T("transfer/put-chunk/0.1/spec.md:87 (Authorization)"), T("import/finalize/0.1/spec.md:95 (Authorization)")],
+  source: sx("transfer/get-chunk"), requires: needs(...TASKS),
+  steps: [...bigExport([exi("initiate", "x", { maxChunkSize: 16384 }), upload(),
+    tx("get-by-other", "transfer/get-chunk", "C", "b1", { bundleId: BUNDLE(), index: 0 }, [code("transfer/get-chunk", "notFound", "b1", "C")]),
+    tx("get-unknown", "transfer/get-chunk", "K", "b2", { bundleId: "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff", index: 0 }, [code("transfer/get-chunk", "notFound", "b2")]),
+    tx("end-by-other", "transfer/end", "C", "b3", { bundleId: BUNDLE() }, [code("transfer/end", "notFound", "b3", "C")]),
+    act("put-by-other", sx("transfer/put-chunk"), "C", "transfer-put-chunk", "b5", { index: 0, bundleId: BUNDLE_I(), text: "hello" }, [code("transfer/put-chunk", "notFound", "b5", "C")]),
+    finalize("finalize-by-other", "b6", [code("import/finalize", "notFound", "b6", "C")], "C"), getChunk("chunk-0", 0), getChunk("chunk-1", 1)])],
+  terminal: "completed", reads: ["K"], completion: completed("x", "K", tr("x"), agree({ at: "C", thread: "b1", type: ERR }, { at: "K", thread: "b2", type: ERR }, "message")),
+});
+
+export const transferScenarios: Scenario[] = [s116, s117, s118, s119, s120, s121, s122, s123, s124, s125, s126, s127, s128, s129, s130, s131, s132, s133, s134, s135, s136, s137, s138, s139, s140, s141, s142, s143, s144, s145, s146, s147, s148, s149, s150, s151, s152];
 
 /** The whole group BH-HCP: tranches 1 to 4 and tranche 5 (docs/46, export, import and the chunked transfer). */
 export const bhFileAll: ScenarioFile = {

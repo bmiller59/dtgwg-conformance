@@ -44,7 +44,7 @@ describe("BH-HCP tranche 5: the export, import and transfer scenarios against th
   }
   it("every tranche 5 mutant is caught by a scenario except the four only a model probe can catch (the size limits and a manifest lie are provider- and carrier-dependent, class E) (test/hcp-transfer.test.ts catches each on a single request)", () => {
     const watched = new Set(Object.values(HCP_BEHAVIOURAL_WATCH_T5).flat());
-    assert.deepEqual(HCP_T5_MUTANT_IDS.filter((m) => !watched.has(m)), ["endRepeatFails", "exportTooLargeEvent", "exportTooLargeStages", "putLengthUnchecked"]);
+    assert.deepEqual(HCP_T5_MUTANT_IDS.filter((m) => !watched.has(m)).sort(), ["endRepeatFails", "exportTooLargeEvent", "exportTooLargeStages", "putLengthUnchecked"]);
   });
   it("the scenario validator accepts the transfer check (and lacks, oneOf) and refuses a malformed one", () => {
     const f = JSON.parse(readFileSync(join(ROOT, "vectors", "bh-hcp", "bh-hcp.json"), "utf8")) as any;

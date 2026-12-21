@@ -144,10 +144,10 @@ export interface ExportFixture { entries?: FixtureEntry[]; rules?: Record<string
 const CTX = "https://hcp.example/contexts/v2";
 export function fixtureEntry(e: FixtureEntry): Record<string, unknown> {
   return {
-    "@context": [CTX], schema: "https://hcp.example/spec/entry/2.0", id: e.id, subject: { id: "did:web:person.example" },
+    "@context": [CTX], schema: "https://hcp.example/spec/entry/2.0", id: e.id, type: ["ContextEntry"], subject: { id: "did:web:person.example" },
     content: { profile: "https://hcp.example/spec/content/text", value: `${e.value ?? "Prefers a window seat"}${e.pad === undefined ? "" : ` ${"y".repeat(e.pad)}`}` }, assertion: { declarationType: e.declarationType ?? "person-declared", ...(e.confidence === undefined ? {} : { confidence: e.confidence }) },
     classification: { categories: e.categories ?? ["preferences"] },
-    record: { status: e.status ?? "active", version: e.version ?? 1, provenance: { assertedBy: { id: "did:web:person.example", assurance: "authenticated" }, assertedAt: "2026-08-03T07:15:00Z", source: "person-input", recordedByProvider: "https://other.provider.example", recordedAt: "2026-08-03T07:15:01Z" } },
+    record: { status: e.status ?? "active", version: e.version ?? 1, provenance: { assertedBy: { id: "did:web:person.example", assurance: "authenticated" }, assertedAt: "2026-08-03T07:15:00Z", source: "person-input", submittedByClient: { id: "did:web:client.example", name: "Other Management Client", operator: { id: "did:web:person.example", name: "The person" } }, authorizedUnder: "did:web:client.example", recordedByProvider: "https://other.provider.example", recordedAt: "2026-08-03T07:15:01Z" } },
   };
 }
 export const exportFixture = (f: ExportFixture): Record<string, unknown> => ({
