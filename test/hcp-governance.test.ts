@@ -4,7 +4,7 @@
 // VTI row cannot agree by construction. Never a statement about a platform, never a conformance count.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { HCP_GOV_MUTANTS } from "../src/adapters/reference/hcp-governance.ts";
+import { HCP_GOV_MUTANTS, HCP_RN_MUTANTS } from "../src/adapters/reference/hcp-governance.ts";
 import { HCP_T4_MUTANT_IDS, HCP_URI, hcpUri } from "../src/adapters/reference/hcp-provider.ts";
 import type { HcpProviderMutant } from "../src/adapters/reference/hcp-provider.ts";
 import { hcpTaskFor } from "../src/hcp/catalog.ts";
@@ -41,7 +41,7 @@ const seedDelegation = async (w: World, o: Doc = {}): Promise<string> => { const
 const listDelegations = async (w: World, status?: string): Promise<Doc[]> => ok(await send(w, "delegations/list", status === undefined ? {} : { status }), "delegations/list").delegations;
 const ATTESTED = { method: "attested", description: "Checked by the Authorization Service.", establishedBy: "https://auth.example", establishedAt: "2026-01-01T00:00:00Z" };
 
-const PROBES: Record<(typeof HCP_T4_MUTANT_IDS)[number], (w: World) => Promise<void>> = {
+const PROBES: Record<Exclude<(typeof HCP_T4_MUTANT_IDS)[number], keyof typeof HCP_RN_MUTANTS>, (w: World) => Promise<void>> = {
   // ---- who may call ----
   async directiveSetAnyone(w) { assert.ok(isDenied(await send(w, "directives/set", DIRECTIVE, w.client))); assert.equal((await listDirectives(w)).length, 0); },
   async directiveListAnyone(w) { await setDirective(w); assert.ok(isDenied(await send(w, "directives/list", {}, w.client))); },
