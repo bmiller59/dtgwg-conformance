@@ -122,6 +122,11 @@ async function readReceived(ctx: Ctx, r: ReceivedRef, step: string): Promise<unk
   let cur: unknown = (JSON.parse(last) as { payload?: unknown }).payload;
   cur = readPath(cur, r.member);
   if (cur === undefined) throw new Stop("failed", step, `the ${r.type} that reached ${r.at} has no payload member ${r.member}`);
+  if (r.plusSeconds !== undefined) {
+    const t = typeof cur === "string" ? Date.parse(cur) : NaN;
+    if (Number.isNaN(t)) throw new Stop("failed", step, `the ${r.type} that reached ${r.at} has no instant at ${r.member} to add seconds to`);
+    return new Date(t + r.plusSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  }
   return cur;
 }
 

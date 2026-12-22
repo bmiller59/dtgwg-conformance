@@ -269,6 +269,8 @@ export const HCP_BEHAVIOURAL_WATCH_T3: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-079": ["summaryNoNotice", "summaryStatusStale", "summaryNoticeNeverAcknowledged", "summaryNotificationStale"], "BH-HCP-080": ["auditSkipsNotified"], "BH-HCP-081": ["summaryFilterIgnored", "summaryAnyCursor"],
   "BH-HCP-082": ["listStatusIgnored", "listClientNameIsId"], "BH-HCP-083": ["listCrossClient"], "BH-HCP-084": ["readOwnNoDirectives", "renewIssuesSecondGrant"], "BH-HCP-085": ["relinquishKeepsGrant"],
   "BH-HCP-086": ["discoveryOmitsServed", "discoveryAdvertisesUnserved"], "BH-HCP-087": ["servesOtherVersion"], "BH-HCP-088": ["summaryVersionNotEchoed"],
+  // BH-HCP-188 (added after tranche 7, an audit scenario): the exact-equal range of BH-HCP-074, a CLARIFY row
+  "BH-HCP-188": ["auditRangeExclusive"],
 };
 
 /**

@@ -11,11 +11,12 @@ import { validateScenarioFile } from "../src/ceremony/scenario.ts";
 import { ROOT } from "./helpers.ts";
 import { bhFiles, playOracle } from "./hcp-play.ts";
 
-const t3 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 60 && Number(s.id.slice(-3)) < 89);
+const t3 = bhFiles[0]!.scenarios.filter((s) => (Number(s.id.slice(-3)) >= 60 && Number(s.id.slice(-3)) < 89) || s.id === "BH-HCP-188");
+// BH-HCP-188 (the exact-equal range of 074, a CLARIFY row) is an audit scenario appended after tranche 7 so no id moves
 
 describe("BH-HCP tranche 3: the audit, summary, read-back and discovery scenarios against the reference HCP provider", () => {
   it("the scenarios continue the numbering from BH-HCP-060 with no gap, and each names its census row, its spec lines and its mutants", () => {
-    assert.deepEqual(t3.map((s) => s.id), Array.from({ length: t3.length }, (_, i) => `BH-HCP-${String(60 + i).padStart(3, "0")}`));
+    assert.deepEqual(t3.map((s) => s.id), [...Array.from({ length: t3.length - 1 }, (_, i) => `BH-HCP-${String(60 + i).padStart(3, "0")}`), "BH-HCP-188"]);
     assert.deepEqual(Object.keys(HCP_BEHAVIOURAL_WATCH_T3), t3.map((s) => s.id));
     for (const s of t3) {
       assert.ok(s.spec.some((x) => /^Census [A-Z]+-\d+/.test(x) && x.endsWith("(docs/44)")), `${s.id}: census row`);

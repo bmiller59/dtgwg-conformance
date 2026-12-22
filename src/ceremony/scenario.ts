@@ -61,7 +61,7 @@ export interface StepDo {
 export interface ScenarioGovernance { from: string; approvers: string[] }
 
 /** `{"$received": ...}` in a step's arguments: a payload member (dotted path) of the newest document of `type` that reached participant `at` on a captured thread (default `thread`). */
-export interface ReceivedRef { at: string; type: string; thread?: string; member: string }
+export interface ReceivedRef { at: string; type: string; thread?: string; member: string; /** The member is an RFC 3339 instant: the value sent is that instant plus this many whole seconds (docs/44: a range one second wide around a reported timestamp). */ plusSeconds?: number }
 
 /** One check of a participant's own state. `thread` is a captured name (default `thread`). */
 export interface Check {
@@ -149,7 +149,7 @@ function receivedProblems(v: unknown, path: string, who: Set<string>): string[] 
   if (!isObj(v)) return [];
   if (v.$received !== undefined) {
     const r = v.$received;
-    return Object.keys(v).length === 1 && isObj(r) && who.has(String(r.at)) && typeof r.type === "string" && typeof r.member === "string" && (r.thread === undefined || typeof r.thread === "string") ? [] : [`${path}.$received: {at (participant), type, member, thread?} and nothing else`];
+    return Object.keys(v).length === 1 && isObj(r) && who.has(String(r.at)) && typeof r.type === "string" && typeof r.member === "string" && (r.thread === undefined || typeof r.thread === "string") && (r.plusSeconds === undefined || Number.isInteger(r.plusSeconds)) ? [] : [`${path}.$received: {at (participant), type, member, thread?, plusSeconds? (an integer)} and nothing else`];
   }
   return Object.entries(v).flatMap(([k, x]) => receivedProblems(x, `${path}.${k}`, who));
 }

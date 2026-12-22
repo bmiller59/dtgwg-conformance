@@ -10,7 +10,7 @@ import { bhFiles, playOracle } from "./hcp-play.ts";
 
 // the scenarios that rest on a rule the specification marks pending HCP confirmation (questions 2 and 22)
 const CLARIFIED = ["BH-HCP-172", "BH-HCP-173", "BH-HCP-174", "BH-HCP-175", "BH-HCP-176", "BH-HCP-177", "BH-HCP-178", "BH-HCP-180", "BH-HCP-181", "BH-HCP-182", "BH-HCP-183", "BH-HCP-184", "BH-HCP-185", "BH-HCP-186", "BH-HCP-187"];
-const t7 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 167);
+const t7 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 167 && Number(s.id.slice(-3)) < 188);
 // the share mutants only a model probe catches (what a scenario cannot compare: the log's entry names against the report's refs, and the log's initiator)
 const PROBE_ONLY = ["shareEventNamesRef", "shareReportedBy", "rnToContextClient", "rnResumedKeepsDelay", "rnAppliedWhileHeld", "fetchLegBCarriesSitePeerDid", "issuedSecondGrant"];
 

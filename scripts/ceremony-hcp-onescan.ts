@@ -6,6 +6,7 @@ import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremon
 import { hcpSource } from "../src/hcp/source.ts";
 import { approve, createEntry, queryEntries, revoke, setup } from "./ceremony-hcp.ts";
 import { ERR, PENDING, T, act, err, got, scenario, step } from "./ceremony-hcp-behavioural.ts";
+import { s188 } from "./ceremony-hcp-audit.ts";
 import { bhFileAll as bhFileT6 } from "./ceremony-hcp-clock.ts";
 
 const S = "https://trusttasks.org/spec/";
@@ -210,7 +211,7 @@ const s187 = scenario(187, {
   terminal: "refused", reads: ["C"], completion: { thread: "g", assert: [{ at: "C", thread: "g", ceremony: "refused" }, { at: "C", received: { type: ISS, count: 0, anyThread: true } }] },
 });
 
-export const onescanScenarios: Scenario[] = [s167, s168, s169, s170, s171, s172, s173, s174, s175, s176, s177, s178, s179, s180, s181, s182, s183, s184, s185, s186, s187];
+export const onescanScenarios: Scenario[] = [s167, s168, s169, s170, s171, s172, s173, s174, s175, s176, s177, s178, s179, s180, s181, s182, s183, s184, s185, s186, s187, s188];
 
 /** The whole group BH-HCP: tranches 1 to 6 and tranche 7 (docs/48, the four families a single scan reaches). */
 export const bhFileAll: ScenarioFile = {

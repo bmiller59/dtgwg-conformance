@@ -7,7 +7,7 @@
 import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scenario.ts";
 import { hcpSource } from "../src/hcp/source.ts";
 import { approve, createEntry, granted, queryEntries, revoke, setup } from "./ceremony-hcp.ts";
-import { PENDING, T, act, err, got, scenario, step } from "./ceremony-hcp-behavioural.ts";
+import { PENDING, T, act, err, errOrGate, got, scenario, step } from "./ceremony-hcp-behavioural.ts";
 import { bhFileAll as bhFileT2 } from "./ceremony-hcp-entries.ts";
 
 const S = "https://trusttasks.org/spec/";
@@ -57,7 +57,7 @@ const q29 = PENDING + " (question 29, what the filters match)";
 const q30 = PENDING + " (question 30, the date range bounds)";
 const q2 = PENDING + " (question 2, revoked-token error)";
 const q1 = PENDING + " (question 1, how a provider advertises the tasks it serves)";
-const UNSETTLED = "CLARIFY (unsettled): the Errors tables map HCP's unsupported-version to unsupportedVersion; they do not say whether that is the answer to a version of a family the provider serves but at a version it does not, or whether the provider may treat the type as unknown; see the draft spec question 07 and BH-HCP-022";
+const UNSETTLED = "Labelled difference (docs/44 section 4): the code for a version the provider does not serve is settled by the text (SPEC 5.2, unsupportedVersion); what the text does not say is whether a sender the host refuses before the task runs gets that code or the admission refusal. The Context Client step (entries/get 0.4) accepts permissionDenied from the host's access gate and records it as a difference, not a failure; the Management Client steps do not; see the draft spec question 07 and BH-HCP-022";
 
 // ---- (a) audit/read ------------------------------------------------------------------------------------------------------------------------------------------------------------
 const s60 = scenario(60, {
@@ -173,15 +173,26 @@ const s73 = scenario(73, {
   steps: [...readGranted, audit("audit-forged-cursor", "a1", { cursor: "a-cursor-the-provider-never-issued" }, [err("malformedRequest", "a1", "K")]), auditOk("audit", "a2")],
   terminal: "completed", reads: ["K"], completion: completed("a2", "K"),
 });
+const REPORTED = (plusSeconds?: number): Record<string, unknown> => ({ $received: { at: "K", type: `${AR}#response`, thread: "a1", member: "events.0.timestamp", ...(plusSeconds === undefined ? {} : { plusSeconds }) } });
 const s74 = scenario(74, {
-  doc: "44", census: "ARD-02", title: "from and to are inclusive bounds on an event's timestamp: a range whose bounds are one event's timestamp holds that event; a range in the far future and one in the far past hold none",
+  doc: "44", census: "ARD-02", title: "from and to are inclusive bounds on an event's timestamp: a range from the event's reported timestamp to one second after it holds that event; a range in the far future and one in the far past hold none",
   spec: [T("audit/read/0.1/spec.md:152,323 (from and to bound the event's timestamp, both inclusive)"), T("audit/read/0.1/spec.md:302 (a filter that matches nothing is an empty events)")],
   clarify: q30, source: sAR, requires: needs(AR),
   steps: [...readGranted, auditOk("audit", "a1"),
-    auditOk("audit-at-timestamp", "a2", { from: { $received: { at: "K", type: `${AR}#response`, thread: "a1", member: "events.0.timestamp" } }, to: { $received: { at: "K", type: `${AR}#response`, thread: "a1", member: "events.0.timestamp" } } }),
+    auditOk("audit-at-timestamp", "a2", { from: REPORTED(), to: REPORTED(1) }),
     auditOk("audit-future", "a3", { from: "2099-01-01T00:00:00Z" }), auditOk("audit-past", "a4", { to: "2000-01-01T00:00:00Z" })],
   terminal: "completed", reads: ["K"],
   completion: completed("a4", "K", pl("K", "a2", `${AR}#response`, "events.0", { present: true }), agree(ARR("a1"), ARR("a2"), "events.0.eventId"), pl("K", "a3", `${AR}#response`, "events", { length: 0 }), pl("K", "a4", `${AR}#response`, "events", { length: 0 })),
+});
+/** The exact-equal range, apart from BH-HCP-074 because the text does not say which value a bound is compared with (the event's reported, whole-second timestamp or the instant it happened). */
+export const s188 = scenario(188, {
+  doc: "44", census: "ARD-02", title: "a range whose from and to are both exactly one event's reported timestamp holds that event (CLARIFY: whether a bound is compared with the reported timestamp or the instant the event happened)",
+  spec: [T("audit/read/0.1/spec.md:152 (from and to bound the event's timestamp, both inclusive)")],
+  clarify: "CLARIFY (unsettled): the text does not say whether a bound is compared with the timestamp as the provider reports it or with the instant the event happened; a provider that reports whole seconds and compares the finer instant answers an empty range here and is not read as failing the rule; see the draft spec question 13 and BH-HCP-074",
+  source: sAR, requires: needs(AR),
+  steps: [...readGranted, auditOk("audit", "a1"), auditOk("audit-at-timestamp", "a2", { from: REPORTED(), to: REPORTED() })],
+  terminal: "completed", reads: ["K"],
+  completion: completed("a2", "K", pl("K", "a2", `${AR}#response`, "events.0", { present: true }), agree(ARR("a1"), ARR("a2"), "events.0.eventId")),
 });
 const s75 = scenario(75, {
   doc: "44", census: "X-10, EQ-07", title: "a query re-delivered unchanged is answered with its original answer and appends no second context.read event",
@@ -293,7 +304,7 @@ const s87 = scenario(87, {
   spec: [T("audit/read/0.1/spec.md:300 (unsupported-version is unsupportedVersion)"), T("disclosures/summary/0.2/spec.md:295 (the same)"), T("grants/list/0.1/spec.md:250 (the same; the provider never serves a different HCP version silently)"), T("entries/get/0.3/spec.md:319 (the same)")],
   clarify: UNSETTLED, source: sAR, requires: needs(AR, DS2, GL),
   steps: [...readGranted, audit("audit-0.2", "a1", { version: "0.2" }, [err("unsupportedVersion", "a1", "K")]), summary("summary-0.3", "a2", { version: "0.3" }, [err("unsupportedVersion", "a2", "K")]),
-    list("list-0.2", "K", "a3", { version: "0.2" }, [err("unsupportedVersion", "a3", "K")]), act("get-0.4", sEG3, "C", "entries-get", "a4", { token: TOKEN, ref: REF, version: "0.4" }, [err("unsupportedVersion", "a4")])],
+    list("list-0.2", "K", "a3", { version: "0.2" }, [err("unsupportedVersion", "a3", "K")]), act("get-0.4", sEG3, "C", "entries-get", "a4", { token: TOKEN, ref: REF, version: "0.4" }, [errOrGate("unsupportedVersion", "a4")])],
   terminal: "refused", reads: ["C"], completion: { thread: "a4", assert: [{ at: "C", thread: "a4", ceremony: "refused" }] },
 });
 const s88 = scenario(88, {
