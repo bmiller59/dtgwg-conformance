@@ -24,7 +24,7 @@ The runner gained the means to read an answer's lists: a dotted path in `payload
 | BH-HCP-071 | ARD-02 | The category and client filters narrow the log: a category no event concerns, and a client that took part in no event, give an empty events list; the client of the grant and the category of the entry give events (CLARIFY). |
 | BH-HCP-072 | ARD-02 | The log pages oldest first: limit 1 gives one event and a nextCursor; the cursor gives the next event; a page that holds the rest has no nextCursor (CLARIFY). |
 | BH-HCP-073 | ARD-02 | A cursor the provider did not issue is refused with malformedRequest; a read with no cursor still succeeds. |
-| BH-HCP-074 | ARD-02 | From and to are inclusive bounds on an event's timestamp: a range whose bounds are one event's timestamp holds that event; a range in the far future and one in the far past hold none (CLARIFY). |
+| BH-HCP-074 | ARD-02 | From and to are inclusive bounds on an event's timestamp: a range from the event's reported timestamp to one second after it holds that event; a range in the far future and one in the far past hold none (CLARIFY). The exact-equal range is BH-HCP-188. |
 | BH-HCP-075 | X-10, EQ-07 | A query re-delivered unchanged is answered with its original answer and appends no second context.read event (CLARIFY). |
 | BH-HCP-076 | DSM-01 | A Context Client that presents its grant's token on disclosures/summary is refused with permissionDenied, and so is the Management Client presenting that token; the Management Client's own request succeeds (CLARIFY). |
 | BH-HCP-077 | DSM-01, X-09 | A Context Client that sends disclosures/summary with no token (it is not the enrolled Management Client) is refused with permissionDenied (CLARIFY). |
@@ -37,7 +37,8 @@ The runner gained the means to read an answer's lists: a dotted path in `payload
 | BH-HCP-084 | GRO-02, GRN-03 | Read-own carries directives as an empty list; after a renewal the new token reads the same grant. |
 | BH-HCP-085 | GRO-03, GLS-06, GRL-02 | After the Context Client relinquishes its grant, a read-own under the old token is refused with hcp:invalidToken and the Management Client's list for status revoked shows the grant (CLARIFY). |
 | BH-HCP-086 | X-17, X-16 | The provider advertises through trust-task-discovery the audit, summary and list versions it serves, by their exact Type URIs, and no version of those families that it does not serve (CLARIFY). |
-| BH-HCP-087 | X-16 | A version of audit/read, disclosures/summary, grants/list and entries/get that the provider does not serve is refused with unsupportedVersion (CLARIFY). |
+| BH-HCP-087 | X-16 | A version of audit/read, disclosures/summary, grants/list and entries/get that the provider does not serve is refused with unsupportedVersion. The Management Client steps must be `unsupportedVersion`; for the Context Client's entries/get step `permissionDenied` from a host access gate is a labelled difference (draft spec question 07). |
+| BH-HCP-188 | ARD-02 | A range whose from and to are both exactly one event's reported timestamp holds that event (CLARIFY, draft spec question 13: the text does not say whether a bound is compared with the reported timestamp or the instant the event happened). Numbered after tranche 7 so no id moves. |
 | BH-HCP-088 | X-16 | The provider serves each version of disclosures/summary and entries/get that it serves, and answers each in the version asked (0.1 and 0.2 of the summary; 0.1, 0.2 and 0.3 of get). |
 
 ## 2. The oracle
