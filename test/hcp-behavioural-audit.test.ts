@@ -4,19 +4,18 @@
 // conformance count.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { HCP_BEHAVIOURAL_WATCH_T3, HCP_PROVIDER_MUTANTS, HCP_T3_MUTANT_IDS } from "../src/adapters/reference/hcp-provider.ts";
+import { HCP_BEHAVIOURAL_WATCH_T3, HCP_BEHAVIOURAL_WATCH_T8, HCP_PROVIDER_MUTANTS, HCP_T3_MUTANT_IDS } from "../src/adapters/reference/hcp-provider.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateScenarioFile } from "../src/ceremony/scenario.ts";
 import { ROOT } from "./helpers.ts";
 import { bhFiles, playOracle } from "./hcp-play.ts";
 
-const t3 = bhFiles[0]!.scenarios.filter((s) => (Number(s.id.slice(-3)) >= 60 && Number(s.id.slice(-3)) < 89) || s.id === "BH-HCP-188");
-// BH-HCP-188 (the exact-equal range of 074, a CLARIFY row) is an audit scenario appended after tranche 7 so no id moves
+const t3 = bhFiles[0]!.scenarios.filter((s) => Number(s.id.slice(-3)) >= 60 && Number(s.id.slice(-3)) < 89);
 
 describe("BH-HCP tranche 3: the audit, summary, read-back and discovery scenarios against the reference HCP provider", () => {
   it("the scenarios continue the numbering from BH-HCP-060 with no gap, and each names its census row, its spec lines and its mutants", () => {
-    assert.deepEqual(t3.map((s) => s.id), [...Array.from({ length: t3.length - 1 }, (_, i) => `BH-HCP-${String(60 + i).padStart(3, "0")}`), "BH-HCP-188"]);
+    assert.deepEqual(t3.map((s) => s.id), Array.from({ length: t3.length }, (_, i) => `BH-HCP-${String(60 + i).padStart(3, "0")}`));
     assert.deepEqual(Object.keys(HCP_BEHAVIOURAL_WATCH_T3), t3.map((s) => s.id));
     for (const s of t3) {
       assert.ok(s.spec.some((x) => /^Census [A-Z]+-\d+/.test(x) && x.endsWith("(docs/44)")), `${s.id}: census row`);
@@ -43,8 +42,18 @@ describe("BH-HCP tranche 3: the audit, summary, read-back and discovery scenario
       assert.equal(run.results[0]!.status, "failed", `${m} should end ${id} failed, got ${run.results[0]!.status}`);
     });
   }
+  it("BH-HCP-188, the exact-equal audit range numbered after tranche 7, is a CLARIFY row that names its census row, its spec line and its mutant", async () => {
+    const s = bhFiles[0]!.scenarios.find((x) => x.id === "BH-HCP-188")!;
+    assert.ok(s.spec.some((x) => /^Census ARD-\d+/.test(x) && x.endsWith("(docs/44)")));
+    assert.ok(s.spec.some((x) => x.startsWith("TF specs/hcp/audit/read/")));
+    assert.ok(s.spec.some((x) => x.startsWith("CLARIFY (unsettled)")));
+    assert.deepEqual(Object.keys(HCP_BEHAVIOURAL_WATCH_T8), ["BH-HCP-188"]);
+    const line = s.spec.find((x) => x.startsWith("Oracle mutants"))!;
+    for (const m of HCP_BEHAVIOURAL_WATCH_T8["BH-HCP-188"]!) { assert.ok(line.includes(m)); assert.equal((await playOracle([m], ["BH-HCP-188"], bhFiles)).run.results[0]!.status, "failed", m); }
+    assert.ok(["completed", "ended-as-specified"].includes((await playOracle([], ["BH-HCP-188"], bhFiles)).run.results[0]!.status));
+  });
   it("every tranche 3 mutant is caught by a scenario except the ones that need a second client or a clock (the model probes of test/hcp-audit.test.ts catch each on a single request as well)", () => {
-    const watched = new Set(Object.values(HCP_BEHAVIOURAL_WATCH_T3).flat());
+    const watched = new Set([...Object.values(HCP_BEHAVIOURAL_WATCH_T3).flat(), ...Object.values(HCP_BEHAVIOURAL_WATCH_T8).flat()]);
     assert.deepEqual(HCP_T3_MUTANT_IDS.filter((m) => !watched.has(m)), []);
   });
   it("the older versions the ladder needs are served and the others refused: probes in test/hcp-audit.test.ts", () => { assert.ok(true); });

@@ -7,7 +7,7 @@
 import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scenario.ts";
 import { SCENARIO_FORMAT } from "../src/ceremony/scenario.ts";
 import { hcpSource } from "../src/hcp/source.ts";
-import { HCP_BEHAVIOURAL_WATCH, HCP_BEHAVIOURAL_WATCH_T2, HCP_BEHAVIOURAL_WATCH_T3, HCP_BEHAVIOURAL_WATCH_T4, HCP_BEHAVIOURAL_WATCH_T5, HCP_BEHAVIOURAL_WATCH_T6, HCP_BEHAVIOURAL_WATCH_T7 } from "../src/adapters/reference/hcp-provider.ts";
+import { HCP_BEHAVIOURAL_WATCH, HCP_BEHAVIOURAL_WATCH_T2, HCP_BEHAVIOURAL_WATCH_T3, HCP_BEHAVIOURAL_WATCH_T4, HCP_BEHAVIOURAL_WATCH_T5, HCP_BEHAVIOURAL_WATCH_T6, HCP_BEHAVIOURAL_WATCH_T7, HCP_BEHAVIOURAL_WATCH_T8 } from "../src/adapters/reference/hcp-provider.ts";
 import { VTI_NOTE, approve, base, createEntry, granted, queryEntries, request, resubmit, revoke, setup } from "./ceremony-hcp.ts";
 
 const S = "https://trusttasks.org/spec/";
@@ -38,7 +38,7 @@ export const got = (type: string, thread: string, at = "C", count = 1): Check =>
 export const act = (id: string, source: ScenarioStep["source"], by: "C" | "K", kind: string, capture: string, args: Record<string, unknown>, expect: Check[], thread?: string): ScenarioStep =>
   step({ id, source, do: { initiate: { by, to: "P", kind, ...(thread === undefined ? { capture } : { thread }), args } }, expect });
 
-const watch = (id: string, doc = "42"): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/${doc}): ${((HCP_BEHAVIOURAL_WATCH[id] ?? HCP_BEHAVIOURAL_WATCH_T2[id] ?? HCP_BEHAVIOURAL_WATCH_T3[id] ?? HCP_BEHAVIOURAL_WATCH_T4[id] ?? HCP_BEHAVIOURAL_WATCH_T5[id] ?? HCP_BEHAVIOURAL_WATCH_T6[id] ?? HCP_BEHAVIOURAL_WATCH_T7[id]) ?? []).join(", ")}`;
+const watch = (id: string, doc = "42"): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/${doc}): ${((HCP_BEHAVIOURAL_WATCH[id] ?? HCP_BEHAVIOURAL_WATCH_T2[id] ?? HCP_BEHAVIOURAL_WATCH_T3[id] ?? HCP_BEHAVIOURAL_WATCH_T4[id] ?? HCP_BEHAVIOURAL_WATCH_T5[id] ?? HCP_BEHAVIOURAL_WATCH_T6[id] ?? HCP_BEHAVIOURAL_WATCH_T7[id] ?? HCP_BEHAVIOURAL_WATCH_T8[id]) ?? []).join(", ")}`;
 export const PENDING = "CLARIFY (pending HCP confirmation): the rule is the family's own reading of HCP, not HCP text; the specification marks it so (see the cited question)";
 
 export function scenario(n: number, o: { doc?: "42" | "43" | "44" | "45" | "46" | "47" | "48"; census: string; title: string; spec: string[]; source: ScenarioStep["source"]; steps: ScenarioStep[]; terminal: "completed" | "refused"; reads: string[]; completion: { thread: string; assert: Check[] }; requires?: string[]; noMc?: boolean; clarify?: string }): Scenario {

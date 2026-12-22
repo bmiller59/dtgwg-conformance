@@ -264,12 +264,17 @@ export const HCP_BEHAVIOURAL_WATCH_T3: Readonly<Record<string, readonly HcpProvi
   "BH-HCP-060": ["auditContextTokenAllowed"], "BH-HCP-061": ["auditAnyone"], "BH-HCP-062": ["auditSkipsGrantIssued"], "BH-HCP-063": ["auditOmitsNulls"], "BH-HCP-064": ["auditSkipsCreated", "auditSkipsRead"],
   "BH-HCP-065": ["auditRetrievalIdMismatch", "auditLogsRef", "auditRecordsQueryText"], "BH-HCP-066": ["auditSkipsRevoked", "auditRepeatRevokeAppends"], "BH-HCP-067": ["auditRelinquishByManager", "auditSkipsRevoked"],
   "BH-HCP-068": ["auditReadAppends"], "BH-HCP-069": ["auditSkipsRevisedWithdrawn"], "BH-HCP-070": ["auditEventTypeIgnored", "auditFilterEmptyIsError"], "BH-HCP-071": ["auditCategoryIgnored", "auditClientIgnored"],
-  "BH-HCP-072": ["auditLimitIgnored", "auditNewestFirst", "auditCursorRepeatsPage", "auditLastPageCursorNull", "auditCursorAlwaysPresent"], "BH-HCP-073": ["auditAnyCursor"], "BH-HCP-074": ["auditRangeExclusive", "auditRangeIgnored"],
+  "BH-HCP-072": ["auditLimitIgnored", "auditNewestFirst", "auditCursorRepeatsPage", "auditLastPageCursorNull", "auditCursorAlwaysPresent"], "BH-HCP-073": ["auditAnyCursor"], "BH-HCP-074": ["auditRangeIgnored"],
   "BH-HCP-075": ["duplicateReexecuted"], "BH-HCP-076": ["summaryContextTokenAllowed"], "BH-HCP-077": ["summaryAnyone"], "BH-HCP-078": ["summaryClientsWithoutDisclosure", "summaryNoticeOnActive", "summaryCountsWrong"],
   "BH-HCP-079": ["summaryNoNotice", "summaryStatusStale", "summaryNoticeNeverAcknowledged", "summaryNotificationStale"], "BH-HCP-080": ["auditSkipsNotified"], "BH-HCP-081": ["summaryFilterIgnored", "summaryAnyCursor"],
   "BH-HCP-082": ["listStatusIgnored", "listClientNameIsId"], "BH-HCP-083": ["listCrossClient"], "BH-HCP-084": ["readOwnNoDirectives", "renewIssuesSecondGrant"], "BH-HCP-085": ["relinquishKeepsGrant"],
   "BH-HCP-086": ["discoveryOmitsServed", "discoveryAdvertisesUnserved"], "BH-HCP-087": ["servesOtherVersion"], "BH-HCP-088": ["summaryVersionNotEchoed"],
-  // BH-HCP-188 (added after tranche 7, an audit scenario): the exact-equal range of BH-HCP-074, a CLARIFY row
+};
+
+/**
+ * The mutant that ends BH-HCP-188 failed (docs/44): the exact-equal audit range of BH-HCP-074, a CLARIFY row numbered after tranche 7 so no id moves. test/hcp-behavioural-audit.test.ts runs the pair.
+ */
+export const HCP_BEHAVIOURAL_WATCH_T8: Readonly<Record<string, readonly HcpProviderMutant[]>> = {
   "BH-HCP-188": ["auditRangeExclusive"],
 };
 
