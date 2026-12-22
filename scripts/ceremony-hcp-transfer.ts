@@ -43,6 +43,8 @@ const tx = (id: string, slug: string, by: "C" | "K", cap: string, payload: Recor
 const ok = (slug: string, cap: string, by: "C" | "K" = "K", v?: string): Check => got(R(slug, v), cap, by);
 const denied = (cap: string, by: "C" | "K" = "K"): Check => err("permissionDenied", cap, by);
 const code = (slug: string, local: string, cap: string, by: "C" | "K" = "K"): Check => err(`hcp/${slug}:${local}`, cap, by);
+/** The task's own refusal, or `permissionDenied` from the host's access gate when it refuses a sender it does not admit before the task runs: the second is a labelled difference (docs/46 section 4), not a failure. */
+const codeOrGate = (slug: string, local: string, cap: string, by: "C" | "K" = "K"): Check => err(`hcp/${slug}:${local}|permissionDenied`, cap, by);
 const oneOfCodes = (cap: string, ...codes: string[]): Check => pl("K", cap, ERR, "code", { oneOf: codes });
 const BUNDLE = (thread = "x", slug = "export/initiate", member = "descriptor.bundleId") => ({ $received: { at: "K", type: R(slug), thread, member } });
 const BUNDLE_I = (thread = "u") => BUNDLE(thread, "import/initiate", "bundleId");
@@ -363,16 +365,18 @@ const s151 = scenario(151, {
 });
 
 const s152 = scenario(152, {
-  doc: "46", census: "EXI-03, END-02, PCH-05, FIN-07", title: "a transfer belongs to the sender that opened it: another VID's get-chunk, end, put-chunk and finalize are each notFound, with the same message as for a bundleId nobody holds, and the owner still retrieves the chunks",
+  doc: "46", census: "EXI-03, END-02, PCH-05, FIN-07", title: "a transfer belongs to the sender that opened it: another VID's get-chunk, end, put-chunk and finalize are each refused (notFound; a permissionDenied from the host's access gate is a labelled difference), that VID gets the same answer for a bundleId it holds none of as for the real one, and the owner still retrieves the chunks",
   spec: [T("export/initiate/0.1/spec.md:204 (Binding: the provider MUST answer every later task of the transfer only for the VID that opened it and refuse any other with the task's notFound)"), T("transfer/end/0.1/spec.md:70 (Authorization: any other VID is notFound)"), T("transfer/put-chunk/0.1/spec.md:87 (Authorization)"), T("import/finalize/0.1/spec.md:95 (Authorization)")],
+  clarify: "Labelled difference (docs/46 section 4): a provider whose access gate refuses a sender it does not admit before the task runs answers permissionDenied; this scenario records that as a difference from the task's notFound, not a failure, and checks that the refused sender learns nothing about which transfers exist (the same code and message for the real bundleId and for an unknown one). The text is silent on a sender refused before the task runs; see the draft spec question 22",
   source: sx("transfer/get-chunk"), requires: needs(...TASKS),
   steps: [...bigExport([exi("initiate", "x", { maxChunkSize: 16384 }), upload(),
-    tx("get-by-other", "transfer/get-chunk", "C", "b1", { bundleId: BUNDLE(), index: 0 }, [code("transfer/get-chunk", "notFound", "b1", "C")]),
-    tx("get-unknown", "transfer/get-chunk", "K", "b2", { bundleId: "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff", index: 0 }, [code("transfer/get-chunk", "notFound", "b2")]),
-    tx("end-by-other", "transfer/end", "C", "b3", { bundleId: BUNDLE() }, [code("transfer/end", "notFound", "b3", "C")]),
-    act("put-by-other", sx("transfer/put-chunk"), "C", "transfer-put-chunk", "b5", { index: 0, bundleId: BUNDLE_I(), text: "hello" }, [code("transfer/put-chunk", "notFound", "b5", "C")]),
-    finalize("finalize-by-other", "b6", [code("import/finalize", "notFound", "b6", "C")], "C"), getChunk("chunk-0", 0), getChunk("chunk-1", 1)])],
-  terminal: "completed", reads: ["K"], completion: completed("x", "K", tr("x"), agree({ at: "C", thread: "b1", type: ERR }, { at: "K", thread: "b2", type: ERR }, "message")),
+    tx("get-by-other", "transfer/get-chunk", "C", "b1", { bundleId: BUNDLE(), index: 0 }, [codeOrGate("transfer/get-chunk", "notFound", "b1", "C")]),
+    tx("get-unknown-by-other", "transfer/get-chunk", "C", "b2", { bundleId: "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff", index: 0 }, [codeOrGate("transfer/get-chunk", "notFound", "b2", "C")]),
+    tx("get-unknown", "transfer/get-chunk", "K", "b7", { bundleId: "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff", index: 0 }, [code("transfer/get-chunk", "notFound", "b7")]),
+    tx("end-by-other", "transfer/end", "C", "b3", { bundleId: BUNDLE() }, [codeOrGate("transfer/end", "notFound", "b3", "C")]),
+    act("put-by-other", sx("transfer/put-chunk"), "C", "transfer-put-chunk", "b5", { index: 0, bundleId: BUNDLE_I(), text: "hello" }, [codeOrGate("transfer/put-chunk", "notFound", "b5", "C")]),
+    finalize("finalize-by-other", "b6", [codeOrGate("import/finalize", "notFound", "b6", "C")], "C"), getChunk("chunk-0", 0), getChunk("chunk-1", 1)])],
+  terminal: "completed", reads: ["K"], completion: completed("x", "K", tr("x"), agree({ at: "C", thread: "b1", type: ERR }, { at: "C", thread: "b2", type: ERR }, "message")),
 });
 
 /** The helpers the clock tranche (scripts/ceremony-hcp-clock.ts, docs/47) builds on. */

@@ -4,7 +4,7 @@
 // conformance count.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { HCP_BEHAVIOURAL_WATCH_T3, HCP_PROVIDER_MUTANTS, HCP_T3_MUTANT_IDS } from "../src/adapters/reference/hcp-provider.ts";
+import { HCP_BEHAVIOURAL_WATCH_T3, HCP_BEHAVIOURAL_WATCH_T8, HCP_PROVIDER_MUTANTS, HCP_T3_MUTANT_IDS } from "../src/adapters/reference/hcp-provider.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateScenarioFile } from "../src/ceremony/scenario.ts";
@@ -42,8 +42,18 @@ describe("BH-HCP tranche 3: the audit, summary, read-back and discovery scenario
       assert.equal(run.results[0]!.status, "failed", `${m} should end ${id} failed, got ${run.results[0]!.status}`);
     });
   }
+  it("BH-HCP-188, the exact-equal audit range numbered after tranche 7, is a CLARIFY row that names its census row, its spec line and its mutant", async () => {
+    const s = bhFiles[0]!.scenarios.find((x) => x.id === "BH-HCP-188")!;
+    assert.ok(s.spec.some((x) => /^Census ARD-\d+/.test(x) && x.endsWith("(docs/44)")));
+    assert.ok(s.spec.some((x) => x.startsWith("TF specs/hcp/audit/read/")));
+    assert.ok(s.spec.some((x) => x.startsWith("CLARIFY (unsettled)")));
+    assert.deepEqual(Object.keys(HCP_BEHAVIOURAL_WATCH_T8), ["BH-HCP-188"]);
+    const line = s.spec.find((x) => x.startsWith("Oracle mutants"))!;
+    for (const m of HCP_BEHAVIOURAL_WATCH_T8["BH-HCP-188"]!) { assert.ok(line.includes(m)); assert.equal((await playOracle([m], ["BH-HCP-188"], bhFiles)).run.results[0]!.status, "failed", m); }
+    assert.ok(["completed", "ended-as-specified"].includes((await playOracle([], ["BH-HCP-188"], bhFiles)).run.results[0]!.status));
+  });
   it("every tranche 3 mutant is caught by a scenario except the ones that need a second client or a clock (the model probes of test/hcp-audit.test.ts catch each on a single request as well)", () => {
-    const watched = new Set(Object.values(HCP_BEHAVIOURAL_WATCH_T3).flat());
+    const watched = new Set([...Object.values(HCP_BEHAVIOURAL_WATCH_T3).flat(), ...Object.values(HCP_BEHAVIOURAL_WATCH_T8).flat()]);
     assert.deepEqual(HCP_T3_MUTANT_IDS.filter((m) => !watched.has(m)), []);
   });
   it("the older versions the ladder needs are served and the others refused: probes in test/hcp-audit.test.ts", () => { assert.ok(true); });

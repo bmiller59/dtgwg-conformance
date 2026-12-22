@@ -7015,11 +7015,11 @@
     },
     {
       "id": "BH-HCP-022",
-      "title": "a grants/request document of a version the provider does not serve is refused with unsupportedVersion and is not held",
+      "title": "a grants/request document of a version the provider does not serve is refused with unsupportedVersion (a permissionDenied from the host's access gate is a labelled difference) and is not held",
       "spec": [
         "Census X-16 (docs/42)",
         "TF specs/hcp/entries/query/0.1/spec.md:334 (a provider never serves a different HCP version silently; unsupportedVersion)",
-        "CLARIFY (unsettled): the Errors tables map HCP's unsupported-version to unsupportedVersion; they do not say whether that is the answer to a version of a family the provider serves but at a version it does not, or whether the provider may treat the type as unknown (and refuse it as any other unlisted type); see the draft spec question 07",
+        "Labelled difference (docs/42 section 4): the code for a version the provider does not serve is settled by the text (SPEC 5.2, unsupportedVersion); what the text does not say is whether a sender the host refuses before the task runs gets that code or the admission refusal. This scenario accepts permissionDenied from the host's access gate and records it as a difference, not a failure; see the draft spec question 07",
         "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
         "A scenario result here is a scenario outcome of a refusal or security path, never a conformance count (docs/42).",
         "Oracle mutants that end this scenario failed (reference HCP provider, docs/42): servesOtherVersion"
@@ -7137,7 +7137,7 @@
               "thread": "g",
               "received": {
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6",
-                "code": "unsupportedVersion",
+                "code": "unsupportedVersion|permissionDenied",
                 "count": 1
               }
             },
@@ -28311,7 +28311,7 @@
     },
     {
       "id": "BH-HCP-074",
-      "title": "from and to are inclusive bounds on an event's timestamp: a range whose bounds are one event's timestamp holds that event; a range in the far future and one in the far past hold none",
+      "title": "from and to are inclusive bounds on an event's timestamp: a range from the event's reported timestamp to one second after it holds that event; a range in the far future and one in the far past hold none",
       "spec": [
         "Census ARD-02 (docs/44)",
         "TF specs/hcp/audit/read/0.1/spec.md:152,323 (from and to bound the event's timestamp, both inclusive)",
@@ -28319,7 +28319,7 @@
         "CLARIFY (pending HCP confirmation): the rule is the family's own reading of HCP, not HCP text; the specification marks it so (see the cited question) (question 30, the date range bounds)",
         "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
         "A scenario result here is a scenario outcome of a refusal or security path, never a conformance count (docs/44).",
-        "Oracle mutants that end this scenario failed (reference HCP provider, docs/44): auditRangeExclusive, auditRangeIgnored"
+        "Oracle mutants that end this scenario failed (reference HCP provider, docs/44): auditRangeIgnored"
       ],
       "source": {
         "slug": "hcp/audit/read",
@@ -28682,7 +28682,8 @@
                     "at": "K",
                     "type": "https://trusttasks.org/spec/hcp/audit/read/0.1#response",
                     "thread": "a1",
-                    "member": "events.0.timestamp"
+                    "member": "events.0.timestamp",
+                    "plusSeconds": 1
                   }
                 }
               }
@@ -34551,7 +34552,7 @@
         "TF specs/hcp/disclosures/summary/0.2/spec.md:295 (the same)",
         "TF specs/hcp/grants/list/0.1/spec.md:250 (the same; the provider never serves a different HCP version silently)",
         "TF specs/hcp/entries/get/0.3/spec.md:319 (the same)",
-        "CLARIFY (unsettled): the Errors tables map HCP's unsupported-version to unsupportedVersion; they do not say whether that is the answer to a version of a family the provider serves but at a version it does not, or whether the provider may treat the type as unknown; see the draft spec question 07 and BH-HCP-022",
+        "Labelled difference (docs/44 section 4): the code for a version the provider does not serve is settled by the text (SPEC 5.2, unsupportedVersion); what the text does not say is whether a sender the host refuses before the task runs gets that code or the admission refusal. The Context Client step (entries/get 0.4) accepts permissionDenied from the host's access gate and records it as a difference, not a failure; the Management Client steps do not; see the draft spec question 07 and BH-HCP-022",
         "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
         "A scenario result here is a scenario outcome of a refusal or security path, never a conformance count (docs/44).",
         "Oracle mutants that end this scenario failed (reference HCP provider, docs/44): servesOtherVersion"
@@ -35019,7 +35020,7 @@
               "thread": "a4",
               "received": {
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6",
-                "code": "unsupportedVersion",
+                "code": "unsupportedVersion|permissionDenied",
                 "count": 1
               }
             }
@@ -56966,13 +56967,14 @@
     },
     {
       "id": "BH-HCP-152",
-      "title": "a transfer belongs to the sender that opened it: another VID's get-chunk, end, put-chunk and finalize are each notFound, with the same message as for a bundleId nobody holds, and the owner still retrieves the chunks",
+      "title": "a transfer belongs to the sender that opened it: another VID's get-chunk, end, put-chunk and finalize are each refused (notFound; a permissionDenied from the host's access gate is a labelled difference), that VID gets the same answer for a bundleId it holds none of as for the real one, and the owner still retrieves the chunks",
       "spec": [
         "Census EXI-03, END-02, PCH-05, FIN-07 (docs/46)",
         "TF specs/hcp/export/initiate/0.1/spec.md:204 (Binding: the provider MUST answer every later task of the transfer only for the VID that opened it and refuse any other with the task's notFound)",
         "TF specs/hcp/transfer/end/0.1/spec.md:70 (Authorization: any other VID is notFound)",
         "TF specs/hcp/transfer/put-chunk/0.1/spec.md:87 (Authorization)",
         "TF specs/hcp/import/finalize/0.1/spec.md:95 (Authorization)",
+        "Labelled difference (docs/46 section 4): a provider whose access gate refuses a sender it does not admit before the task runs answers permissionDenied; this scenario records that as a difference from the task's notFound, not a failure, and checks that the refused sender learns nothing about which transfers exist (the same code and message for the real bundleId and for an unknown one). The text is silent on a sender refused before the task runs; see the draft spec question 22",
         "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
         "A scenario result here is a scenario outcome of a refusal or security path, never a conformance count (docs/46).",
         "Oracle mutants that end this scenario failed (reference HCP provider, docs/46): bindingNotChecked, endBindingNotChecked, unknownBundleDistinct"
@@ -57243,7 +57245,52 @@
               "thread": "b1",
               "received": {
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6",
-                "code": "hcp/transfer/get-chunk:notFound",
+                "code": "hcp/transfer/get-chunk:notFound|permissionDenied",
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "get-unknown-by-other",
+          "source": {
+            "slug": "hcp/transfer/get-chunk",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/transfer/get-chunk/0.1/spec.md",
+            "pinnedDigest": "sha256:e641256dfcaa231b235c3dd4ec3c8a8b2a627b89e86424d2c361250555c0b46f",
+            "tfRef": {
+              "repoPath": "specs/hcp/transfer/get-chunk/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:69b7eae58aad22f44ec7eae5c3a892a9ee56f3302fb915dafa853955f465e125",
+            "schemaHash": "sha256:3a9fc75c403a15a2da7d50fdda89e7b11438999eadc343aa7a32ae9ea1e606c7"
+          },
+          "do": {
+            "initiate": {
+              "by": "C",
+              "to": "P",
+              "kind": "transfer-get-chunk",
+              "capture": "b2",
+              "args": {
+                "payload": {
+                  "bundleId": "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff",
+                  "index": 0
+                }
+              }
+            }
+          },
+          "expect": [
+            {
+              "at": "C",
+              "thread": "b2",
+              "received": {
+                "type": "https://trusttasks.org/spec/trust-task-error/0.6",
+                "code": "hcp/transfer/get-chunk:notFound|permissionDenied",
                 "count": 1
               }
             }
@@ -57273,7 +57320,7 @@
               "by": "K",
               "to": "P",
               "kind": "transfer-get-chunk",
-              "capture": "b2",
+              "capture": "b7",
               "args": {
                 "payload": {
                   "bundleId": "5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff",
@@ -57285,7 +57332,7 @@
           "expect": [
             {
               "at": "K",
-              "thread": "b2",
+              "thread": "b7",
               "received": {
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6",
                 "code": "hcp/transfer/get-chunk:notFound",
@@ -57339,7 +57386,7 @@
               "thread": "b3",
               "received": {
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6",
-                "code": "hcp/transfer/end:notFound",
+                "code": "hcp/transfer/end:notFound|permissionDenied",
                 "count": 1
               }
             }
@@ -57390,7 +57437,7 @@
               "thread": "b5",
               "received": {
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6",
-                "code": "hcp/transfer/put-chunk:notFound",
+                "code": "hcp/transfer/put-chunk:notFound|permissionDenied",
                 "count": 1
               }
             }
@@ -57441,7 +57488,7 @@
               "thread": "b6",
               "received": {
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6",
-                "code": "hcp/import/finalize:notFound",
+                "code": "hcp/import/finalize:notFound|permissionDenied",
                 "count": 1
               }
             }
@@ -57558,7 +57605,7 @@
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6"
               },
               "b": {
-                "at": "K",
+                "at": "C",
                 "thread": "b2",
                 "type": "https://trusttasks.org/spec/trust-task-error/0.6"
               },
@@ -69581,6 +69628,439 @@
               "type": "https://trusttasks.org/spec/hcp/grants/issued/0.1#request",
               "count": 0,
               "anyThread": true
+            }
+          }
+        ]
+      },
+      "expected_result": "unassigned",
+      "unit": "exchange",
+      "mode": "unassigned",
+      "reach": "unassigned",
+      "claim_ceiling": "implemented"
+    },
+    {
+      "id": "BH-HCP-188",
+      "title": "a range whose from and to are both exactly one event's reported timestamp holds that event (CLARIFY: whether a bound is compared with the reported timestamp or the instant the event happened)",
+      "spec": [
+        "Census ARD-02 (docs/44)",
+        "TF specs/hcp/audit/read/0.1/spec.md:152 (from and to bound the event's timestamp, both inclusive)",
+        "CLARIFY (unsettled): the text does not say whether a bound is compared with the timestamp as the provider reports it or with the instant the event happened; a provider that reports whole seconds and compares the finer instant answers an empty range here and is not read as failing the rule; see the draft spec question 13 and BH-HCP-074",
+        "Not spec text, VTI mechanisms the choreography relies on (class D, hcp.md of VTI): the person's decision is a task-consent/request pushed to the Management Client and a task-consent/decision 0.2 back; the Management Client is the configured `[hcp] management_client` key (trigger hcp.configure), not a management access token; the Management Client's entries/create is tokenless",
+        "A scenario result here is a scenario outcome of a refusal or security path, never a conformance count (docs/44).",
+        "Oracle mutants that end this scenario failed (reference HCP provider, docs/44): auditRangeExclusive"
+      ],
+      "source": {
+        "slug": "hcp/audit/read",
+        "version": "0.1",
+        "channel": "proposed",
+        "profile": "ceremony-scenarios",
+        "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+        "ref": "suite:vectors/imported/hcp/specs/hcp/audit/read/0.1/spec.md",
+        "pinnedDigest": "sha256:bb8fcdce074a0295233c294e443c99047110f30953ef295c1bb58c6d361a9c0c",
+        "tfRef": {
+          "repoPath": "specs/hcp/audit/read/0.1/spec.md",
+          "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+          "status": "draft"
+        },
+        "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+        "specHash": "sha256:0623897cba38c9414ded07ddf82c1ed6aec2c9a654cdb470a0b03be055b1aa49",
+        "schemaHash": "sha256:ee0d96b427f4b88343c7d9af661c33d30be93a55d2c6d95c6030345bf9fb1ce3"
+      },
+      "participants": {
+        "P": {
+          "role": "provider",
+          "requires": [
+            "optional:trigger.hcpSetup",
+            "https://trusttasks.org/spec/hcp/grants/request/0.1",
+            "https://trusttasks.org/spec/hcp/entries/query/0.1",
+            "https://trusttasks.org/spec/hcp/entries/create/0.1",
+            "https://trusttasks.org/spec/hcp/grants/revoke/0.1",
+            "https://trusttasks.org/spec/hcp/audit/read/0.1"
+          ]
+        },
+        "C": {
+          "role": "client",
+          "requires": [
+            "optional:initiate",
+            "optional:peer.connect",
+            "optional:observe.received",
+            "optional:observe.ceremony"
+          ]
+        },
+        "K": {
+          "role": "manager",
+          "requires": [
+            "optional:initiate",
+            "optional:peer.connect",
+            "optional:observe.received",
+            "optional:observe.ceremony"
+          ]
+        }
+      },
+      "carrier": {
+        "modes": [
+          "runner-carried"
+        ]
+      },
+      "deadlineMs": 180000,
+      "reads": [
+        "K"
+      ],
+      "steps": [
+        {
+          "id": "connect",
+          "do": {
+            "connect": "all"
+          }
+        },
+        {
+          "id": "configure",
+          "do": {
+            "decide": {
+              "by": "P",
+              "action": "hcp.configure",
+              "args": {
+                "managementClient": "$K",
+                "contextSources": true
+              }
+            }
+          }
+        },
+        {
+          "id": "request",
+          "source": {
+            "slug": "hcp/grants/request",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/grants/request/0.1/spec.md",
+            "pinnedDigest": "sha256:b21caea619ff93ffb83763f6cd00274acc3678ca9c92450f770619aac44e4dbd",
+            "tfRef": {
+              "repoPath": "specs/hcp/grants/request/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:f94b268d8797ab3da3fbbd20450e6d298ea28b16810649f3a19ca8e2daf5b456",
+            "schemaHash": "sha256:377b6b08d8cb78cabef59f1950665be0d9d823710266990982764bf5aa816016"
+          },
+          "do": {
+            "initiate": {
+              "by": "C",
+              "to": "P",
+              "kind": "grants-request",
+              "capture": "g"
+            }
+          },
+          "expect": [
+            {
+              "at": "C",
+              "thread": "g",
+              "received": {
+                "type": "https://trusttasks.org/spec/trust-task-next-step/0.1",
+                "count": 1
+              }
+            },
+            {
+              "at": "C",
+              "thread": "g",
+              "ceremony": "held"
+            }
+          ]
+        },
+        {
+          "id": "approve",
+          "source": {
+            "slug": "task-consent/decision",
+            "version": "0.2",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "ref": "pkg:@openvtc/trust-tasks@0.29.0#https://trusttasks.org/spec/task-consent/decision/0.2",
+            "pinnedDigest": "sha256:4dd403c7c94553350e20a325a147de7d81800c9ceaa9d71ce164b45db6bfa3eb",
+            "tfRef": {
+              "repoPath": "specs/task-consent/decision/0.2/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "note": "Ceremony scenario step (docs/26): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:f4affb8aeaa81ecab2cb5096ebd1c9ece9e23b8aab6da2b585bb243baecd3fe6",
+            "schemaHash": "sha256:fe905ea25d32bbc87e3407b33031113fe43f1ec12fe6134eb46d2f290e6d94df"
+          },
+          "do": {
+            "initiate": {
+              "by": "K",
+              "to": "P",
+              "kind": "consent-decision",
+              "thread": "g",
+              "args": {
+                "decision": "approve"
+              }
+            }
+          },
+          "expect": [
+            {
+              "at": "K",
+              "thread": "g",
+              "received": {
+                "type": "https://trusttasks.org/spec/task-consent/request/0.1",
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "resubmit",
+          "source": {
+            "slug": "hcp/grants/request",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/grants/request/0.1/spec.md",
+            "pinnedDigest": "sha256:b21caea619ff93ffb83763f6cd00274acc3678ca9c92450f770619aac44e4dbd",
+            "tfRef": {
+              "repoPath": "specs/hcp/grants/request/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:f94b268d8797ab3da3fbbd20450e6d298ea28b16810649f3a19ca8e2daf5b456",
+            "schemaHash": "sha256:377b6b08d8cb78cabef59f1950665be0d9d823710266990982764bf5aa816016"
+          },
+          "do": {
+            "initiate": {
+              "by": "C",
+              "to": "P",
+              "kind": "grants-request",
+              "thread": "g"
+            }
+          },
+          "expect": [
+            {
+              "at": "C",
+              "thread": "g",
+              "received": {
+                "type": "https://trusttasks.org/spec/hcp/grants/request/0.1#response",
+                "count": 1
+              }
+            },
+            {
+              "at": "C",
+              "thread": "g",
+              "ceremony": "completed"
+            }
+          ]
+        },
+        {
+          "id": "create-entry",
+          "source": {
+            "slug": "hcp/entries/create",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/entries/create/0.1/spec.md",
+            "pinnedDigest": "sha256:f8c1f73e05b15507494784fb24ba2b0b12028fa75ab3ac4a6828a48441fcfd07",
+            "tfRef": {
+              "repoPath": "specs/hcp/entries/create/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:702e30a263618bd0290ba96e8c49395af0ce26fe0c046093aa7230f4b1d366c0",
+            "schemaHash": "sha256:b63f031bb94425426e22cae8ceba1aaf55d896ad68dd64f7ec61a33bd32ff7a7"
+          },
+          "do": {
+            "initiate": {
+              "by": "K",
+              "to": "P",
+              "kind": "entries-create",
+              "capture": "e",
+              "args": {
+                "value": "Prefers a window seat"
+              }
+            }
+          },
+          "expect": [
+            {
+              "at": "K",
+              "thread": "e",
+              "received": {
+                "type": "https://trusttasks.org/spec/hcp/entries/create/0.1#response",
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "query",
+          "source": {
+            "slug": "hcp/entries/query",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/entries/query/0.1/spec.md",
+            "pinnedDigest": "sha256:24b0405a450377017ade6a13860cbcb94109ffaebbe1abdb5846853236aea441",
+            "tfRef": {
+              "repoPath": "specs/hcp/entries/query/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:3c425f273071155f484b028115dc130c453845a09b9a8fb08002ab8c95e51205",
+            "schemaHash": "sha256:97bdf59d48541457407fe3eb48e080c4d5fdb706e12210b09881f33fb3fa9513"
+          },
+          "do": {
+            "initiate": {
+              "by": "C",
+              "to": "P",
+              "kind": "entries-query",
+              "capture": "q"
+            }
+          },
+          "expect": [
+            {
+              "at": "C",
+              "thread": "q",
+              "received": {
+                "type": "https://trusttasks.org/spec/hcp/entries/query/0.1#response",
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "audit",
+          "source": {
+            "slug": "hcp/audit/read",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/audit/read/0.1/spec.md",
+            "pinnedDigest": "sha256:bb8fcdce074a0295233c294e443c99047110f30953ef295c1bb58c6d361a9c0c",
+            "tfRef": {
+              "repoPath": "specs/hcp/audit/read/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:0623897cba38c9414ded07ddf82c1ed6aec2c9a654cdb470a0b03be055b1aa49",
+            "schemaHash": "sha256:ee0d96b427f4b88343c7d9af661c33d30be93a55d2c6d95c6030345bf9fb1ce3"
+          },
+          "do": {
+            "initiate": {
+              "by": "K",
+              "to": "P",
+              "kind": "audit-read",
+              "capture": "a1",
+              "args": {}
+            }
+          },
+          "expect": [
+            {
+              "at": "K",
+              "thread": "a1",
+              "received": {
+                "type": "https://trusttasks.org/spec/hcp/audit/read/0.1#response",
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "audit-at-timestamp",
+          "source": {
+            "slug": "hcp/audit/read",
+            "version": "0.1",
+            "channel": "proposed",
+            "profile": "ceremony-scenarios",
+            "note": "Ceremony scenario step (docs/40): the task is a Trust Tasks specification (tfRef, status draft); the choreography around it is a suite proposal and advisory. The result of running it is evidence of kind complete-ceremony, never a conformance result.",
+            "ref": "suite:vectors/imported/hcp/specs/hcp/audit/read/0.1/spec.md",
+            "pinnedDigest": "sha256:bb8fcdce074a0295233c294e443c99047110f30953ef295c1bb58c6d361a9c0c",
+            "tfRef": {
+              "repoPath": "specs/hcp/audit/read/0.1/spec.md",
+              "commit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+              "status": "draft"
+            },
+            "tfCommit": "b8e0c6a4a59482b0d5fe1854144adc67f0902b95",
+            "specHash": "sha256:0623897cba38c9414ded07ddf82c1ed6aec2c9a654cdb470a0b03be055b1aa49",
+            "schemaHash": "sha256:ee0d96b427f4b88343c7d9af661c33d30be93a55d2c6d95c6030345bf9fb1ce3"
+          },
+          "do": {
+            "initiate": {
+              "by": "K",
+              "to": "P",
+              "kind": "audit-read",
+              "capture": "a2",
+              "args": {
+                "from": {
+                  "$received": {
+                    "at": "K",
+                    "type": "https://trusttasks.org/spec/hcp/audit/read/0.1#response",
+                    "thread": "a1",
+                    "member": "events.0.timestamp"
+                  }
+                },
+                "to": {
+                  "$received": {
+                    "at": "K",
+                    "type": "https://trusttasks.org/spec/hcp/audit/read/0.1#response",
+                    "thread": "a1",
+                    "member": "events.0.timestamp"
+                  }
+                }
+              }
+            }
+          },
+          "expect": [
+            {
+              "at": "K",
+              "thread": "a2",
+              "received": {
+                "type": "https://trusttasks.org/spec/hcp/audit/read/0.1#response",
+                "count": 1
+              }
+            }
+          ]
+        }
+      ],
+      "allowedTerminals": [
+        "completed"
+      ],
+      "completion": {
+        "thread": "a2",
+        "assert": [
+          {
+            "at": "K",
+            "thread": "a2",
+            "ceremony": "completed"
+          },
+          {
+            "at": "K",
+            "thread": "a2",
+            "payload": {
+              "type": "https://trusttasks.org/spec/hcp/audit/read/0.1#response",
+              "member": "events.0",
+              "present": true
+            }
+          },
+          {
+            "agree": {
+              "a": {
+                "at": "K",
+                "thread": "a1",
+                "type": "https://trusttasks.org/spec/hcp/audit/read/0.1#response"
+              },
+              "b": {
+                "at": "K",
+                "thread": "a2",
+                "type": "https://trusttasks.org/spec/hcp/audit/read/0.1#response"
+              },
+              "member": "events.0.eventId"
             }
           }
         ]

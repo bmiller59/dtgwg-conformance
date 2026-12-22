@@ -7,7 +7,7 @@
 import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scenario.ts";
 import { SCENARIO_FORMAT } from "../src/ceremony/scenario.ts";
 import { hcpSource } from "../src/hcp/source.ts";
-import { HCP_BEHAVIOURAL_WATCH, HCP_BEHAVIOURAL_WATCH_T2, HCP_BEHAVIOURAL_WATCH_T3, HCP_BEHAVIOURAL_WATCH_T4, HCP_BEHAVIOURAL_WATCH_T5, HCP_BEHAVIOURAL_WATCH_T6, HCP_BEHAVIOURAL_WATCH_T7 } from "../src/adapters/reference/hcp-provider.ts";
+import { HCP_BEHAVIOURAL_WATCH, HCP_BEHAVIOURAL_WATCH_T2, HCP_BEHAVIOURAL_WATCH_T3, HCP_BEHAVIOURAL_WATCH_T4, HCP_BEHAVIOURAL_WATCH_T5, HCP_BEHAVIOURAL_WATCH_T6, HCP_BEHAVIOURAL_WATCH_T7, HCP_BEHAVIOURAL_WATCH_T8 } from "../src/adapters/reference/hcp-provider.ts";
 import { VTI_NOTE, approve, base, createEntry, granted, queryEntries, request, resubmit, revoke, setup } from "./ceremony-hcp.ts";
 
 const S = "https://trusttasks.org/spec/";
@@ -31,12 +31,14 @@ export const UNKNOWN_GRANT = "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6aff";
 const UNKNOWN_THREAD = "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6afe";
 
 export const err = (code: string, thread: string, at = "C"): Check => ({ at, thread, received: { type: ERR, code, count: 1 } });
+/** The refusal the specification gives, or `permissionDenied` from a host access gate that refuses a sender it does not admit before the task runs: the second is a labelled difference (docs/42 section 4), not a failure. */
+export const errOrGate = (code: string, thread: string, at = "C"): Check => err(`${code}|permissionDenied`, thread, at);
 export const got = (type: string, thread: string, at = "C", count = 1): Check => ({ at, thread, received: { type, count } });
 /** One document a participant builds and sends to the provider, with the checks on what comes back. */
 export const act = (id: string, source: ScenarioStep["source"], by: "C" | "K", kind: string, capture: string, args: Record<string, unknown>, expect: Check[], thread?: string): ScenarioStep =>
   step({ id, source, do: { initiate: { by, to: "P", kind, ...(thread === undefined ? { capture } : { thread }), args } }, expect });
 
-const watch = (id: string, doc = "42"): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/${doc}): ${((HCP_BEHAVIOURAL_WATCH[id] ?? HCP_BEHAVIOURAL_WATCH_T2[id] ?? HCP_BEHAVIOURAL_WATCH_T3[id] ?? HCP_BEHAVIOURAL_WATCH_T4[id] ?? HCP_BEHAVIOURAL_WATCH_T5[id] ?? HCP_BEHAVIOURAL_WATCH_T6[id] ?? HCP_BEHAVIOURAL_WATCH_T7[id]) ?? []).join(", ")}`;
+const watch = (id: string, doc = "42"): string => `Oracle mutants that end this scenario failed (reference HCP provider, docs/${doc}): ${((HCP_BEHAVIOURAL_WATCH[id] ?? HCP_BEHAVIOURAL_WATCH_T2[id] ?? HCP_BEHAVIOURAL_WATCH_T3[id] ?? HCP_BEHAVIOURAL_WATCH_T4[id] ?? HCP_BEHAVIOURAL_WATCH_T5[id] ?? HCP_BEHAVIOURAL_WATCH_T6[id] ?? HCP_BEHAVIOURAL_WATCH_T7[id] ?? HCP_BEHAVIOURAL_WATCH_T8[id]) ?? []).join(", ")}`;
 export const PENDING = "CLARIFY (pending HCP confirmation): the rule is the family's own reading of HCP, not HCP text; the specification marks it so (see the cited question)";
 
 export function scenario(n: number, o: { doc?: "42" | "43" | "44" | "45" | "46" | "47" | "48"; census: string; title: string; spec: string[]; source: ScenarioStep["source"]; steps: ScenarioStep[]; terminal: "completed" | "refused"; reads: string[]; completion: { thread: string; assert: Check[] }; requires?: string[]; noMc?: boolean; clarify?: string }): Scenario {
@@ -233,11 +235,11 @@ const s21 = scenario(21, {
   terminal: "refused", reads: ["C"], completion: { thread: "g", assert: [{ at: "C", thread: "g", ceremony: "refused" }] },
 });
 const s22 = scenario(22, {
-  census: "X-16", title: "a grants/request document of a version the provider does not serve is refused with unsupportedVersion and is not held",
+  census: "X-16", title: "a grants/request document of a version the provider does not serve is refused with unsupportedVersion (a permissionDenied from the host's access gate is a labelled difference) and is not held",
   spec: [T("entries/query/0.1/spec.md:334 (a provider never serves a different HCP version silently; unsupportedVersion)")],
   source: sGR3, requires: [GR3],
-  clarify: "CLARIFY (unsettled): the Errors tables map HCP's unsupported-version to unsupportedVersion; they do not say whether that is the answer to a version of a family the provider serves but at a version it does not, or whether the provider may treat the type as unknown (and refuse it as any other unlisted type); see the draft spec question 07",
-  steps: [...setup, step({ id: "request-unserved-version", source: sGR3, do: { initiate: { by: "C", to: "P", kind: "grants-request", capture: "g", args: { version: "0.4" } } }, expect: [err("unsupportedVersion", "g"), got(NEXT, "g", "C", 0)] })],
+  clarify: "Labelled difference (docs/42 section 4): the code for a version the provider does not serve is settled by the text (SPEC 5.2, unsupportedVersion); what the text does not say is whether a sender the host refuses before the task runs gets that code or the admission refusal. This scenario accepts permissionDenied from the host's access gate and records it as a difference, not a failure; see the draft spec question 07",
+  steps: [...setup, step({ id: "request-unserved-version", source: sGR3, do: { initiate: { by: "C", to: "P", kind: "grants-request", capture: "g", args: { version: "0.4" } } }, expect: [errOrGate("unsupportedVersion", "g"), got(NEXT, "g", "C", 0)] })],
   terminal: "refused", reads: ["C"], completion: { thread: "g", assert: [{ at: "C", thread: "g", ceremony: "refused" }] },
 });
 const s23 = scenario(23, {

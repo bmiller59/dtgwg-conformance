@@ -5,14 +5,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HCP_BEHAVIOURAL_WATCH, HCP_BEHAVIOURAL_WATCH_T2, HCP_BEHAVIOURAL_WATCH_T3, HCP_BEHAVIOURAL_WATCH_T4, HCP_BEHAVIOURAL_WATCH_T5, HCP_BEHAVIOURAL_WATCH_T6, HCP_BEHAVIOURAL_WATCH_T7, HCP_LIFECYCLE_MUTANT_IDS, HCP_PROVIDER_MUTANTS } from "../src/adapters/reference/hcp-provider.ts";
+import { HCP_BEHAVIOURAL_WATCH, HCP_BEHAVIOURAL_WATCH_T2, HCP_BEHAVIOURAL_WATCH_T3, HCP_BEHAVIOURAL_WATCH_T4, HCP_BEHAVIOURAL_WATCH_T5, HCP_BEHAVIOURAL_WATCH_T6, HCP_BEHAVIOURAL_WATCH_T7, HCP_BEHAVIOURAL_WATCH_T8, HCP_LIFECYCLE_MUTANT_IDS, HCP_PROVIDER_MUTANTS } from "../src/adapters/reference/hcp-provider.ts";
 import { validateScenarioFile } from "../src/ceremony/scenario.ts";
 import { ROOT } from "./helpers.ts";
 import { bhFiles, playOracle } from "./hcp-play.ts";
 
 const ids = bhFiles.flatMap((f) => f.scenarios.map((s) => s.id));
 /** Tranche 1 (docs/42) and tranche 2 (docs/43, test/hcp-behavioural-entries.test.ts) name their mutants in separate tables (tranche 3, docs/44, in test/hcp-behavioural-audit.test.ts); together they cover every scenario. */
-const WATCH = { ...HCP_BEHAVIOURAL_WATCH, ...HCP_BEHAVIOURAL_WATCH_T2, ...HCP_BEHAVIOURAL_WATCH_T3, ...HCP_BEHAVIOURAL_WATCH_T4, ...HCP_BEHAVIOURAL_WATCH_T5, ...HCP_BEHAVIOURAL_WATCH_T6, ...HCP_BEHAVIOURAL_WATCH_T7 };
+const WATCH = { ...HCP_BEHAVIOURAL_WATCH, ...HCP_BEHAVIOURAL_WATCH_T2, ...HCP_BEHAVIOURAL_WATCH_T3, ...HCP_BEHAVIOURAL_WATCH_T4, ...HCP_BEHAVIOURAL_WATCH_T5, ...HCP_BEHAVIOURAL_WATCH_T6, ...HCP_BEHAVIOURAL_WATCH_T7, ...HCP_BEHAVIOURAL_WATCH_T8 };
 
 describe("BH-HCP: the behavioural scenarios against the reference HCP provider", () => {
   it("the file is a valid scenario file of group BH-HCP with ids BH-HCP-NNN", () => {
