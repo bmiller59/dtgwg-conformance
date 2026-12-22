@@ -26,9 +26,9 @@ Scenarios read the answer's members with the ceremony check `payload` (`type`, `
 | BH-HCP-038 | ERV-04, ERV-05 | A Context Client with a write grant revises by `ref` on version 2. |
 | BH-HCP-039 | ERV-05 | A revise with a token and no `purpose`: `malformedRequest`. |
 | BH-HCP-040 | ERV-03 | A Context Client revises an entry the person rejected: `permissionDenied` (CLARIFY, question 9). |
-| BH-HCP-041 | EWD-01, EWD-04 | A withdraw sets the status to `deleted`; the Management Client still reads it; a query no longer shows it. |
+| BH-HCP-041 | EWD-01, EWD-04, EGT-04 | A withdraw sets the status to `deleted`; the Management Client still reads it; a query no longer shows it. |
 | BH-HCP-042 | EWD-02 | A second withdraw of the same entry succeeds (CLARIFY, question 10). |
-| BH-HCP-043 | EWD-03 | A Context Client withdrawing by `entryId`: `permissionDenied`; by `ref`: success, answer carries `ref` and no id; a get afterwards: `permissionDenied` (CLARIFY). |
+| BH-HCP-043 | EWD-03, EGT-03 | A Context Client withdrawing by `entryId`: `permissionDenied`; by `ref`: success, answer carries `ref` and no id; a get afterwards: `permissionDenied` (CLARIFY). |
 | BH-HCP-044 | EWD-03 | A Context Client with a read-only grant withdraws: `permissionDenied`. |
 | BH-HCP-045 | EWD-05 | A withdraw with a token and no `purpose`: `malformedRequest`. |
 | BH-HCP-046 | ECF-01 | A Context Client sends entries/confirm with no token: `permissionDenied` (CLARIFY, question 56). |

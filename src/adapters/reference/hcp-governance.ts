@@ -87,8 +87,26 @@ export const HCP_GOV_MUTANTS = {
   dlgListIgnoresStatus: "lists ended delegations without status ended (DLL Request, question 31: without status, only the delegations that hold)",
   dlgListHidesEnded: "leaves the ended delegations out of the list for status ended (DLL Request, question 31: with status ended, those that hold and those that have ended)",
 } as const;
-export type HcpGovMutant = keyof typeof HCP_GOV_MUTANTS;
-export const HCP_GOV_MUTANT_IDS = Object.keys(HCP_GOV_MUTANTS) as HcpGovMutant[];
+/** Deliberate defects of the removal notice (hcp/management-client/removal-notice 0.1, docs/48), each breaking one rule; a model probe in test/hcp-removal-notice.test.ts and a BH-HCP scenario each. */
+export const HCP_RN_MUTANTS = {
+  rnNoNotice: "sends no removal notice for any event of a removal (MCL Events and Delivery 1: the provider sends a notice for each event to every listed key and to the target)",
+  rnNotToTarget: "leaves the target of the removal out of the recipients of the notice (MCL Delivery 1: the notice goes to the target, whether it is still listed or not)",
+  rnNotToRequester: "leaves the requesting key out of the recipients of the notice (MCL Delivery 1: every key on the Management Client list, the requester included)",
+  rnNoticeIdPerRecipient: "mints a different noticeId for each recipient of one event (MCL Request: noticeId MUST be the same value for every recipient of that event)",
+  rnNoticeIdReused: "gives the notices of one removal the noticeId of its first event (MCL Request: noticeId MUST be fresh for each event; Correlation: random per event)",
+  rnToContextClient: "also sends the notice to every registered Context Client (MCL Delivery 1: MUST NOT be sent to a Context Client or to anyone else)",
+  rnCancelledByMissing: "sends the cancelled notice without cancelledBy (MCL Request: cancelledBy is REQUIRED with the event cancelled)",
+  rnCancelledByOnRequested: "sends the requested notice with a cancelledBy (MCL Request: cancelledBy is present with cancelled, and with no other event)",
+  rnNoNoticeOnCancel: "sends no notice when a removal is cancelled (MCL Events: cancelled is sent when a listed key's cancelRemoval ended it)",
+  rnNoNoticeOnApplied: "sends no notice when a removal takes effect (MCL Events: applied is sent when it took effect)",
+  rnRemovalNotApplied: "never applies a removal at its effectiveAt: the target stays listed (MCS Removal delay item 3: at effectiveAt the target leaves the list)",
+  rnNoNoticeOnHeld: "sends no notice when the provider's configuration comes to name the Management Client while a removal is pending (MCL Events: held)",
+  rnResumedKeepsDelay: "resumes a held removal with the effectiveAt it had instead of a fresh delay (MCS Removal delay item 5, MCL Events: resumed carries the new instant)",
+  rnAppliedWhileHeld: "applies a removal at its effectiveAt while the configuration names the Management Client (MCS Removal delay item 5: a held removal does not take effect)",
+} as const;
+export type HcpGovMutant = keyof typeof HCP_GOV_MUTANTS | keyof typeof HCP_RN_MUTANTS;
+export const HCP_RN_MUTANT_IDS = Object.keys(HCP_RN_MUTANTS) as (keyof typeof HCP_RN_MUTANTS)[];
+export const HCP_GOV_MUTANT_IDS = Object.keys(HCP_GOV_MUTANTS) as (keyof typeof HCP_GOV_MUTANTS)[];
 
 /** The versions of each governance family the model serves. */
 export const HCP_GOV_SERVED: Readonly<Record<string, readonly string[]>> = Object.fromEntries([
@@ -116,6 +134,10 @@ export interface GovHost {
   audit(e: { type: string; initiator: { role: "management-client"; id: string }; data?: Doc; categories?: string[] }): void;
   /** Grants that ended with a delegation: the provider expires them and sends the notices (the engine says which delegation). */
   endGrantsUnder(delegationId: string, push: { to: string; doc: Doc }[]): void;
+  /** A signed document from the provider to a recipient (the removal notice is the provider's own carrier push). */
+  envelope(to: string, type: string, threadId: string, payload: unknown): Doc;
+  /** The registered Context Clients (a removal notice is never sent to one). */
+  clients(): string[];
 }
 
 interface Directive { directiveId: string; action: string; effect: string; text: string; categories?: string[]; operators?: string[]; setBy: string; createdAt: string }
@@ -124,6 +146,7 @@ interface Key { did: string; addedAt: string | null; addedBy: string | null }
 export interface DelegationSeed { delegationId: string; delegate?: Doc; relationship?: string; basis?: Doc; scope?: Doc; term?: Doc; mayDelegate?: boolean; ended?: Doc; grantsUnder?: boolean }
 
 const DEFAULT_SOURCE = { contextId: "general", prefixes: [], defaultCategory: "general_preferences" };
+const S_RN = "https://trusttasks.org/spec/hcp/management-client/removal-notice/0.1";
 const MAX_KEYS = 8, MAX_PENDING = 8, REMOVAL_DELAY = 86_400;
 
 export class HcpGovernanceEngine {
@@ -135,10 +158,14 @@ export class HcpGovernanceEngine {
   private readonly held = ["general"];
   private keys: Key[] = [];
   private pending: Doc[] = [];
+  /** The removal notices sent, by the recipient's thread: who got which notice and whether it acknowledged (MCL Delivery). */
+  private readonly notices = new Map<string, { recipient: string; noticeId: string; event: string; acknowledged: boolean }>();
+  /** The noticeId of the first event of each removal (only the defect rnNoticeIdReused reads it). */
+  private readonly firstNotice = new Map<string, string>();
   private delegations: DelegationSeed[] = [];
   constructor(host: GovHost) { this.h = host; }
   private m(id: HcpGovMutant): boolean { return this.h.has(id); }
-  reset(): void { this.directives = []; this.rules = []; this.sources = []; this.keys = []; this.pending = []; this.delegations = []; this.removedKept = []; }
+  reset(): void { this.directives = []; this.rules = []; this.sources = []; this.keys = []; this.pending = []; this.notices.clear(); this.firstNotice.clear(); this.delegations = []; this.removedKept = []; }
 
   // ---- deployment hooks (not spec text: how the setting and delegations come to exist is outside these tasks) ----
   /** `hcp/configure`: the setting (true for the demo's one source, a list, or null for none) and the delegations the Authorization Service established (DLL Rules carried from HCP, Established elsewhere). */
@@ -304,7 +331,7 @@ export class HcpGovernanceEngine {
       readiness: p === null ? { ready: false, reason: this.h.admins().length === 0 ? "noCandidate" : "ambiguous" } : { ready: true, reason: "ready" },
     });
   }
-  managementClientSet(req: Doc): Doc {
+  managementClientSet(req: Doc, push: { to: string; doc: Doc }[] = []): Doc {
     const uri = this.h.uri("hcp/management-client/set", "0.1");
     const p = req.payload;
     if (!this.h.payloadOk(req, uri)) return this.h.malformed(req);
@@ -353,14 +380,73 @@ export class HcpGovernanceEngine {
         if (this.keys.filter((k) => !pendingTargets.has(k.did) && k.did !== p.did).length === 0 && !this.m("mcLastKeyRemoved")) return refuse("lastKey");
         if (this.keys.length === 1) { this.keys = []; return done(true); }
         if (this.pending.length >= MAX_PENDING) return refuse("tooManyPendingRemovals", { maxPendingRemovals: MAX_PENDING });
-        this.pending.push({ did: p.did, requestedBy: String(req.issuer), requestedAt: iso(this.h.now()), effectiveAt: iso(this.h.now() + REMOVAL_DELAY * 1000), compromised: p.compromised === true });
+        const removal: Doc = { did: p.did, requestedBy: String(req.issuer), requestedAt: iso(this.h.now()), effectiveAt: iso(this.h.now() + REMOVAL_DELAY * 1000), compromised: p.compromised === true };
+        this.pending.push(removal);
+        // MCL Events: requested, when a listed key's remove of another key is recorded as pending
+        this.announce("requested", removal, push);
         return done(true);
       }
       default: { // cancelRemoval
         const i = this.pending.findIndex((x) => x.did === p.did);
         if (i < 0) return this.m("mcCancelNothingAccepted") ? done(false) : refuse("noPendingRemoval");
-        this.pending.splice(i, 1); return done(true);
+        const [ended] = this.pending.splice(i, 1);
+        // MCL Events: cancelled, when a listed key's cancelRemoval ended it; cancelledBy names that key
+        if (!this.m("rnNoNoticeOnCancel")) this.announce("cancelled", ended!, push, { cancelledBy: String(req.issuer) });
+        return done(true);
       }
+    }
+  }
+
+  // ---- removal notices (hcp/management-client/removal-notice 0.1, docs/48) --------------------------------------------------------------------------------------
+  /** MCL Delivery 1: one notice per event to every key on the stored list, the Management Client in effect, and the target; each recipient gets its own document and thread. Best effort (rule 3): nothing here changes the removal. */
+  private announce(event: string, removal: Doc, push: { to: string; doc: Doc }[], extra: Doc = {}): void {
+    if (this.m("rnNoNotice")) return;
+    const recipients = new Set<string>();
+    for (const k of this.keys) recipients.add(k.did);
+    const inEffect = this.h.config(); if (inEffect !== null) recipients.add(inEffect);
+    if (!this.m("rnNotToTarget")) recipients.add(String(removal.did));
+    if (this.m("rnNotToRequester")) recipients.delete(String(removal.requestedBy));
+    if (this.m("rnToContextClient")) for (const c of this.h.clients()) recipients.add(c);
+    const key = `${removal.did}|${removal.requestedAt}`;
+    let noticeId = uuid();
+    if (this.m("rnNoticeIdReused")) { noticeId = this.firstNotice.get(key) ?? noticeId; this.firstNotice.set(key, noticeId); }
+    for (const to of recipients) {
+      const id = this.m("rnNoticeIdPerRecipient") ? uuid() : noticeId;
+      const threadId = uuid();
+      const payload: Doc = { noticeId: id, event, occurredAt: iso(this.h.now()), removal: structuredClone(removal), ...extra };
+      if (event === "cancelled" && this.m("rnCancelledByMissing")) delete payload.cancelledBy;
+      if (event === "requested" && this.m("rnCancelledByOnRequested")) payload.cancelledBy = String(removal.requestedBy);
+      this.notices.set(threadId, { recipient: to, noticeId: id, event, acknowledged: false });
+      push.push({ to, doc: this.h.envelope(to, `${S_RN}#request`, threadId, payload) });
+    }
+  }
+  /** MCL Response: the recipient's empty acknowledgement ends delivery to it; only the notified recipient's counts. */
+  acknowledge(doc: Doc): void {
+    const n = this.notices.get(String(doc.threadId));
+    if (n !== undefined && n.recipient === doc.issuer) n.acknowledged = true;
+  }
+  noticeAcknowledged(threadId: string): boolean | undefined { return this.notices.get(threadId)?.acknowledged; }
+  /** What the provider does when time passes: a removal whose effectiveAt has come takes effect or lapses (MCS Removal delay items 3 and 4), and the notice goes out (MCL Events: applied, lapsed). A removal held by the configuration waits (item 5). */
+  tick(push: { to: string; doc: Doc }[]): void {
+    const t = this.h.now();
+    for (const r of [...this.pending]) {
+      if (Date.parse(String(r.effectiveAt)) > t || this.m("rnRemovalNotApplied")) continue;
+      if (this.h.config() !== null && !this.m("rnAppliedWhileHeld")) continue;
+      this.pending.splice(this.pending.indexOf(r), 1);
+      const requesterListed = this.keys.some((k) => k.did === r.requestedBy);
+      const lapse = !requesterListed ? "requesterNotListed" : this.keys.filter((k) => k.did !== r.did).length === 0 ? "lastKey" : undefined;
+      if (lapse !== undefined) { this.announce("lapsed", r, push, { lapseReason: lapse }); continue; }
+      this.keys = this.keys.filter((k) => k.did !== r.did);
+      if (!this.m("rnNoNoticeOnApplied")) this.announce("applied", r, push);
+    }
+  }
+  /** The configuration changed: a removal pending while it comes to name the Management Client is held, and resumed with a fresh delay when it no longer does (MCS Removal delay item 5; MCL Events). */
+  configChanged(before: string | null, push: { to: string; doc: Doc }[]): void {
+    const after = this.h.config();
+    if ((before === null) === (after === null)) return;
+    for (const r of this.pending) {
+      if (after !== null) { if (!this.m("rnNoNoticeOnHeld")) this.announce("held", r, push); }
+      else { if (!this.m("rnResumedKeepsDelay")) r.effectiveAt = iso(this.h.now() + REMOVAL_DELAY * 1000); this.announce("resumed", r, push); }
     }
   }
 

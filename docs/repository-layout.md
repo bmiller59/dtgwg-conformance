@@ -8,7 +8,7 @@ What each folder holds, in more detail than the README's folder overview. Every 
 
 | Path | What it holds |
 |---|---|
-| `vectors/` | The test vectors (JSON), one file per group, generated. `vectors/ceremony-scenarios/` holds the ceremony scenarios; `vectors/bh-hcp/` holds the behavioural HCP scenarios (docs/42, docs/43, docs/44, docs/45, docs/46, docs/47); `vectors/imported/` holds task-force fixtures copied unchanged (checksums in `vectors/imported/PROVENANCE.json`). |
+| `vectors/` | The test vectors (JSON), one file per group, generated. `vectors/ceremony-scenarios/` holds the ceremony scenarios; `vectors/bh-hcp/` holds the behavioural HCP scenarios (docs/42, docs/43, docs/44, docs/45, docs/46, docs/47, docs/48); `vectors/imported/` holds task-force fixtures copied unchanged (checksums in `vectors/imported/PROVENANCE.json`). |
 | `vectors-src/` | Hand-written generator inputs and the vector id ledger (`id-ledger.json`). |
 | `schema/` | JSON Schema for the vector and scenario formats. |
 | `exceptions/` | Recorded differences (`exceptions.json`), each with a reason, an owner and an expiry date; flaky vectors (`quarantine.json`). |
@@ -37,6 +37,7 @@ What each folder holds, in more detail than the README's folder overview. Every 
 | [docs/README.md](README.md) | The documentation index, with reading paths. |
 | [docs/community/](community/index.md) | The way in for contributors. |
 | [platforms.md](../platforms.md) | The platforms measured, their role and adapters. |
+| [docs/49-hcp-coverage.md](49-hcp-coverage.md) | What the HCP vectors cover, as separate measures, and what they do not show. |
 | [docs/37-vector-completeness.md](37-vector-completeness.md) | The completion vectors and how their coverage is measured. |
 | [docs/38-vector-record.md](38-vector-record.md) | The vector record fields, and the mode and reach vocabulary. |
 | [docs/tf-alignment.md](tf-alignment.md) | How the suite uses the Trust Tasks repository and how to check it. |

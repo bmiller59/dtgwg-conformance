@@ -32,7 +32,7 @@ Vector `HCP-REST-001` (suite `vectors/hcp`, file `hcp-rest.json`, group `HCP-RES
 
 ## 3. The reference provider (the oracle) and what the scenarios show
 
-The HCP provider role has an independent oracle: `src/adapters/reference/hcp-provider.ts` is a pure TypeScript model of the provider, and `hcp-reference.ts` wraps it as the provider slot `P` and as the control routes the two harness actors call, so every FC-HCP scenario runs in process with no host binary. The model implements only rules that a specification text states; each is cited in the code next to the check (the grant-request, entries-query, entries-create, grants-revoke and grants-revoked specifications under `vectors/imported/hcp`, and the framework SPEC.md).
+The HCP provider role has an independent oracle: `src/adapters/reference/hcp-provider.ts` is a pure TypeScript model of the provider, and `hcp-reference.ts` wraps it as the provider slot `P` and as the control routes the two harness actors call, so every FC-HCP scenario runs in process with no host binary. The model implements only rules that a specification text states; each is cited in the code next to the check (the specifications under `vectors/imported/hcp`, and the framework SPEC.md). It serves every pinned HCP task at the pinned latest version and the older versions the version ladders need, not only the five tasks of the first ceremony (grants/request, entries/query, entries/create, grants/revoke and grants/revoked).
 
 | Rule | Where it is stated |
 |---|---|
