@@ -64,7 +64,7 @@ describe("coverage page with run records", () => {
     mkdirSync(join(t.dir, "kw-upstream-shim-advisory"), { recursive: true });
     mkdirSync(join(t.dir, "vti-upstream-community-b"), { recursive: true });
     const res = [{ id: a.id, status: "PASS" }, { id: b.id, status: "SKIP", reason: `type not declared: https://trusttasks.org/spec/${b.source.slug}/${b.source.version}` }];
-    writeFileSync(join(t.dir, "kw-upstream-shim-advisory", "results-advisory.json"), JSON.stringify([{ impl: "keyring-wallet", results: res }, { impl: "keyring-wallet", results: res }]));
+    writeFileSync(join(t.dir, "kw-upstream-shim-advisory", "results-advisory.json"), JSON.stringify([{ impl: "openvti-keyring", results: res }, { impl: "openvti-keyring", results: res }]));
     return t;
   };
   it("adds a row per run folder with the types that ran, never counts a SKIP, names empty folders, and stays public-safe", () => {
@@ -76,7 +76,7 @@ describe("coverage page with run records", () => {
       const page = buildCoveragePage(ROOT, t.dir);
       const row = page.split("\n").find((l) => l.startsWith("| `kw-upstream-shim-advisory`"))!;
       const c = row.split("|").map((x) => x.trim());
-      assert.equal(c[2], "keyring-wallet");
+      assert.equal(c[2], "openvti-keyring");
       assert.equal(c[3], "2"); assert.equal(c[4], "1"); assert.equal(c[5], "1");
       assert.equal(c[c.length - 2], "1");
       assert.match(page, /Folders present with no recorded result yet: `vti-upstream-community-b`/);

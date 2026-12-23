@@ -9,7 +9,7 @@ import { ReferenceAdapter } from "../src/adapters/reference/reference.ts";
 import { vtcEssential } from "../src/adapters/vti/adapter.ts";
 import { vtaEssential } from "../src/adapters/vti-inprocess/adapter.ts";
 import { EMIT_ESSENTIAL } from "../src/adapters/vti-emit/adapter.ts";
-import { capabilities as kwCapabilities, kwEssential } from "../src/adapters/keyring-wallet/shim.ts";
+import { capabilities as kwCapabilities, kwEssential } from "../src/adapters/openvti-keyring/shim.ts";
 import { WITNESS_ESSENTIAL, WitnessServerAdapter } from "../src/adapters/witness-server/adapter.ts";
 import { resolveEssential } from "../src/runner/essential.ts";
 import type { EssentialRecord } from "../src/runner/essential.ts";
@@ -68,7 +68,7 @@ describe("VTI states its essential governance", () => {
   });
 });
 
-describe("keyring-wallet states its essential governance", () => {
+describe("openvti-keyring states its essential governance", () => {
   const build = { commit: "abc123456", bifoldCommit: "def456789", walletTypes: ["https://trusttasks.org/spec/vrc/relationships/propose/0.1"], consent: true };
   it("the wallet's person decides alone: fixed rule, a set of one, k = 1, cited at the measured commit; GOV-FIXED and single-party at a glance", () => {
     const e = kwCapabilities(build).governance?.essential;

@@ -3,11 +3,11 @@
 // results/platform-run-map.json, never by guessing from its name: a folder that is not in the map is reported and read for nothing.
 import { existsSync, readFileSync } from "node:fs";
 
-export type PlatformId = "vti" | "keyring-wallet";
-export const PLATFORM_IDS: PlatformId[] = ["vti", "keyring-wallet"];
+export type PlatformId = "vti" | "openvti-keyring";
+export const PLATFORM_IDS: PlatformId[] = ["vti", "openvti-keyring"];
 
 export interface RunMapEntry {
-  /** Run folder path relative to the run-records root it is read from (`runs/2026-11-19-final-upstream-keyring-wallet`, `kw-upstream-shim`); every results file below it belongs to the entry. */
+  /** Run folder path relative to the run-records root it is read from (`runs/2026-11-19-final-upstream-openvti-keyring`, `kw-upstream-shim`); every results file below it belongs to the entry. */
   folder: string;
   platform: PlatformId;
   /** What was measured: shim, didcomm, emit, 2l, gap-shim, agent, community, witness-server. */

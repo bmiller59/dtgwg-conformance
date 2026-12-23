@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite. Nothing here has been filed with or sent to any project.
 
-This page records a second look at every vector on which VTI (at its pinned reference) or keyring-wallet (over its stand-in carrier) differs from the suite's expectation: 9 VTI entries and 77 keyring-wallet entries. The order of authority is the specifications first, then VTI where the specifications are silent, then keyring-wallet. For each difference the question was: is the vector right, or is the implementation (or the specification text) the thing to reconsider? A vector is never changed to make an implementation look better; every classification below rests on quoted specification text.
+This page records a second look at every vector on which VTI (at its pinned reference) or openvti-keyring (over its stand-in carrier) differs from the suite's expectation: 9 VTI entries and 77 openvti-keyring entries. The order of authority is the specifications first, then VTI where the specifications are silent, then openvti-keyring. For each difference the question was: is the vector right, or is the implementation (or the specification text) the thing to reconsider? A vector is never changed to make an implementation look better; every classification below rests on quoted specification text.
 
 ## Result in one paragraph
 
@@ -15,7 +15,7 @@ This page records a second look at every vector on which VTI (at its pinned refe
 - **C** the specification text is itself open or inconsistent between documents; this is a question for the task force.
 - **D** an artefact of the adapter or the stand-in carrier.
 
-| Class | VTI | keyring-wallet | Total |
+| Class | VTI | openvti-keyring | Total |
 |---|---|---|---|
 | A | 7 | 47 | 54 |
 | B | 1 | 20 | 21 |
@@ -38,7 +38,7 @@ A later pass re-read the vectors themselves against the specification text (the 
 
 | Verdict | Vectors | What changed |
 |---|---|---|
-| Narrowed (the error reply is a SHOULD) | ENV-006 to 009, ENV-011, ID-001, ID-002, LIF-002, LIF-003, CTRL-001 to 003, ERR-004, PRF-101, 102, 104 to 106, the TIME rejection rows, DUP-002, 003, 005, 009, 010 and the item 11 rows, DIS-010, 011, 017, VRC-PRO-004 to 006, 014, 015, CEX-019, 020, 031, 036 | `errorReply: "should"`: no reply is an advisory, a wrong code in a sent reply still fails. The keyring-wallet rows of these ids, which excused "no error reply" as class B, are now the framework's own SHOULD and no longer differences. ENV-010 stays as it was (SPEC.md:756) |
+| Narrowed (the error reply is a SHOULD) | ENV-006 to 009, ENV-011, ID-001, ID-002, LIF-002, LIF-003, CTRL-001 to 003, ERR-004, PRF-101, 102, 104 to 106, the TIME rejection rows, DUP-002, 003, 005, 009, 010 and the item 11 rows, DIS-010, 011, 017, VRC-PRO-004 to 006, 014, 015, CEX-019, 020, 031, 036 | `errorReply: "should"`: no reply is an advisory, a wrong code in a sent reply still fails. The openvti-keyring rows of these ids, which excused "no error reply" as class B, are now the framework's own SHOULD and no longer differences. ENV-010 stays as it was (SPEC.md:756) |
 | Gated on a declared window | DUP-005, TIME-101, TIME-105 | `window:declared`; SKIP where neither the implementation nor the runner states a window (the profile pin is never used) |
 | Input changed | BND-004, BND-007, VRC-PRO-007, TD-001 to 006, WSH-007, WSH-012, WSH-024, PP-ACL-020, PP-AUT and TL-INV DID inputs | The BND tamper step changes /threadId; the TD vectors assert acceptance without the profile receipt digest; no base16 share; nested proof and altered initiating document under `payload.ext`; WSH-012 is also altered; a member described as a DID gets a DID |
 | Gated | BND-002, DIS-013 | BND-002 needs `optional:transportIdentity` (the mapping is deployment-defined, binding 0.3 spec.md:129) and its statuses are advisory; DIS-013 runs against discovery 0.4 only |
@@ -50,12 +50,12 @@ A later pass re-read the vectors themselves against the specification text (the 
 
 Each surface was re-run with the reviewed vectors and compared, vector by vector, with the previous run on the same surface (core, plus plain, non-attested and AP parts where they apply; the live VTI service was not re-run). Only these results move; every other vector keeps its status.
 
-- **keyring-wallet (all three surfaces).** Now PASS, and their KNOWN-FAIL entries now report as stale: CTRL-001 to 003, ENV-006 to 009, ERR-004, LIF-003, VRC-PRO-004 to 006, 014, 015 (the missing error reply is the framework's SHOULD) and CEX-019, 020. CEX-023 and WSH-017 become CLARIFY. The entries of DUP-103, 104, 105, 106, 109 (shim and DIDComm v1) and TD-001 to 005 (all three surfaces) excuse a failure line that no longer occurs (a missing error reply is now an advisory; the TD vectors no longer assert the receipt digest), so they report FAIL until the entries are edited; the wallet's behaviour there is unchanged.
+- **openvti-keyring (all three surfaces).** Now PASS, and their KNOWN-FAIL entries now report as stale: CTRL-001 to 003, ENV-006 to 009, ERR-004, LIF-003, VRC-PRO-004 to 006, 014, 015 (the missing error reply is the framework's SHOULD) and CEX-019, 020. CEX-023 and WSH-017 become CLARIFY. The entries of DUP-103, 104, 105, 106, 109 (shim and DIDComm v1) and TD-001 to 005 (all three surfaces) excuse a failure line that no longer occurs (a missing error reply is now an advisory; the TD vectors no longer assert the receipt digest), so they report FAIL until the entries are edited; the wallet's behaviour there is unchanged.
 - **VTI agent service in process.** BND-004, BND-007 and CEX-001 now pass and PP-AUT-015 (Tier 2) passes with a DID input: their entries report as stale. CEX-023 becomes CLARIFY (it was KNOWN-FAIL).
 - **VTI community service in process.** PP-ACL-020, PP-POL-004, 026 and 047 pass on the attested profile (their entries report as stale) and TL-INV-004 passes. BND-002 is SKIP, not offered (the door reads no bearer, so it declares no transport identity): its entry has nothing left to excuse.
 - **The reference adapter** is unchanged on every tier (Tier 1: 234 PASS, 62 CLARIFY, 3 SKIP); WSH-017 is the one vector that moved, to CLARIFY on the candidate channel.
 
-The class of the keyring-wallet ENV-010 entry (B: no reply to an unrecognised type) is a decision for the project owner: SPEC.md:756 puts the error reply inside the MUST for a known slug at another MAJOR version, so class A or D may fit better than B; the entry is not edited here.
+The class of the openvti-keyring ENV-010 entry (B: no reply to an unrecognised type) is a decision for the project owner: SPEC.md:756 puts the error reply inside the MUST for a known slug at another MAJOR version, so class A or D may fit better than B; the entry is not edited here.
 
 ## VTI
 
@@ -67,7 +67,7 @@ The class of the keyring-wallet ENV-010 entry (B: no reply to an unrecognised ty
 
 For the first row, VTI's choice is deliberate and VTI is the working reference, so the question goes to the task force (may a failed DID resolution be answered `permissionDenied`?), and the vectors do not change. The framework already handles the enumeration risk in the error message ("the reason a signature failed beyond the fact that it did" may not be said), not in the code.
 
-## keyring-wallet (over a stand-in carrier, not the real wire)
+## openvti-keyring (over a stand-in carrier, not the real wire)
 
 | Group | Vectors | What they test | Basis | What the wallet does | Class |
 |---|---|---|---|---|---|
@@ -99,9 +99,9 @@ Later runs recorded further differences. They were not part of the 86 above; the
 
 | Run | Differences | Class A (differs from the spec text) | Class B (vector reads more than the text says) | Class C (spec open) | Class D (stand-in artefact) |
 |---|---|---|---|---|---|
-| keyring-wallet, wider run: 23 new | 23 | 22 (21 witness-share and related vectors that fail on the same proof-identifier rule as the issue rows; DUP-006, a resend after a restart is executed again) | 0 | 0 | 1 (DUP-103, the stand-in carrier sends no sender) |
+| openvti-keyring, wider run: 23 new | 23 | 22 (21 witness-share and related vectors that fail on the same proof-identifier rule as the issue rows; DUP-006, a resend after a restart is executed again) | 0 | 0 | 1 (DUP-103, the stand-in carrier sends no sender) |
 | VTI, agent handlers in process: 17 | 17 | 9 (ID-002, ID-004, BND-002 refusal addressed to the in-band issuer; PRF-010, 011, 029 proof path; CEX-004 sealed bundle; PRF-008, 019 known gap of the shared proof library) | 8 (PRF-103, CEX-010, DUP-001, DUP-004, BND-005 profile differences; CEX-001, BND-004 step 5, BND-007 step 5 are suite over-assertions) | 0 | 0 |
-| keyring-wallet, credential-exchange query run: 4 new | 4 | 1 (CEX-022, a deferred query is not answered `consentRequired`) | 3 (CEX-019, CEX-020 silent rejection of a malformed query, the cause of CTRL-001; CEX-023 no `noMatch` reply, which the text expects but does not require) | 0 | 0 |
+| openvti-keyring, credential-exchange query run: 4 new | 4 | 1 (CEX-022, a deferred query is not answered `consentRequired`) | 3 (CEX-019, CEX-020 silent rejection of a malformed query, the cause of CTRL-001; CEX-023 no `noMatch` reply, which the text expects but does not require) | 0 | 0 |
 | VTI, agent handlers in process, credential-exchange query run: 3 new | 3 | 3 (CEX-022, CEX-027: the DCQL form of a type query gathers nothing, so nothing is deferred; CEX-023: no match is answered `taskFailed`, not `noMatch`) | 0 | 0 | 0 |
 | VTI, agent handlers in process (9) and community service in process (1), coverage vectors, proposed channel, advisory: 10 new | 10 | 10 (CB-AA-028, 029, 035, 036, 037, 038, 040, CB-SD-017, CB-RM-009 on the agent surface; CB-RM-006 on the community surface: the task lists its own `notFound` or `notAMember` code for a missing object, and VTI answers `taskFailed` with `details.reason` `not_found`. Each vector accepts the task's code or `permissionDenied` and VTI answered neither.) | 0 | 0 | 0 |
 | VTI, agent handlers in process (CB-CS-004, CB-CS-010) and community service in process (CX-MB-040), coverage vectors, proposed channel, advisory: 3 new | 3 | 3 (CB-CS-004: an unknown step-up challenge is answered `taskFailed`, where the task lists `auth/step-up/approve-response:challengeUnknown`; CB-CS-010: an unknown consent challenge is answered `malformedRequest`, where the task lists `consent/decision:challengeMismatch`; CX-MB-040: a payload with an unknown top-level member is answered `internalError`, where the task's closed payload schema and SPEC.md 7.2 item 2 call for `malformedRequest`. Each vector accepts the task's code or `permissionDenied` (CX-MB-040: `malformedRequest` or `permissionDenied`) and VTI answered neither. For CX-MB-040 the recorded result holds the code only, and the cause of the `internalError` after the accepted payload is not claimed.) | 0 | 0 | 0 |
@@ -116,8 +116,8 @@ Entries in [exceptions/exceptions.json](../exceptions/exceptions.json) by implem
 
 | Implementation key | Entries | A | B | C | D | Not classed | Unacknowledged |
 |---|---|---|---|---|---|---|---|
-| `keyring-wallet` | 82 | 51 | 1 | 0 | 9 | 21 | 82 |
-| `keyring-wallet-witness-server` | 9 | 9 | 0 | 0 | 0 | 0 | 9 |
+| `openvti-keyring` | 82 | 51 | 1 | 0 | 9 | 21 | 82 |
+| `openvti-keyring-witness-server` | 9 | 9 | 0 | 0 | 0 | 0 | 9 |
 | `verifiable-trust-infrastructure` | 10 | 8 | 1 | 1 | 0 | 0 | 10 |
 | `verifiable-trust-infrastructure-inprocess` | 29 | 21 | 6 | 0 | 0 | 2 | 29 |
 | `verifiable-trust-infrastructure-vtc-inprocess` | 25 | 22 | 1 | 0 | 0 | 2 | 25 |
@@ -135,4 +135,4 @@ The earlier hand-typed totals here (129 entries, A 89, B 28, C 3, D 9) were stal
 
 ## What this does and does not show
 
-This is a reading of specification text against two implementations. It does not judge either implementation as a whole. The four vectors that became CLARIFY (PRF-021, 027, 031, 033) were re-run afterwards on every surface that reaches them: keyring-wallet moved four vectors from KNOWN-FAIL to CLARIFY; VTI in process moved the same four from PASS to CLARIFY (CLARIFY is reported whatever the observation, and never gates); the live VTI service does not reach them and is unchanged. The raw per-run records are in `<results dir>/runs/`.
+This is a reading of specification text against two implementations. It does not judge either implementation as a whole. The four vectors that became CLARIFY (PRF-021, 027, 031, 033) were re-run afterwards on every surface that reaches them: openvti-keyring moved four vectors from KNOWN-FAIL to CLARIFY; VTI in process moved the same four from PASS to CLARIFY (CLARIFY is reported whatever the observation, and never gates); the live VTI service does not reach them and is unchanged. The raw per-run records are in `<results dir>/runs/`.

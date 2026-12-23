@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The onboarding and vetting-directory ceremonies (docs/30): groups FC-MBR and FC-IDV between a member and a community. Here both sides are the suite's reference oracle
 // (src/adapters/reference/join-reference.ts): the oracle pair completes every scenario, and each deliberate mutant of the community makes the scenario meant to catch it end
-// `failed`, so no scenario passes vacuously. Runs of the real platforms (keyring-wallet with VTI's community service) are recorded outside the repository and are never part of
+// `failed`, so no scenario passes vacuously. Runs of the real platforms (openvti-keyring with VTI's community service) are recorded outside the repository and are never part of
 // this test. Never a statement about a platform, never a conformance count.
 import assert from "node:assert/strict";
 import { join } from "node:path";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Authoring source of the ballot-cast group (docs/32): a voter's client (keyring-wallet, `K`) sends the cast its agent built (voting/ballot/cast 0.1) to the election's ballot box (VTI's vti-voting-service, `B`) over the box's HTTPS door and keeps the receipt.
+// Authoring source of the ballot-cast group (docs/32): a voter's client (openvti-keyring, `K`) sends the cast its agent built (voting/ballot/cast 0.1) to the election's ballot box (VTI's vti-voting-service, `B`) over the box's HTTPS door and keeps the receipt.
 // The voter's agent (vta/pcs/voter and vta/pcs/vote) and the community's ticket issuance are stand-ins (class D): the cast is built by the platform's own voting library or by the oracle's model. Imported by scripts/generate-ceremony-scenarios.ts.
 // Channel `proposed`; the result is evidence of kind complete-ceremony, never a conformance count.
 import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scenario.ts";

@@ -12,7 +12,7 @@ import { cited } from "../../adapter/contract.ts";
 import type { Capabilities, EssentialGovernance, NotOfferedEntry } from "../../adapter/contract.ts";
 
 export const KEYRING_NAME = "keyring-hcp-emit";
-export const KEYRING_IMPLEMENTATION = "keyring (tessero-keyring)";
+export const KEYRING_IMPLEMENTATION = "keyring (openvti-keyring)";
 export const SPEC = "https://trusttasks.org/spec/";
 const H = (t: string): string => `${SPEC}hcp/${t}`;
 const HC = "packages/core/src/modules/connected-agents/hcp";
@@ -68,7 +68,7 @@ export const KEYRING_ESSENTIAL: EssentialGovernance = { source: "unreadable", re
 
 export function keyringCapabilities(b: KeyringBuild): Capabilities {
   const emitted = new Set(b.emits);
-  const evidence = `keyring ${b.commit} (${b.ref}), tessero-keyring source read at that commit (${HC}); HCP specifications of dtgwg-trust-tasks-tf ${b.tfCommit.slice(0, 8)}`;
+  const evidence = `keyring ${b.commit} (${b.ref}), openvti-keyring source read at that commit (${HC}); HCP specifications of dtgwg-trust-tasks-tf ${b.tfCommit.slice(0, 8)}`;
   const absent: Record<string, string> = {};
   const unbuilt: Record<string, string> = {};
   const unclassified: string[] = [];

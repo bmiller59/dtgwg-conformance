@@ -25,7 +25,7 @@ const sessionSend = (ver = "0.2", who = "A", id = "ses", over: Record<string, un
   from: who,
   ...more,
 });
-/** The submit request of party `who` on the session `id`, carrying the presentation captured as `vp<id>`. The envelope is signed for assertionMethod, the purpose the keyring-wallet witness's own signer and verifier use. */
+/** The submit request of party `who` on the session `id`, carrying the presentation captured as `vp<id>`. The envelope is signed for assertionMethod, the purpose the openvti-keyring witness's own signer and verifier use. */
 const submitSend = (ver = "0.2", who = "A", id = "ses", sub = "sub", over: Record<string, unknown> = {}, more: Partial<Send> = {}): Send => ({
   document: { id: `$id(${sub})`, threadId: `$id(${id})`, type: SUBMIT(ver), issuer: `$${who}`, recipient: "$iut", issuedAt: "$now+0s", payload: { vp: `$capJson(vp${id})` }, ...over },
   sign: { as: who, purpose: "assertionMethod" },

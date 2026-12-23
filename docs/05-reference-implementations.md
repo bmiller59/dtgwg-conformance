@@ -2,20 +2,20 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-> **Historical platform.** "keyring" now means tessero-keyring ([docs/41](41-keyring-hcp-emit.md)). This page describes the earlier keyring-wallet (an archived repository; keyring-wallet `62af4d2d4`, bifold `7e14c5124`) as it was measured; its figures are dated history and are not figures for tessero-keyring.
+> **Historical platform.** "keyring" now means openvti-keyring ([docs/41](41-keyring-hcp-emit.md)). This page describes the earlier adapters' measurements, taken at commits of the predecessor repository (predecessor `62af4d2d4`, bifold `7e14c5124`) as it was measured; its figures are dated history and are not figures for openvti-keyring.
 
-**Read this first.** This document is a **best-effort reading of source code**, except section 2.3, which holds measured results of the keyring-wallet adapter. No live peer was involved. Statements carry a confidence mark. Both implementations are actively developed and may already differ from what is described. **Each maintainer should review their own section before this document is shared outside the project.** Findings are stated factually and cite code so they can be checked or refuted; they are not a verdict on either project.
+**Read this first.** This document is a **best-effort reading of source code**, except section 2.3, which holds measured results of the openvti-keyring adapter. No live peer was involved. Statements carry a confidence mark. Both implementations are actively developed and may already differ from what is described. **Each maintainer should review their own section before this document is shared outside the project.** Findings are stated factually and cite code so they can be checked or refuted; they are not a verdict on either project.
 
 ## 0. Why these two, and what "model" means
 
 The suite uses two existing implementations as the models that new implementations are brought up to:
 
 - **VTI**, the Verifiable Trust Infrastructure (Rust): the server side, with a trust agent (VTA) and a community service (VTC). Strongest on the framework's consumer pipeline.
-- **keyring-wallet** (TypeScript, React Native): an independent wallet client and peer, the only one of the three that already speaks the VRC issue and witness-share ceremonies on the wire.
+- **openvti-keyring** (TypeScript, React Native): an independent wallet client and peer, the only one of the three that already speaks the VRC issue and witness-share ceremonies on the wire.
 
 "Model" means: where the suite needs a concrete behaviour that the specifications leave open or state loosely, the suite looks first at how these two behave when they agree, then at the specification. It does **not** mean "whatever they do is correct". Where either accepts something the specification refuses, the suite encodes the specification's behaviour and records the implementation as KNOWN-FAIL (document 04, section 8). Where the two disagree, the suite flags the item and asks the specification (CLARIFY).
 
-| | VTI | keyring-wallet |
+| | VTI | openvti-keyring |
 |---|---|---|
 | Commit examined | `62ce9ca22` | `d0e4e770`; trust-task code is in its `bifold` submodule at `a9babcf13` |
 | Date examined | 2026-11-12 | 2026-11-12 |
@@ -103,7 +103,7 @@ Not offered by VTI (skip reason says so): the `vrc/relationships` tasks, witness
 
 The figures in this paragraph are historical (on the 391- and 384-vector sets, 2026-11-15; superseded by the final2 runs, whose figures are generated in Coverage and on results/platforms/vti.md). Final merge (391-vector set, `<results dir>/runs/2026-11-15-final-vti-inprocess/`, `...-final-vtc-inprocess/`, `...-final-vti-emit/`): VTA in process Tier 1 83 / 18 / 277 / 13 / 0 (114 run; PRF-002, PRF-004 and DUP-006 are new, the seven CEX-033 to 039 are SKIP), VTC in process (the live adapter against VTI's MockVtc) 73 / 18 / 287 / 13 / 0 (104 run), plain 135 and 149 run, emit 47 and emit-more 22 PASS. Re-run 2026-11-15 on the 384-vector set (`<results dir>/runs/2026-11-15-vti-inprocess-query/`, same host binary; Tier 1 80 / 18 / 273 / 13 / 0, 111 run): the agent is the holder of `credential-exchange/query` and `offer` 0.1. The adapter makes it hold a credential through its own `credential-exchange/issue` handler and counts deferrals with its own `credential-exchange/pending/list`. Query payload checks pass (CEX-019 to 021) and the offer schema passes (CEX-028). The query handler reads DCQL `meta.type_values` as a flat list of strings, so a type query in the DCQL form (an array of string arrays) gathers nothing and is answered `taskFailed` (`not_found`), where the text asks for a deferral with `consentRequired` (CEX-022), `noMatch` (CEX-023), or a deferral of an unsigned query (CEX-027); class A, one draft issue, not filed. An offer it cannot accept is declined `permissionDenied` when no holder identifier is configured (CEX-029, CLARIFY: the text is a SHOULD). Not offered: inbound `request` 0.1 (the agent sends it; the community service dispatches it), `task-consent/granted` 0.1 (sent only) and `decision` 0.1 (0.2 only). Not reachable honestly in process: pre-trusted verifiers (start-up configuration) and an approved presentation (pushed over a mediator).
 
-## 2. keyring-wallet
+## 2. openvti-keyring
 
 Paths below are in the `bifold` submodule at `a9babcf13` under `packages/core/src/modules/trust-tasks/` unless stated, and are abbreviated as `tt/`.
 
@@ -122,7 +122,7 @@ Paths below are in the `bifold` submodule at `a9babcf13` under `packages/core/sr
 
 ### 2.2 Specific caveats and differences
 
-| # | Item | What the suite does | Action for keyring-wallet | Confidence |
+| # | Item | What the suite does | Action for openvti-keyring | Confidence |
 |---|---|---|---|---|
 | K1 | **Default proof policy is `acceptUnverified`** (`TrustTasksService.ts` near line 104). Only `issue` and `witness-share` install a verifier (`issueProofPolicy`, `ceremony.ts` near 1467). | Vectors expect proof failures to be refused everywhere a proof is present. Wherever the default applies, those vectors are expected to FAIL (KNOWN-FAIL with this reason). A verify path that, with no required purpose, falls back to the first signing verification method (`documentProof.ts` near 451) would also fail PRF-007..010; **not yet confirmed on the ceremony legs**. | Install a verifying policy as the module default; pass the required purpose on every verify. | H (policy); M (fallback) |
 | K2 | **No duplicate-execution record and no acceptance window** (deliberate: an offline mailbox can deliver late; `TrustTasksService.ts` near 69 to 81; freshness skew 5 min versus the suite's 60 s) | The Tier 1 duplicate vectors (DUP-001 to 006 and the imported rows) and the declared-window stale vectors (TIME-101, 105) stay gating; DUP-007 and 008 are CLARIFY and the window-pinning TIME rows are Tier 2 `profile-window`. Recorded KNOWN-FAIL with the reason. The vectors are not weakened. Idempotence today is only by credential digest on store (`ceremony.ts` near 1578 to 1588) plus a sender-side query. | Add a digest record bounded by the framework's retention rule (`issuedAt` plus max age plus skew, clamped to the horizon) rather than a window counted from mailbox pickup; a late-delivered document is then `expired` rather than executed. | H |
@@ -139,7 +139,7 @@ Paths below are in the `bifold` submodule at `a9babcf13` under `packages/core/sr
 
 ### 2.3 Measured results (logic over a shim carrier)
 
-Source: `<results dir>/runs/2026-11-15-kw-shim-wider/` (the wider run, re-run after the vector review; the earlier `<results dir>/runs/2026-11-14-kw-shim/` is kept as a dated record) (adapter `src/adapters/keyring-wallet/`). The row measures keyring-wallet's trust-task code over a shim carrier (an in-memory stand-in for the DIDComm message sender and registry, with the process `Date` faked by the shim so the harness can set the clock); it does not exercise the real wire. Wallet runtime `@openvtc/trust-tasks` 0.28.1. The figures that follow are historical (on the 384- and 364-vector sets, 2026-11-15 and 2026-11-14; superseded by the final2 runs, whose figures are generated in Coverage and on results/platforms/keyring-wallet.md). The query run of 2026-11-15 (`<results dir>/runs/2026-11-15-kw-shim-query/`, 384 vectors): Tier 1 PASS 41, KNOWN-FAIL 93, CLARIFY 30, SKIP 220. Wider run of 2026-11-15 against the 364-vector set (reviewed state). Tier 1: PASS 39, KNOWN-FAIL 89, CLARIFY 28, SKIP 208 (70 of them the RCPT group: `receiptVerify` not declared), 8 advisories. The earlier run of 2026-11-14 was 35 / 22 / 230 / 77 (PASS / CLARIFY / SKIP / KNOWN-FAIL); the rows below describe the earlier run's reach and differences, and the wider run adds witness-share (the K5 proof-identifier rule applies there too), ID-002 and DUP-006. The vector review ([results/vector-review.md](../results/vector-review.md)) moved PRF-021, 027, 031 and 033 from KNOWN-FAIL to CLARIFY. No Tier 2 vector applies (attested is not claimed).
+Source: `<results dir>/runs/2026-11-15-kw-shim-wider/` (the wider run, re-run after the vector review; the earlier `<results dir>/runs/2026-11-14-kw-shim/` is kept as a dated record) (adapter `src/adapters/openvti-keyring/`). The row measures openvti-keyring's trust-task code over a shim carrier (an in-memory stand-in for the DIDComm message sender and registry, with the process `Date` faked by the shim so the harness can set the clock); it does not exercise the real wire. Wallet runtime `@openvtc/trust-tasks` 0.28.1. The figures that follow are historical (on the 384- and 364-vector sets, 2026-11-15 and 2026-11-14; superseded by the final2 runs, whose figures are generated in Coverage and on results/platforms/openvti-keyring.md). The query run of 2026-11-15 (`<results dir>/runs/2026-11-15-kw-shim-query/`, 384 vectors): Tier 1 PASS 41, KNOWN-FAIL 93, CLARIFY 30, SKIP 220. Wider run of 2026-11-15 against the 364-vector set (reviewed state). Tier 1: PASS 39, KNOWN-FAIL 89, CLARIFY 28, SKIP 208 (70 of them the RCPT group: `receiptVerify` not declared), 8 advisories. The earlier run of 2026-11-14 was 35 / 22 / 230 / 77 (PASS / CLARIFY / SKIP / KNOWN-FAIL); the rows below describe the earlier run's reach and differences, and the wider run adds witness-share (the K5 proof-identifier rule applies there too), ID-002 and DUP-006. The vector review ([results/vector-review.md](../results/vector-review.md)) moved PRF-021, 027, 031 and 033 from KNOWN-FAIL to CLARIFY. No Tier 2 vector applies (attested is not claimed).
 
 | Area | Result |
 |---|---|
@@ -153,11 +153,11 @@ Source: `<results dir>/runs/2026-11-15-kw-shim-wider/` (the wider run, re-run af
 | CEX, query 0.1 | reached in `<results dir>/runs/2026-11-15-kw-shim-query/` through the wallet's own `handleInboundCredentialExchangeQuery` (credential store, prompt store and `respondToCredentialExchangeQuery`): a query naming no type finds nothing (CEX-021 pass), an unsigned query is deferred like a signed one (CEX-027 pass), an approved deferral is presented on the query's thread with its nonce (CEX-026, CLARIFY, expectations met). The wallet sends nothing at all for a malformed query (CEX-019, 020), for no match (CEX-023) or for a deferral (CEX-022, where the text says the verifier is told `consentRequired`); held and not held are therefore indistinguishable (CEX-024, CLARIFY). It has no pre-trusted verifiers (CEX-025 SKIP) |
 | DIS, CER, 2PC, TC, other CEX, RCPT, BND | SKIP: not declared (discovery served is 0.1; the others, including `credential-exchange/offer` and `request` 0.1 and `task-consent/granted` and `decision` 0.1, are not served on the peer leg; no HTTPS surface) |
 
-Plain-task and producer probes (2026-11-15, layer 3a, not core; docs/04 sections 11.7 and 11.8; figures historical, on the 543-vector plain and 183-vector emit sets, 2026-11-15; superseded, current figures in Coverage): VTI handlers in process on the 543 plain-task vectors, 112 ran: 89 PASS, 20 CLARIFY, 3 KNOWN-FAIL (PP-AUT-149, 261, 211, causes not determined), 431 SKIP (`<results dir>/runs/2026-11-15-plain-probe/`). keyring-wallet's own request builders through the producer class: 50 of 183 emit vectors ran (49 PASS, 1 FAIL: EM-PSH-004, the push-gateway registration carries no recipient or issuedAt) and 67 of 75 emit-more vectors ran, all PASS, including the 8 `vtc/join-requests` vectors the wallet emits (`<results dir>/runs/2026-11-15-kw-emit-more/`; re-run on the merged tree in `<results dir>/runs/2026-11-15-integration-keyring-wallet/`, identical). The reference adapter and VTI figures were re-run on the merged tree too (`<results dir>/runs/2026-11-15-integration-reference/`, `...-vti-inprocess/`, identical); the core set then had 361 vectors (CEX-033 to 039 were added at the final merge; current sizes by family and channel are generated in Vector families). Final-merge re-runs: `<results dir>/runs/2026-11-15-final-*` (every figure above reproduced; the plain run is 135 of 543 on the VTA after the vti-reach declarations, 112 before).
+Plain-task and producer probes (2026-11-15, layer 3a, not core; docs/04 sections 11.7 and 11.8; figures historical, on the 543-vector plain and 183-vector emit sets, 2026-11-15; superseded, current figures in Coverage): VTI handlers in process on the 543 plain-task vectors, 112 ran: 89 PASS, 20 CLARIFY, 3 KNOWN-FAIL (PP-AUT-149, 261, 211, causes not determined), 431 SKIP (`<results dir>/runs/2026-11-15-plain-probe/`). openvti-keyring's own request builders through the producer class: 50 of 183 emit vectors ran (49 PASS, 1 FAIL: EM-PSH-004, the push-gateway registration carries no recipient or issuedAt) and 67 of 75 emit-more vectors ran, all PASS, including the 8 `vtc/join-requests` vectors the wallet emits (`<results dir>/runs/2026-11-15-kw-emit-more/`; re-run on the merged tree in `<results dir>/runs/2026-11-15-integration-openvti-keyring/`, identical). The reference adapter and VTI figures were re-run on the merged tree too (`<results dir>/runs/2026-11-15-integration-reference/`, `...-vti-inprocess/`, identical); the core set then had 361 vectors (CEX-033 to 039 were added at the final merge; current sizes by family and channel are generated in Vector families). Final-merge re-runs: `<results dir>/runs/2026-11-15-final-*` (every figure above reproduced; the plain run is 135 of 543 on the VTA after the vti-reach declarations, 112 before).
 
 ## 3. Differences between the two
 
-| Topic | VTI | keyring-wallet |
+| Topic | VTI | openvti-keyring |
 |---|---|---|
 | Duplicate record | durable, digest-keyed, claim then settle | none by design; digest idempotence on stored credential only |
 | Acceptance window | 10 min, 60 s skew, 30 d horizon | no max age; 5 min skew |
@@ -191,15 +191,15 @@ Authority order: the specifications come first, the existing VTI implementation 
 | VTI | Discovery answered to signed callers only | DIS-015 | 1 (CLARIFY) | The specification does not oblige an answer to an unsigned query: CLARIFY, not gating | H |
 | VTI | No settable clock | TIME, DUP, ceremony vectors that need clock control | 1 | `clockFree` and rebase mode: those vectors are SKIP with a reason, never PASS | H |
 | VTI | (none for VRC, which is SKIP) | | | | H |
-| keyring-wallet | Duplicate record plus retention rule | DUP-001..008; TIME-101, 105 (stale) | 1 | KW adds | H |
-| keyring-wallet | Default verifying proof policy; pass required purpose | PRF-007..010 where default applies | 1 | KW changes | H (policy) / M (fallback) |
-| keyring-wallet | Answer unrecognised types | ENV-010 | 1 | KW adds | M |
-| keyring-wallet | Sign replies and errors; whole-second `issuedAt` | RSP-004/005, ERR signed | 2 | KW adds | H |
-| keyring-wallet | `authentication` purpose on operational legs | PRF-103 | 2 (`attested`) | KW changes | H |
-| keyring-wallet | Envelope issuer and proof under the connection identifier | ID-003, PRF-010 | 2 (PRF-010 at 1) | KW changes | H |
-| keyring-wallet | Receipts and propose answers signed; holds answered with `next-step` (`continuation: resubmit` where there is no status task) | VRC-PRO/ISS Tier 2 | 2 | KW adds | H |
-| keyring-wallet | Specify witness-share upstream | WSH-001 to 005, 013, 017, 025 | 2 (`profile-witness-share`) | joint | H |
-| keyring-wallet | Vetting and membership weak accept paths | future groups | 1 | KW changes | M |
+| openvti-keyring | Duplicate record plus retention rule | DUP-001..008; TIME-101, 105 (stale) | 1 | KW adds | H |
+| openvti-keyring | Default verifying proof policy; pass required purpose | PRF-007..010 where default applies | 1 | KW changes | H (policy) / M (fallback) |
+| openvti-keyring | Answer unrecognised types | ENV-010 | 1 | KW adds | M |
+| openvti-keyring | Sign replies and errors; whole-second `issuedAt` | RSP-004/005, ERR signed | 2 | KW adds | H |
+| openvti-keyring | `authentication` purpose on operational legs | PRF-103 | 2 (`attested`) | KW changes | H |
+| openvti-keyring | Envelope issuer and proof under the connection identifier | ID-003, PRF-010 | 2 (PRF-010 at 1) | KW changes | H |
+| openvti-keyring | Receipts and propose answers signed; holds answered with `next-step` (`continuation: resubmit` where there is no status task) | VRC-PRO/ISS Tier 2 | 2 | KW adds | H |
+| openvti-keyring | Specify witness-share upstream | WSH-001 to 005, 013, 017, 025 | 2 (`profile-witness-share`) | joint | H |
+| openvti-keyring | Vetting and membership weak accept paths | future groups | 1 | KW changes | M |
 
 ## 5. Interop gotchas (details in the suite's vectors)
 
@@ -221,7 +221,7 @@ Each is a place where two correct-looking implementations disagree.
 
 ## 6. Recommended review
 
-Before this document leaves the project: the VTI maintainers should review section 1 and the VTI rows of section 4; the keyring-wallet maintainers section 2 and their rows. Corrections should be recorded with a commit and a confidence mark, and any predicted result that turns out wrong should be fixed here first.
+Before this document leaves the project: the VTI maintainers should review section 1 and the VTI rows of section 4; the openvti-keyring maintainers section 2 and their rows. Corrections should be recorded with a commit and a confidence mark, and any predicted result that turns out wrong should be fixed here first.
 
 ## 7. Measurement setup and other findings
 
@@ -237,9 +237,9 @@ How the adapters reach each platform, and findings that are not a vector result.
 
 **VTI, agent handlers in process.** The host crate (`src/adapters/vti-inprocess/`) builds against VTI's own lock file with the default features plus `test-support`, because VTI's services need the messaging features. It exposes bearer minting, VTI's own proof verifier and a credential count; the adapter reaches the agent's door over loopback HTTP.
 
-**keyring-wallet.**
+**openvti-keyring.**
 
 - A malformed, unmatched or deferred `credential-exchange/query` gets no reply. Held and not held are then indistinguishable to the verifier, as the query text asks, but the explicit sentence that a deferred query is answered `consentRequired` (CEX-022) is not met: a class A finding. CEX-019, 020 and 023 are class B: the error reply there is a framework SHOULD, and `noMatch` is expected but not required by the query text.
 - Driven through its own builders as a producer, the wallet sends `push/register` 0.2 without `recipient` and `issuedAt` (one emit FAIL).
 
-**Ceremony receipts across the platforms.** Neither keyring-wallet nor VTI records or verifies `trust-ceremony-receipt` documents, so group RCPT is SKIP for both and only the reference verifier exercises it. keyring-wallet sends the `ceremony` member `{enactment, step}` in its shared-connect flow only; VTI carries the member through routed error responses and ships generated receipt types. The only verifier in the registry is the Rust crate `trust-tasks-ceremony` (a four-valued outcome); TypeScript and Go carry generated types only.
+**Ceremony receipts across the platforms.** Neither openvti-keyring nor VTI records or verifies `trust-ceremony-receipt` documents, so group RCPT is SKIP for both and only the reference verifier exercises it. openvti-keyring sends the `ceremony` member `{enactment, step}` in its shared-connect flow only; VTI carries the member through routed error responses and ships generated receipt types. The only verifier in the registry is the Rust crate `trust-tasks-ceremony` (a four-valued outcome); TypeScript and Go carry generated types only.

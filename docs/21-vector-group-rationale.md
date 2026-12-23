@@ -79,7 +79,7 @@ The audit ([decision 47](decisions/02-specs-tiers-and-channels.md#d47)) classes 
 
 ## 6. Witness-share profile
 
-The profile ([10-witness-share-profile.md](10-witness-share-profile.md)) mirrors keyring-wallet's wire members exactly, because the wallet is the only implementation. Registry-style front matter is used. `targetFrameworkVersion` 0.6.0 matches `witness/session` 0.2. `issuedAt` REQUIRED is a profile choice (the wallet always sets it). `exposure` and `retention` are omitted because the wallet does not determine them. The extended error code follows the registry convention (`vrc/relationships/witness-share:notAccepted`). WSH-008 and WSH-009 are Tier 1 because they follow framework 4.9.4 items 3 and 4 for a consumer relying on a citation. WSH-022 (terminal-to-VWC binding) and WSH-023 stay reserved: 022 needs a rule the profile lists as not made, and 023 has no text.
+The profile ([10-witness-share-profile.md](10-witness-share-profile.md)) mirrors openvti-keyring's wire members exactly, because the wallet is the only implementation. Registry-style front matter is used. `targetFrameworkVersion` 0.6.0 matches `witness/session` 0.2. `issuedAt` REQUIRED is a profile choice (the wallet always sets it). `exposure` and `retention` are omitted because the wallet does not determine them. The extended error code follows the registry convention (`vrc/relationships/witness-share:notAccepted`). WSH-008 and WSH-009 are Tier 1 because they follow framework 4.9.4 items 3 and 4 for a consumer relying on a citation. WSH-022 (terminal-to-VWC binding) and WSH-023 stay reserved: 022 needs a rule the profile lists as not made, and 023 has no text.
 
 ## 7. Ceremony receipts (RCPT)
 

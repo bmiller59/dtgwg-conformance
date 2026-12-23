@@ -8,10 +8,10 @@ A **wire row** is a ceremony row (docs/25, docs/26) in which the participants do
 
 | Part | What it is |
 |---|---|
-| Wallet | keyring-wallet's own `VtaClient`, `VtiMediatorSession` and `VtiMediatorTransport` under the wallet's own jest (`src/adapters/keyring-wallet-vta-wire/wire-host.jest.ts`, `wire-agent.ts`). The ceremony kinds (`acl-grant`, `vault-keep-card`, `step-up-unprompted`, ...) are the same driver the in-process wallet row uses (`src/adapters/keyring-wallet/ceremony-driver.ts`, wire mode), so a scenario means the same thing on both rows. |
+| Wallet | openvti-keyring's own `VtaClient`, `VtiMediatorSession` and `VtiMediatorTransport` under the wallet's own jest (`src/adapters/openvti-keyring-vta-wire/wire-host.jest.ts`, `wire-agent.ts`). The ceremony kinds (`acl-grant`, `vault-keep-card`, `step-up-unprompted`, ...) are the same driver the in-process wallet row uses (`src/adapters/openvti-keyring/ceremony-driver.ts`, wire mode), so a scenario means the same thing on both rows. |
 | Wire | DIDComm v2 authcrypt (`ECDH-1PU+A256KW`, `A256CBC-HS512`), Routing 2.0 `forward`, messagepickup 3.0 live delivery over a bearer WebSocket, the mediator's `affinidi.com/atm/1.0/authenticate` login; the mediator is the kit's image `mediator-buildathon:e6e2c636` (0.48.0). |
 | Agent | the kit's VTA container `vta-buildathon:26d0da81`, with policy enforcement on (the starter's approvals seed). |
-| Compose | one project, one network, started once per run (`src/adapters/keyring-wallet-vta-wire/stack/docker-compose.yml`), torn down at the end. |
+| Compose | one project, one network, started once per run (`src/adapters/openvti-keyring-vta-wire/stack/docker-compose.yml`), torn down at the end. |
 
 ## 2. The adapter
 
@@ -65,7 +65,7 @@ Outcomes of the last batch (ceremony outcomes, never conformance counts): FC-MBR
 
 ## 10. Where the part 3 and part 4 records are counted (integration 5)
 
-The final passes of parts 3 and 4 have their own ceremony rows in `results/ceremony-rows.json`: `wire.kvc` (FC-KVC, the part 3 run) and `wire.mbr` (FC-MBR and FC-IDV in one run, the part 4 final pass), kind `wire`, platform keyring-wallet. Earlier passes, partial re-runs and the rate-limited first pass are kept outside the repository and are not counted (decision D525). The generated ceremony table in results/README.md shows the counts.
+The final passes of parts 3 and 4 have their own ceremony rows in `results/ceremony-rows.json`: `wire.kvc` (FC-KVC, the part 3 run) and `wire.mbr` (FC-MBR and FC-IDV in one run, the part 4 final pass), kind `wire`, platform openvti-keyring. Earlier passes, partial re-runs and the rate-limited first pass are kept outside the repository and are not counted (decision D525). The generated ceremony table in results/README.md shows the counts.
 
 ## 11. The first wire run (2026-11-20), kept as a description
 

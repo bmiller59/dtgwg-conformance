@@ -45,7 +45,7 @@ export class KeyringPairedManager extends HcpActor {
     return {
       ...c,
       name: PAIRED_NAME,
-      implementation: "keyring (tessero-keyring)",
+      implementation: "keyring (openvti-keyring)",
       platform: "keyring",
       version: `${kr.version}; paired row: ${PAIRED_LABEL}; ${c.version}`,
       initiates: [...PAIRED_KINDS],

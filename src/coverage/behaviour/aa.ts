@@ -29,7 +29,7 @@ export const RULES: BehaviourRule[] = [
   // backup (VTC 0.1 and VTA 1.x): a bundle identifier that names nothing the producer may act on
   ...backup("backup/", { abort: "0.1", "complete-export": "0.1", "finalize-import": "0.1", "get-chunk": "0.1", "put-chunk": "0.1" }),
   ...backup("vta/backup/", { abort: "1.0", "complete-export": "1.0", "finalize-import": "1.1", "get-chunk": "1.0", "put-chunk": "1.0" }),
-  // provision (keyring-wallet): a reservation handle that names nothing
+  // provision (openvti-keyring): a reservation handle that names nothing
   value("provision/vta/claim", "0.1", "handle", HEX32, "provision/vta:handleNotFound", "No reservation has this handle."),
   value("provision/vta/redeem", "0.1", "handle", HEX32, "provision/vta:handleNotFound", "No reservation has this handle."),
   // persona: contacts and lists

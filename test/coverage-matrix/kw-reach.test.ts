@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The keyring-wallet reach batch (decisions D300 to D303): the explicit run map, ceremony overlay, comment-stripped evidence, roles, role-based
+// The openvti-keyring reach batch (decisions D300 to D303): the explicit run map, ceremony overlay, comment-stripped evidence, roles, role-based
 // denominators and the participation table.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -30,34 +30,34 @@ describe("run map (D300)", () => {
     assert.throws(() => parseRunMap(JSON.stringify({ format: "x", runs: [], ceremonyRows: [], notPlatform: [] })), /unknown format/);
   });
   it("assigns by explicit folder, longest key first, and never by name", () => {
-    const m = mapOf([{ folder: "runs/2026-11-19-final-upstream-keyring-wallet", platform: "keyring-wallet" }, { folder: "runs/2026-11-19-final-upstream-keyring-wallet/2l", platform: "vti", surface: "2l" }]);
-    assert.equal(entryOf(m, "runs/2026-11-19-final-upstream-keyring-wallet/emit")?.platform, "keyring-wallet");
-    assert.equal(entryOf(m, "runs/2026-11-19-final-upstream-keyring-wallet/2l")?.platform, "vti");
+    const m = mapOf([{ folder: "runs/2026-11-19-final-upstream-openvti-keyring", platform: "openvti-keyring" }, { folder: "runs/2026-11-19-final-upstream-openvti-keyring/2l", platform: "vti", surface: "2l" }]);
+    assert.equal(entryOf(m, "runs/2026-11-19-final-upstream-openvti-keyring/emit")?.platform, "openvti-keyring");
+    assert.equal(entryOf(m, "runs/2026-11-19-final-upstream-openvti-keyring/2l")?.platform, "vti");
     assert.equal(entryOf(m, "kw-upstream-shim/run"), undefined, "a name that looks like a wallet run is not enough");
-    assert.equal(entryOf(m, "runs/2026-11-19-final-upstream-keyring-wallet-x"), undefined, "a prefix of the name is not a path prefix");
+    assert.equal(entryOf(m, "runs/2026-11-19-final-upstream-openvti-keyring-x"), undefined, "a prefix of the name is not a path prefix");
     assert.equal(keyOf("runs/2026-11-19-x/emit"), "runs/2026-11-19-x");
     assert.equal(keyOf("kw-upstream-shim/run"), "kw-upstream-shim");
   });
   it("reads the run folder the old name pattern missed, and reports folders the map does not know", () => {
     const r = tmp();
-    put(r, "runs/2026-11-19-final-upstream-keyring-wallet/emit/results.json", JSON.stringify([{ results: [{ id: "EM-1", status: "PASS" }, { id: "EM-2", status: "SKIP", reason: "type not emitted: x" }] }]));
+    put(r, "runs/2026-11-19-final-upstream-openvti-keyring/emit/results.json", JSON.stringify([{ results: [{ id: "EM-1", status: "PASS" }, { id: "EM-2", status: "SKIP", reason: "type not emitted: x" }] }]));
     put(r, "runs/2026-11-19-final-reference/emit/results.json", JSON.stringify([{ results: [{ id: "EM-9", status: "PASS" }] }]));
     put(r, "runs/2026-11-19-mystery/results.json", JSON.stringify([{ results: [{ id: "EM-8", status: "PASS" }] }]));
-    const m = mapOf([{ folder: "runs/2026-11-19-final-upstream-keyring-wallet", platform: "keyring-wallet" }], ["runs/2026-11-19-final-reference"]);
+    const m = mapOf([{ folder: "runs/2026-11-19-final-upstream-openvti-keyring", platform: "openvti-keyring" }], ["runs/2026-11-19-final-reference"]);
     const recs = readRunResults(r);
     const st = statusesByPlatform(recs, m);
-    assert.equal(st.get("keyring-wallet")?.get("EM-1"), "PASS");
-    assert.equal(st.get("keyring-wallet")?.has("EM-9"), false);
-    assert.equal(st.get("keyring-wallet")?.has("EM-8"), false);
+    assert.equal(st.get("openvti-keyring")?.get("EM-1"), "PASS");
+    assert.equal(st.get("openvti-keyring")?.has("EM-9"), false);
+    assert.equal(st.get("openvti-keyring")?.has("EM-8"), false);
     assert.deepEqual(unmappedFolders(recs, m), ["runs/2026-11-19-mystery"]);
   });
   it("keeps the worst executed result and the first skip reason per platform and vector", () => {
-    const m = mapOf([{ folder: "a", platform: "keyring-wallet" }, { folder: "b", platform: "keyring-wallet", surface: "emit" }]);
+    const m = mapOf([{ folder: "a", platform: "openvti-keyring" }, { folder: "b", platform: "openvti-keyring", surface: "emit" }]);
     const recs = [
       { folder: "a/x", id: "V1", status: "SKIP", reason: "type not emitted: u" }, { folder: "b/x", id: "V1", status: "PASS" }, { folder: "a/y", id: "V1", status: "KNOWN-FAIL" },
       { folder: "a/x", id: "V2", status: "SKIP", reason: "type not declared: u" }, { folder: "b/x", id: "V2", status: "SKIP" },
     ];
-    const d = detailsByPlatform(recs, m).get("keyring-wallet") as Map<string, { status: string; skipReason?: string; surfaces: string[] }>;
+    const d = detailsByPlatform(recs, m).get("openvti-keyring") as Map<string, { status: string; skipReason?: string; surfaces: string[] }>;
     assert.equal(d.get("V1")?.status, "KNOWN-FAIL");
     assert.equal(d.get("V1")?.skipReason, undefined);
     assert.deepEqual(d.get("V2"), { status: "SKIP", skipReason: "type not declared: u", surfaces: ["shim", "emit"] });
@@ -70,7 +70,7 @@ describe("ceremony records overlay (never conformance)", () => {
     ceremonyRecordsFixture(r);
     const recs = readCeremonyRecords(r);
     assert.deepEqual(recs.map((x) => [x.row, x.scenario, x.status, x.adapters, x.countedAsConformance]), [
-      ["kvc.a", "FC-KVC-001", "completed", ["keyring-wallet", "verifiable-trust-infrastructure-inprocess"], false],
+      ["kvc.a", "FC-KVC-001", "completed", ["openvti-keyring", "verifiable-trust-infrastructure-inprocess"], false],
       ["rms.up", "FC-RMS-001", "ended-as-specified", ["reference-party"], false],
     ]);
   });
@@ -100,13 +100,13 @@ describe("comment-stripped evidence", () => {
   });
   it("scans a checkout: tests, docs and build output are not evidence, a comment-only version is commentOnly", () => {
     const r = tmp();
-    put(r, "bifold/packages/core/src/a/wire.ts", "const S = 'https://trusttasks.org/spec/acl/'\nexport const X = `${S}grant/0.3`\n// https://trusttasks.org/spec/only/comment/0.1\n");
-    put(r, "bifold/packages/core/src/a/__tests__/w.test.ts", "const u = 'https://trusttasks.org/spec/test/only/0.1'\n");
-    put(r, "bifold/packages/core/lib/typescript/src/a/wire.d.ts", "readonly x: 'https://trusttasks.org/spec/built/only/0.1'\n");
+    put(r, "packages/core/src/a/wire.ts", "const S = 'https://trusttasks.org/spec/acl/'\nexport const X = `${S}grant/0.3`\n// https://trusttasks.org/spec/only/comment/0.1\n");
+    put(r, "packages/core/src/a/__tests__/w.test.ts", "const u = 'https://trusttasks.org/spec/test/only/0.1'\n");
+    put(r, "packages/core/lib/typescript/src/a/wire.d.ts", "readonly x: 'https://trusttasks.org/spec/built/only/0.1'\n");
     const u = scanKw(r);
     assert.deepEqual([...u.referenced.keys()], [`${B}acl/grant/0.3`]);
     assert.deepEqual([...u.commentOnly], [`${B}only/comment/0.1`]);
-    assert.deepEqual(u.evidence.get(`${B}acl/grant/0.3`), [{ file: "bifold/packages/core/src/a/wire.ts", line: 2, kind: "code" }]);
+    assert.deepEqual(u.evidence.get(`${B}acl/grant/0.3`), [{ file: "packages/core/src/a/wire.ts", line: 2, kind: "code" }]);
   });
 });
 
@@ -161,11 +161,11 @@ describe("wallet roles from evidence (D301)", () => {
     assert.equal(c.total, rows.length);
   });
   it("counts role-based denominators and the reach classes per wallet platform", () => {
-    const ts = tasks.map((t) => ({ ...t, platforms: { "keyring-wallet": t.slug === "a/serves" || t.slug === "persona/z" ? "covered" : t.slug === "a/emits" ? "skip" : "none" } as TaskVersion["platforms"] }));
-    ts.find((t) => t.slug === "a/serves")!.ceremony = { "keyring-wallet": { scenarios: ["S"], rows: ["r"], outcomes: { completed: 1 } } };
-    const k = kwReachSummary(ts as TaskVersion[], rows.filter((r) => r.role !== "unclassified"), ["keyring-wallet"]);
+    const ts = tasks.map((t) => ({ ...t, platforms: { "openvti-keyring": t.slug === "a/serves" || t.slug === "persona/z" ? "covered" : t.slug === "a/emits" ? "skip" : "none" } as TaskVersion["platforms"] }));
+    ts.find((t) => t.slug === "a/serves")!.ceremony = { "openvti-keyring": { scenarios: ["S"], rows: ["r"], outcomes: { completed: 1 } } };
+    const k = kwReachSummary(ts as TaskVersion[], rows.filter((r) => r.role !== "unclassified"), ["openvti-keyring"]);
     assert.equal(k.withRole, 6);
-    const p = k.platforms["keyring-wallet"] as NonNullable<typeof k.platforms[string]>;
+    const p = k.platforms["openvti-keyring"] as NonNullable<typeof k.platforms[string]>;
     assert.deepEqual(p.reach, { covered: 1, platform: 1, "not-run": 0, "no-vector": 4, "not-built": 2, "not-involved": 2 });
     assert.equal(p.ranOutsideRole, 1, "persona/z ran although the wallet has no role in it: it stays not-built and is counted apart");
     assert.equal(p.ceremonySlugs, 1);
@@ -187,15 +187,15 @@ describe("participation table", () => {
     assert.equal(resultOf("serves", summarise(["V2"], seen), none), "ran-differs");
   });
   it("builds rows with emit and consumer vectors split by set, the ceremony overlay and role-level counts; the page has no local paths", () => {
-    const t = tv("a/emits", "0.2", { vectors: ["EM-1", "CB-1"], ceremony: { "keyring-wallet": { scenarios: ["FC-X-001"], rows: ["kvc.a"], outcomes: { completed: 1 } } } });
+    const t = tv("a/emits", "0.2", { vectors: ["EM-1", "CB-1"], ceremony: { "openvti-keyring": { scenarios: ["FC-X-001"], rows: ["kvc.a"], outcomes: { completed: 1 } } } });
     const roles = deriveRoles({ tasks: [t], usage: { referenced: new Map([[t.typeUri, new Set(["w.ts"])]]), evidence: new Map([[t.typeUri, ev("w.ts")]]), commentOnly: new Set(), serves: new Set(), notes: [] }, rules, fileHas: () => false });
-    const details = new Map([["keyring-wallet", new Map([["EM-1", { status: "PASS", surfaces: ["emit"] }], ["CB-1", { status: "SKIP", skipReason: "type not declared: u", surfaces: ["shim"] }]])]]);
+    const details = new Map([["openvti-keyring", new Map([["EM-1", { status: "PASS", surfaces: ["emit"] }], ["CB-1", { status: "SKIP", skipReason: "type not declared: u", surfaces: ["shim"] }]])]]);
     const rows = buildParticipation({ tasks: [t], roles, vectors: [{ id: "EM-1", group: "EM", set: "emit", channel: "registry", tasks: [t.typeUri], maturities: [], sourceKinds: [], focus: "focus" }, { id: "CB-1", group: "CB", set: "coverage", channel: "proposed", tasks: [t.typeUri], maturities: [], sourceKinds: [], focus: "focus" }], details, scenarioTasks: new Map([["FC-X-001", [t.typeUri]], ["FC-X-002", [t.typeUri]]]) });
     const r = rows[0];
-    assert.deepEqual([r?.emit["keyring-wallet"]?.ran, r?.consumer["keyring-wallet"]?.skipped, r?.result["keyring-wallet"]], [1, 1, "ran-agree"]);
+    assert.deepEqual([r?.emit["openvti-keyring"]?.ran, r?.consumer["openvti-keyring"]?.skipped, r?.result["openvti-keyring"]], [1, 1, "ran-agree"]);
     assert.deepEqual(r?.ceremonyNamed, ["FC-X-001", "FC-X-002"]);
-    assert.deepEqual(participationCounts(rows, "keyring-wallet"), { withRole: 1, ran: 1, byResult: { "ran-agree": 1 }, byRole: { emits: { n: 1, ran: 1 } } });
-    const md = renderParticipation(rows, { inputs: { "keyring-wallet": "969963df" }, generated: "2026-11-20", runInfo: { x: "1 run folders read" } });
+    assert.deepEqual(participationCounts(rows, "openvti-keyring"), { withRole: 1, ran: 1, byResult: { "ran-agree": 1 }, byRole: { emits: { n: 1, ran: 1 } } });
+    const md = renderParticipation(rows, { inputs: { "openvti-keyring": "969963df" }, generated: "2026-11-20", runInfo: { x: "1 run folders read" } });
     assert.match(md, /\| `a\/emits` \| 0\.2 \| emits \| w\.ts:3 \| 1 of 1 ran, all pass \| 1: skipped \(type not declared\) \| 1 scenario\(s\) in kvc\.a \| ran-agree \|/);
     assert.doesNotMatch(md, /\/srv\/|\/home\/|\/var\/tmp|\/tmp\//);
   });
@@ -207,7 +207,7 @@ describe("committed data (decisions D300 to D303)", () => {
   it("the run map parses and names each folder once", () => {
     const m = parseRunMap(JSON.stringify(rd("results/platform-run-map.json")));
     assert.ok(m.runs.length > 50);
-    assert.ok(m.runs.some((r) => r.platform === "keyring-wallet" && r.folder === "runs/2026-11-19-final-upstream-keyring-wallet"), "the folder the old name pattern missed is mapped");
+    assert.ok(m.runs.some((r) => r.platform === "openvti-keyring" && r.folder === "runs/2026-11-19-final-upstream-openvti-keyring"), "the folder the old name pattern missed is mapped");
     for (const r of m.runs) assert.ok(!m.notPlatform.includes(r.folder), `${r.folder} is both a platform run and not a platform`);
   });
   it("every focus slug has a role (none unclassified), the counts add up, and the participation rows are the roles", () => {

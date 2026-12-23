@@ -24,7 +24,7 @@ export interface RunFolder { folder: string; subject: string; impls: string[]; b
 
 /** Which subject a coverage run folder belongs to, by its name. */
 const SUBJECTS: { match: RegExp; subject: string }[] = [
-  { match: /(^|\/)(cbcc-|cbfix-)?kw-upstream-/, subject: "keyring-wallet" },
+  { match: /(^|\/)(cbcc-|cbfix-)?kw-upstream-/, subject: "openvti-keyring" },
   { match: /(^|\/)(cbcc-|cbfix-)?vti-/, subject: "VTI" },
   { match: /(^|\/)(cbcc-)?(p1-)?reference/, subject: "reference adapter (the suite's own oracle)" },
 ];
@@ -56,17 +56,17 @@ export function readCoverageRuns(dir: string): { used: RunFolder[]; empty: strin
 }
 
 
-/** The slugs results/task-scope.json lists for keyring-wallet, and the type lines of the named-types file it points at. */
+/** The slugs results/task-scope.json lists for openvti-keyring, and the type lines of the named-types file it points at. */
 export function scopeFileSlugs(root: string): string[] {
   const p = join(root, "results", "task-scope.json");
   if (!existsSync(p)) return [];
-  const s = (JSON.parse(readFileSync(p, "utf8")) as Record<string, { tasks: { task: string }[] }>)["keyring-wallet"];
+  const s = (JSON.parse(readFileSync(p, "utf8")) as Record<string, { tasks: { task: string }[] }>)["openvti-keyring"];
   return s === undefined ? [] : s.tasks.map((t) => t.task);
 }
 export function namedTypesOf(root: string): string[] {
   const p = join(root, "results", "task-scope.json");
   if (!existsSync(p)) return [];
-  const f = (JSON.parse(readFileSync(p, "utf8")) as Record<string, { namedTypesFile?: string }>)["keyring-wallet"]?.namedTypesFile;
+  const f = (JSON.parse(readFileSync(p, "utf8")) as Record<string, { namedTypesFile?: string }>)["openvti-keyring"]?.namedTypesFile;
   return f === undefined ? [] : readFileSync(join(root, f), "utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "");
 }
 const codes = (xs: string[]): string => xs.map((x) => `\`${x}\``).join(", ");
@@ -121,10 +121,10 @@ export function buildCoveragePage(root: string, runsDir?: string): string {
   const cbTotal = census.filter((r) => cbVec.has(r.type)).length;
   const sentByVti = census.filter((r) => r.vtiSent).length;
 
-  // the existing task grain (keyring-wallet, results/task-scope.json), beside the version grain
+  // the existing task grain (openvti-keyring, results/task-scope.json), beside the version grain
   const core = loadCatalog(root);
   const tier1 = [...core.values()].filter((v) => !v.excludedFromRun && v.tier === 1 && v.family !== "gap"); // the gap families are channel proposed: outside headline counts
-  const kwTasks = scopeTasks(root, "keyring-wallet");
+  const kwTasks = scopeTasks(root, "openvti-keyring");
   const withCheck = kwTasks.filter((t) => tier1.some((v) => v.slug === t.task || (t.groups ?? []).includes(v.group)));
   const earlier = kwTasks.filter((t) => t.since === undefined);
   const earlierTasks = earlier.length;
@@ -143,14 +143,14 @@ export function buildCoveragePage(root: string, runsDir?: string): string {
     "> **How to read this page.** A trust task comes in versions, and a platform may use one version and not another. This page counts each version as its own row (a *task type*, for example `rooms/blobs/get` 0.2), so it counts more rows than the task-level figures elsewhere and the share it shows is smaller. Both are true at their own grain; this page shows both. \"Has a vector\" means the suite holds at least one check for that version. Since 2026-11-20 (decision D245) the target is the latest version of each task: the \"Latest\" columns count the used types that are the latest non-retired version of their slug (focus, read from the coverage matrix), the other columns keep the earlier version grain, and an older version (non-focus) stays measured but is not a headline figure. \"Behavioural\" means a check of a rule the task force's text states. \"Ran\" means a recorded run gave a result other than SKIP: it does not mean the platform agreed, and a SKIP never counts. Nothing here says one platform works with another.", "",
     `> **${PD_CAVEAT}** The recorded-runs section below splits each PASS count accordingly.`, "",
     "## Two ways to count", "",
-    `- **Task grain** (existing): one row per task, every version of a task counted once. Read from the wallet's source: ${kwTasks.length} tasks keyring-wallet uses, ${withCheck.length} of them with a check in the suite at Tier 1 (${pct(withCheck.length, kwTasks.length)}). Figures: [at a glance](AT-A-GLANCE.md), [README](README.md).`,
+    `- **Task grain** (existing): one row per task, every version of a task counted once. Read from the wallet's source: ${kwTasks.length} tasks openvti-keyring uses, ${withCheck.length} of them with a check in the suite at Tier 1 (${pct(withCheck.length, kwTasks.length)}). Figures: [at a glance](AT-A-GLANCE.md), [README](README.md).`,
     `- **Earlier task-grain figure:** ${earlierWithCheck} of ${earlierTasks} (the list before ${EXTENDED_ON} added ${kwTasks.length - earlierTasks} tasks the wallet sends); both are printed so the change is explained, not hidden. The task list now holds ${kwTasks.length} tasks and ${withCheck.length} of them have a check in the headline vectors at Tier 1 (${pct(withCheck.length, kwTasks.length)}); the ${kwTasks.length - earlierTasks} added tasks are held by the advisory coverage vectors, which no headline counts (decisions CV-3, CV-8), and counting those too ${withAnyCoverage} of ${kwTasks.length} have a check in the suite (${pct(withAnyCoverage, kwTasks.length)}).`,
-    `- **Version grain** (this page, decision CV-8): one row per task type, slug plus version, ${census.length} rows in the census ([vectors-src/coverage/task-census.tsv](../vectors-src/coverage/task-census.tsv)). **keyring-wallet sends ${kwSent.length} of the ${kwTypes.length} types its source names; ${kwSent.filter((r) => anyVec.has(r.type)).length} of those have a vector (${pct(kwSent.filter((r) => anyVec.has(r.type)).length, kwSent.length)}).** The earlier figure counted every type the wallet's source names, whether it sends, only receives or only names it: ${kwTypes.length} types, ${kwTypes.filter((r) => anyVec.has(r.type)).length} with a vector (${pct(kwTypes.filter((r) => anyVec.has(r.type)).length, kwTypes.length)}). The sent figure is the headline because a check of what the wallet sends needs a type the wallet sends; the all-used figure is kept beside it. How the roles were read: [kw-roles-evidence.md](../vectors-src/coverage/kw-roles-evidence.md).`, "",
+    `- **Version grain** (this page, decision CV-8): one row per task type, slug plus version, ${census.length} rows in the census ([vectors-src/coverage/task-census.tsv](../vectors-src/coverage/task-census.tsv)). **openvti-keyring sends ${kwSent.length} of the ${kwTypes.length} types its source names; ${kwSent.filter((r) => anyVec.has(r.type)).length} of those have a vector (${pct(kwSent.filter((r) => anyVec.has(r.type)).length, kwSent.length)}).** The earlier figure counted every type the wallet's source names, whether it sends, only receives or only names it: ${kwTypes.length} types, ${kwTypes.filter((r) => anyVec.has(r.type)).length} with a vector (${pct(kwTypes.filter((r) => anyVec.has(r.type)).length, kwTypes.length)}). The sent figure is the headline because a check of what the wallet sends needs a type the wallet sends; the all-used figure is kept beside it. How the roles were read: [kw-roles-evidence.md](../vectors-src/coverage/kw-roles-evidence.md).`, "",
     "The two figures describe different things and are not a contradiction: the task-grain share is high because one check on any version counts the task; the version-grain share asks each version separately.", "",
     "## Types and vectors by family (version grain)", "",
-    table(["Family", "Types used", "Latest versions used (focus)", "Older versions used (non-focus)", "keyring-wallet sends (headline)", "keyring-wallet uses (all, earlier figure)", "VTI", "both (all used)", "With any vector", "Latest with any vector", "With a behavioural vector (CB)", ...KINDS.map(([k]) => `${k} vectors`)],
+    table(["Family", "Types used", "Latest versions used (focus)", "Older versions used (non-focus)", "openvti-keyring sends (headline)", "openvti-keyring uses (all, earlier figure)", "VTI", "both (all used)", "With any vector", "Latest with any vector", "With a behavioural vector (CB)", ...KINDS.map(([k]) => `${k} vectors`)],
       figs.map((x) => [name(x.family), String(x.used), `${x.latestUsed} (${pct(x.latestUsed, x.used)})`, String(x.olderUsed), String(x.kwSends), String(x.kw), String(x.vti), String(x.both), `${x.anyVector} (${pct(x.anyVector, x.used)})`, `${x.latestAnyVector} (${pct(x.latestAnyVector, x.latestUsed)})`, `${x.behavioural} (${pct(x.behavioural, x.used)})`, ...KINDS.map(([k]) => String(x.byKind[k]))])), "",
-    `Vector groups: ${KINDS.map(([k, w]) => `**${k}** ${w}`).join("; ")}. "With any vector" joins every vector of the suite (not only these groups) on the source slug and version. "keyring-wallet sends" counts the types the wallet sends (role \`sent\` or \`both\` in the census); "keyring-wallet uses" counts every type its source names (the figure before roles were read). A type used by both platforms is in both columns and counted once in "Types used"; "both (all used)" counts types the wallet names and VTI uses. The FW row is the census's framework tasks: not a coverage family, so it has no coverage vectors; whether a core vector names one is what its \"With any vector\" cell shows.`, "");
+    `Vector groups: ${KINDS.map(([k, w]) => `**${k}** ${w}`).join("; ")}. "With any vector" joins every vector of the suite (not only these groups) on the source slug and version. "openvti-keyring sends" counts the types the wallet sends (role \`sent\` or \`both\` in the census); "openvti-keyring uses" counts every type its source names (the figure before roles were read). A type used by both platforms is in both columns and counted once in "Types used"; "both (all used)" counts types the wallet names and VTI uses. The FW row is the census's framework tasks: not a coverage family, so it has no coverage vectors; whether a core vector names one is what its \"With any vector\" cell shows.`, "");
 
   const roleRows = KW_ROLES.map((k) => {
     const rs = kwTypes.filter((r) => r.kwRole === k);
@@ -160,15 +160,15 @@ export function buildCoveragePage(root: string, runsDir?: string): string {
   const declaredOnly = kwTypes.filter((r) => r.kwRole === "declared-only").map((r) => r.type);
   const bothRole = kwTypes.filter((r) => r.kwRole === "both").map((r) => r.type);
 
-  L.push("## What keyring-wallet does with the types it uses", "",
-    `The census names ${kwTypes.length} types in the wallet's source. Reading the source for each ([kw-roles-evidence.md](../vectors-src/coverage/kw-roles-evidence.md)) gives the \`kw_role\` column of the census: the wallet **sends** ${kwSent.length} of them (role \`sent\` or \`both\`), and the other ${kwTypes.length - kwSent.length} it only receives or only names. The headline keyring-wallet figures on this page count the sent types; the all-used figure is printed beside it.`, "",
+  L.push("## What openvti-keyring does with the types it uses", "",
+    `The census names ${kwTypes.length} types in the wallet's source. Reading the source for each ([kw-roles-evidence.md](../vectors-src/coverage/kw-roles-evidence.md)) gives the \`kw_role\` column of the census: the wallet **sends** ${kwSent.length} of them (role \`sent\` or \`both\`), and the other ${kwTypes.length - kwSent.length} it only receives or only names. The headline openvti-keyring figures on this page count the sent types; the all-used figure is printed beside it.`, "",
     table(["Role", "Types", "With any vector"], roleRows), "",
     `- **Received only** (the wallet reads them inbound and never builds one), ${receivedOnly.length} types: ${codes(receivedOnly)}.`,
     `- **Named only** (a rule list, capability table, phrase table, unused constant, comment or HTTP header; neither sent nor received), ${declaredOnly.length} types: ${codes(declaredOnly)}.`,
     `- **Both** (sent and received), ${bothRole.length} types: ${codes(bothRole)}.`, "",
     "What is generated is unchanged: the suite still writes a CE vector (what a platform sends) for every type the wallet uses, so a received-only or named-only type has a CE vector that the wallet is never expected to satisfy by sending. A SKIP of such a vector on a wallet surface is not a gap in the wallet.", "",
     "## Reconciling the task-grain and version-grain figures", "",
-    `The task-grain figure counts ${recon.taskList} tasks keyring-wallet uses; the census names ${recon.censusSlugs} distinct tasks (slugs) among ${recon.censusTypes} wallet types. Both are counts of slugs, so the version step-down lists are not the cause: they raise the type count (${recon.multiVersionSlugs} slugs have more than one wallet version in the census) and leave the slug count alone. The two lists were built separately, the task list from \`results/task-scope.json\` (${recon.inScopeFile} tasks listed there, ${recon.fromNamedFile} more from the named-types file it points at) and the census from the wallet's source, and they differ in exactly these places:`, "",
+    `The task-grain figure counts ${recon.taskList} tasks openvti-keyring uses; the census names ${recon.censusSlugs} distinct tasks (slugs) among ${recon.censusTypes} wallet types. Both are counts of slugs, so the version step-down lists are not the cause: they raise the type count (${recon.multiVersionSlugs} slugs have more than one wallet version in the census) and leave the slug count alone. The two lists were built separately, the task list from \`results/task-scope.json\` (${recon.inScopeFile} tasks listed there, ${recon.fromNamedFile} more from the named-types file it points at) and the census from the wallet's source, and they differ in exactly these places:`, "",
     `- **In the census, not in the task list: ${recon.censusOnly.length} tasks.** ${recon.censusOnly.filter((x) => x.sends).length} of them the wallet sends at some version; ${recon.censusOnly.filter((x) => !x.sends).length} it only receives or only names.`,
     `- **In the task list, not in the census: ${recon.listOnly.length} tasks.** The census holds no wallet row for them.`,
     `- ${recon.censusSlugs} = ${recon.taskList} - ${recon.listOnly.length} + ${recon.censusOnly.length}${recon.balances ? "" : " (does not balance: check the inputs)"}.`, "",
@@ -256,11 +256,11 @@ export function buildCoveragePage(root: string, runsDir?: string): string {
   L.push("## Candidate types (no Trust Tasks specification)", "", candidateBlock(root, "../docs/"), "");
   L.push("### Subjects with no coverage run", "",
     "- **truststackers:** no coverage run is recorded.",
-    "- **Witness server:** re-run on 2026-11-18 on this suite, with the witness vectors (not the coverage vectors), against the keyring-wallet build (run label `witness-upstream`). The run records are held outside this repository, as for every run (standing rule: run records stay outside the repository for now), so this page does not link them. Every entry has the same result as in the earlier run of 2026-11-16 ([CV-9](../docs/decisions/03-vectors-and-coverage.md#cv9)). This says nothing about mediated deployments or other witness implementations.", "",
+    "- **Witness server:** re-run on 2026-11-18 on this suite, with the witness vectors (not the coverage vectors), against the openvti-keyring build (run label `witness-upstream`). The run records are held outside this repository, as for every run (standing rule: run records stay outside the repository for now), so this page does not link them. Every entry has the same result as in the earlier run of 2026-11-16 ([CV-9](../docs/decisions/03-vectors-and-coverage.md#cv9)). This says nothing about mediated deployments or other witness implementations.", "",
     "## Limits", "",
-    `- Behavioural vectors exist only for the newest census version of a task and for versions keyring-wallet uses ([CV-2](../docs/decisions/03-vectors-and-coverage.md#cv2)). Census versions that are neither: ${olderNotKw.length}; of those, with a behavioural vector: ${olderNotKw.filter((r) => cbVec.has(r.type)).length}. Types with a behavioural vector in all: ${cbTotal} of ${census.length}.`,
+    `- Behavioural vectors exist only for the newest census version of a task and for versions openvti-keyring uses ([CV-2](../docs/decisions/03-vectors-and-coverage.md#cv2)). Census versions that are neither: ${olderNotKw.length}; of those, with a behavioural vector: ${olderNotKw.filter((r) => cbVec.has(r.type)).length}. Types with a behavioural vector in all: ${cbTotal} of ${census.length}.`,
     `- Candidate types (no Trust Tasks specification): ${candidates.length}; with a behavioural vector: ${candidates.filter((r) => cbVec.has(r.type)).length}. No rule is invented for them ([CV-6](../docs/decisions/03-vectors-and-coverage.md#cv6)).`,
-    `- The census mixes types a platform receives with types it only sends: ${sentByVti} census types are marked as sent by VTI. For keyring-wallet the census records the role of each type (\`kw_role\`: ${kwTypes.length - kwSent.length} of its ${kwTypes.length} types are received only or only named), so the keyring-wallet figures above count the ${kwSent.length} it sends. A SKIP of "not served by this surface" is not a gap in the platform.`,
+    `- The census mixes types a platform receives with types it only sends: ${sentByVti} census types are marked as sent by VTI. For openvti-keyring the census records the role of each type (\`kw_role\`: ${kwTypes.length - kwSent.length} of its ${kwTypes.length} types are received only or only named), so the openvti-keyring figures above count the ${kwSent.length} it sends. A SKIP of "not served by this surface" is not a gap in the platform.`,
     `- Types with no vector at all: ${census.length - census.filter((r) => anyVec.has(r.type)).length} of ${census.length}; the reasons are listed in [vectors/coverage/not-generated.json](../vectors/coverage/not-generated.json). A destructive task gets schema-invalid payloads only ([CV-5](../docs/decisions/03-vectors-and-coverage.md#cv5)).`, "",
     "## What this page is not", "",
     "- Vectors generated from the registry schema (groups CV and CE) are not independent evidence of that schema: the platforms build against the same schema ([CV-10](../docs/decisions/03-vectors-and-coverage.md#cv10)). CX vectors rest on the task force's own invalid examples and CB vectors on the specification text, and each vector says which.",
@@ -302,11 +302,11 @@ export function candidateBlock(root: string, docs: string): string {
     table(["Type", "Family", "Used by", "Candidate vectors", "Text, or why none"], rows),
   ].join("\n");
 }
-/** The role table and lists of the keyring-wallet section of the page, for docs/22 (no heading). */
+/** The role table and lists of the openvti-keyring section of the page, for docs/22 (no heading). */
 export function kwRolesBlock(root: string): string {
   const page = buildCoveragePage(root);
-  const m = /## What keyring-wallet does with the types it uses\n\n([\s\S]*?)\n\n## Reconciling/.exec(page);
-  if (m === null) throw new Error("coverage page: keyring-wallet roles section not found");
+  const m = /## What openvti-keyring does with the types it uses\n\n([\s\S]*?)\n\n## Reconciling/.exec(page);
+  if (m === null) throw new Error("coverage page: openvti-keyring roles section not found");
   return m[1]!;
 }
 
@@ -349,7 +349,7 @@ function probeAndCeremony(root: string, runs: ReturnType<typeof readCoverageRuns
   }
   L.push("## Seeded-state probe, subset of surfaces", "");
   if (rows.length === 0) L.push("No seeded-state probe run is recorded in this set.", "");
-  else L.push(`The ${ids.size} seeded-state probe vectors (\`vectors/probe\`, groups ${[...new Set(ids.values())].sort().map((g) => `\`${g}\``).join(", ")}; [decision CV-16](../docs/decisions/03-vectors-and-coverage.md#cv16), [docs/22](../docs/22-coverage-families.md)) were run on a **subset of surfaces** only: the reference adapter and the two VTI services (community and agent),. The keyring-wallet surfaces and the VTI emit side do not serve rooms, git namespaces or keys, so no probe was run there. These runs are separate run folders; they are not part of the coverage table above and enter no coverage count. A surface that does not serve a probe group reports its vectors as SKIP.`, "",
+  else L.push(`The ${ids.size} seeded-state probe vectors (\`vectors/probe\`, groups ${[...new Set(ids.values())].sort().map((g) => `\`${g}\``).join(", ")}; [decision CV-16](../docs/decisions/03-vectors-and-coverage.md#cv16), [docs/22](../docs/22-coverage-families.md)) were run on a **subset of surfaces** only: the reference adapter and the two VTI services (community and agent),. The openvti-keyring surfaces and the VTI emit side do not serve rooms, git namespaces or keys, so no probe was run there. These runs are separate run folders; they are not part of the coverage table above and enter no coverage count. A surface that does not serve a probe group reports its vectors as SKIP.`, "",
     table(["Run folder", "Subject", "Group", "Vectors", "PASS", "Other than PASS or SKIP", "SKIP"], rows), "");
   const dir = join(root, "vectors", "ceremony-scenarios");
   const mf = join(dir, "scenarios-manifest.json");

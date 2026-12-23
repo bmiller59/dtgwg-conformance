@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * keyring-wallet witness-server adapter host. A plain Node program (no test runner): it registers the witness server's own TypeScript
+ * openvti-keyring witness-server adapter host. A plain Node program (no test runner): it registers the witness server's own TypeScript
  * toolchain (ts-node with the server's tsconfig and its `tsp-esm-preload.cjs`, exactly as the server's `start` script does), loads the
  * server's code by path, and serves the suite's adapter contract (docs/04 section 4) as HTTP JSON-RPC on 127.0.0.1 until the launcher
  * (launcher.ts) asks it to stop. Do not run it directly; run the launcher.
@@ -28,8 +28,8 @@ import { MAX_BODY_BYTES } from "../../adapter/server.ts";
 import { ed25519Signer, seedOf } from "../../crypto/didkey.ts";
 import { isSessionResponse, isSubmitResponse, LEGACY_SERVED, ACTOR_SEEDS, ISSUER_SEED, WITNESS_SEED, WITNESS_DOMAIN, capabilities, stateFromReply, vpVariantOf } from "./shim.ts";
 
-const KW_ROOT = process.env.KW_ROOT ?? "../keyring-wallet";
-const WS = `${KW_ROOT}/bifold/packages/witness-server`;
+const KW_ROOT = process.env.KW_ROOT ?? "../openvti-keyring";
+const WS = `${KW_ROOT}/packages/witness-server`;
 const PORT_FILE = process.env.WIT_HOST_PORT_FILE;
 const POLICY = process.env.WIT_LOCALITY_POLICY === "off" || process.env.WIT_LOCALITY_POLICY === "required" ? process.env.WIT_LOCALITY_POLICY : "offered";
 const SHAPE = process.env.WIT_CREDENTIAL_SHAPE === "wd02" ? "wd02" : "vsc";

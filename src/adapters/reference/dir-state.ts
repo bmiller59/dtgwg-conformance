@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The member-side reading a directory scenario observes (docs/31), pure and shared by the reference member and the keyring-wallet host (which runs under jest, so this file imports nothing).
+// The member-side reading a directory scenario observes (docs/31), pure and shared by the reference member and the openvti-keyring host (which runs under jest, so this file imports nothing).
 /**
  * What the member's side of a directory scenario can observe, as a count (1 or 0, or a number): the state is the last reading each kind of call left
  * `{card:{revision,name,missing}, fieldKeys, rows:[{entryId,name}], seen:[keys], seenName, none, lookup, conflict, refused}`. Shared by the oracle member and the wallet host.

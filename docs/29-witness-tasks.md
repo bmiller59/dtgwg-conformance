@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-This page describes the vector group **WIT** (43 vectors, targeting the latest versions: `witness/session` 0.2 and `witness/session/submit` 0.2), the oracle the reference adapter uses for it, the adapter for the keyring-wallet witness server, and what the group does and does not measure. The specifications are in the task force repository under `specs/witness/` (`session` and `session/submit`, each in versions 0.1 and 0.2 (0.2 is the latest and the target; decision D290), plus the shared `_shared/0.1/outcome-evidence.schema.json`). No open pull request or other branch of the task force repository changes `specs/witness`.
+This page describes the vector group **WIT** (43 vectors, targeting the latest versions: `witness/session` 0.2 and `witness/session/submit` 0.2), the oracle the reference adapter uses for it, the adapter for the openvti-keyring witness server, and what the group does and does not measure. The specifications are in the task force repository under `specs/witness/` (`session` and `session/submit`, each in versions 0.1 and 0.2 (0.2 is the latest and the target; decision D290), plus the shared `_shared/0.1/outcome-evidence.schema.json`). No open pull request or other branch of the task force repository changes `specs/witness`.
 
 ## Two witness measurements, kept apart
 
@@ -52,7 +52,7 @@ The outcome-evidence rules are a new assertion, `evidence`, on the expected repl
 
 `src/adapters/reference/witness.ts` is a witness written from the two specifications. It is the executable reading of the text, not a copy of any implementation, and it is what the 25 witness mutants (`ws*`) deliberately break so that each negative vector can be shown to fail for the fault it names. The reference serves the 0.2 and 0.1 types by default (0.2 is what the vectors send; 0.1 is the older version) (`witnessTasks: false` models a platform that is not a witness; the option `witness` is the separate `reference-witness` mode of [docs/13](13-didcomm-carrier-and-witness-server.md) section 6). Its session expiry (ten minutes) is the reference's own policy, since the specifications set none.
 
-## The keyring-wallet witness server
+## The openvti-keyring witness server
 
 Adapter: `src/adapters/witness-server/` (`launcher.ts`, `witness-host.ts`, `shim.ts`). It runs the server's **own TypeScript source** (`bifold/packages/witness-server`, read only) in a small Node host, with the server's own toolchain (ts-node, its `tsp-esm-preload.cjs`), on a real Credo agent over a throw-away SQLite wallet:
 
@@ -64,7 +64,7 @@ Nothing leaves the loopback address and no secret is involved (every key is a fi
 Run it:
 
 ```
-KW_ROOT=<keyring-wallet checkout> nice -n 10 npm run suite -- \
+KW_ROOT=<openvti-keyring checkout> nice -n 10 npm run suite -- \
   --adapter 'stdio:node --experimental-strip-types src/adapters/witness-server/launcher.ts' --out <dir>
 ```
 

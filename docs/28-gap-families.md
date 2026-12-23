@@ -36,7 +36,7 @@ Mutants make the negatives non-vacuous: `noPayloadValidation`, `openPayload`, `r
 
 ## How it is run
 
-`npm run suite -- --vectors vectors/gap --out <dir>`. The reference oracle serves every version in the snapshot, so it is the check that the vectors are self-consistent. A platform runs only the vectors for types it declares; the rest are SKIP, which is reach, not failure. The first recorded run is `2026-11-19-gap-vta-vtc` (records are kept outside the repository); it reached very little: the pinned VTI agent declares four of the 554 versions, and the VTI community host and keyring-wallet declare none. Every SKIP is reach, classified as platform (the platform does not serve or emit the type) or suite limit (the adapter cannot set the clock).
+`npm run suite -- --vectors vectors/gap --out <dir>`. The reference oracle serves every version in the snapshot, so it is the check that the vectors are self-consistent. A platform runs only the vectors for types it declares; the rest are SKIP, which is reach, not failure. The first recorded run is `2026-11-19-gap-vta-vtc` (records are kept outside the repository); it reached very little: the pinned VTI agent declares four of the 554 versions, and the VTI community host and openvti-keyring declare none. Every SKIP is reach, classified as platform (the platform does not serve or emit the type) or suite limit (the adapter cannot set the clock).
 
 ## Reach: which gap versions VTI serves
 
@@ -54,7 +54,7 @@ State of the 702 gap versions of 2026-11-20 (554 of the first step and 148 of th
 
 The 124 "another version" rows by direction: `superseded` 108 (VTI names only newer versions, so this one is older than what VTI speaks; `scope`), `behind` 10 (VTI names only older versions, so VTI is below this version: 5 focus versions, `platform`, and 5 older or retired, `scope`), `mixed` 6 (`scope`). Only the `behind` focus rows are the latest-version work for VTI. Class totals on main: `reached` 7, `platform` 309, `scope` 386.
 
-Counts by family are in the run record (`scripts/gap-reach.ts` writes `reach.json` with the state, the direction and the class of every version; `--matrix` names the coverage matrix that carries the focus class). keyring-wallet names none of the 554 first-step versions (scan of the wallet source), so every wallet vector SKIPs; for the older versions that is class `scope`.
+Counts by family are in the run record (`scripts/gap-reach.ts` writes `reach.json` with the state, the direction and the class of every version; `--matrix` names the coverage matrix that carries the focus class). openvti-keyring names none of the 554 first-step versions (scan of the wallet source), so every wallet vector SKIPs; for the older versions that is class `scope`.
 
 The dispatcher scanner behind the matrix's "Versions VTI serves" column now resolves a constant through the `use` items of its own file, because dispatchers name a task as `<alias::Payload as Payload>::TYPE_URI` with a file-local alias: unresolved dispatcher constants fell from 233 to 14 and served versions rose from 324 to 574. This did not add a gap version a default-featured host omits; it showed that the remaining served gap versions are feature-gated. On upstream main the community no longer has a `DISPATCHED_URIS` table (VTI #2579): routing is in `vtc-service/src/trust_tasks/routing.rs`, and each `*_tasks.rs` registers its tasks with `on!(routes, <payload path> => handler)`. The scanner reads those registrations (`onRegistrations` in `src/coverage/matrix/vti.ts`; the payload is a full spec-crate path or an alias the file's own `use` items bind), and also the witness service's `SERVED` table; the matrix command takes `--vti-pin` (and `--vti-rev` for a read-only archive without git history) to say which source it read. On main it finds 378 community URIs (the older scanner found 36).
 
@@ -97,9 +97,9 @@ The reach figure is a count of vectors that executed (PASS or CLARIFY) among the
 | VTI agent (pinned build) | 16 | 3 | 0 | 990 |
 | VTI community | 0 | 0 | 0 | 1,009 |
 | VTI emit hosts | 0 | 0 | 0 | 1,009 |
-| keyring-wallet shim | 0 | 0 | 0 | 1,009 |
+| openvti-keyring shim | 0 | 0 | 0 | 1,009 |
 
-(The table above counts the gap set alone. The coverage matrix reads every mapped run, see docs/22, decision D300.) Only three of the 148 versions are reached by any platform: `credential-exchange/pending/{approve,deny,list}/0.1`, which the VTI agent serves. All 16 PASS and 3 CLARIFY are on those versions (the CLARIFY is the shared `issuedAt` rule). No difference of class A to D was found, so no exception and no platform change were made. Every SKIP is reach: platform (of the 147 versions the matrix listed, VTI does not name 81 at all, pins 62 in its lock files without a handler, and serves 3; keyring-wallet names one, the response type `trust-task-error/0.5`, which it does not serve) or scope (retired, or an older version; class `scope` since D245). That the other versions are SKIP says nothing about whether a platform would conform to them.
+(The table above counts the gap set alone. The coverage matrix reads every mapped run, see docs/22, decision D300.) Only three of the 148 versions are reached by any platform: `credential-exchange/pending/{approve,deny,list}/0.1`, which the VTI agent serves. All 16 PASS and 3 CLARIFY are on those versions (the CLARIFY is the shared `issuedAt` rule). No difference of class A to D was found, so no exception and no platform change were made. Every SKIP is reach: platform (of the 147 versions the matrix listed, VTI does not name 81 at all, pins 62 in its lock files without a handler, and serves 3; openvti-keyring names one, the response type `trust-task-error/0.5`, which it does not serve) or scope (retired, or an older version; class `scope` since D245). That the other versions are SKIP says nothing about whether a platform would conform to them.
 
 ## A version freed by the witness retarget (integration 5, 2026-11-21)
 

@@ -20,7 +20,7 @@ export const SOURCES: Source[] = [
   { id: "vti-live", label: "VTI live service", run: "2026-11-14-vti-26d0da81-rcpt", surface: "live community service over HTTPS (364-vector set, not re-run)", tier1Only: true },
   { id: "vti-inproc", label: "VTI agent handlers in process", run: "2026-11-16-agreed-vti-inprocess/core", surface: "agent service handlers (VTA) in one process", tier1Only: true },
   { id: "vti-vtc", label: "VTI community service in process", run: "2026-11-16-agreed-vtc-inprocess/core", surface: "community service (VTC) in process through the live-service adapter, against the service's own test host", tier1Only: true },
-  { id: "kw", label: "keyring-wallet", run: "2026-11-16-agreed-keyring-wallet/core", surface: "wallet logic over a shim carrier", tier1Only: true },
+  { id: "kw", label: "openvti-keyring", run: "2026-11-16-agreed-openvti-keyring/core", surface: "wallet logic over a shim carrier", tier1Only: true },
 ];
 
 /** Reported separately and never paired: no run, so no vector both ran. */

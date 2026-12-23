@@ -7,10 +7,10 @@ import { join, relative } from "node:path";
 import { entryOf, isNotPlatform, keyOf, PLATFORM_IDS, type PlatformId, type RunMap } from "./runmap.ts";
 import type { PlatformInfo, PlatformStatus } from "./types.ts";
 
-/** The measured platforms, in the order VTI, keyring-wallet . The reference adapter is not a platform. */
+/** The measured platforms, in the order VTI, openvti-keyring . The reference adapter is not a platform. */
 export const PLATFORMS: (PlatformInfo & { id: PlatformId })[] = [
   { id: "vti", label: "VTI", runs: [], note: "agent, community and emit surfaces merged" },
-  { id: "keyring-wallet", label: "keyring-wallet", runs: [], note: "shim, DIDComm v1 and v2, emit and 2L surfaces merged" },
+  { id: "openvti-keyring", label: "openvti-keyring", runs: [], note: "shim, DIDComm v1 and v2, emit and 2L surfaces merged" },
 ];
 
 export const EXECUTED = new Set(["PASS", "FAIL", "KNOWN-FAIL", "CLARIFY"]);

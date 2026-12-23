@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-This page describes three ceremony groups run between a member's phone (keyring-wallet) and a VTI service: `FC-PER`, creating a persona on the member's agent (VTI's VTA); `FC-DIR`, the community's member directory (VTI's VTC); and `FC-VOT`, the member's reads of the community's elections (VTC built with the voting feature). It also records, with evidence, why the rooms ceremony and the casting of a ballot are not run. The groups use the scenario format and runner of [docs/25](25-ceremony-scenarios.md) and the pair pattern of [docs/26](26-paired-ceremonies.md) and [docs/30](30-onboarding-vetting-ceremonies.md).
+This page describes three ceremony groups run between a member's phone (openvti-keyring) and a VTI service: `FC-PER`, creating a persona on the member's agent (VTI's VTA); `FC-DIR`, the community's member directory (VTI's VTC); and `FC-VOT`, the member's reads of the community's elections (VTC built with the voting feature). It also records, with evidence, why the rooms ceremony and the casting of a ballot are not run. The groups use the scenario format and runner of [docs/25](25-ceremony-scenarios.md) and the pair pattern of [docs/26](26-paired-ceremonies.md) and [docs/30](30-onboarding-vetting-ceremonies.md).
 
 ## 1. What a run shows, and what it does not
 
@@ -110,4 +110,4 @@ node --experimental-strip-types src/ceremony/cli.ts --participant K=reference-di
 node --experimental-strip-types src/ceremony/cli.ts --participant K=reference-vote-member --participant V=reference-vote-community --scenario FC-VOT-001 --out <dir>
 ```
 
-For the platforms the wallet is `stdio:KW_CEREMONY=on KW_ROOT=<keyring-wallet checkout> ... src/adapters/keyring-wallet/launcher.ts`, the community `stdio:VTI_VTC_CEREMONY=1 VTI_VTC_BIN=<host> ... src/adapters/vti/launcher.ts` (a host built with the voting feature for FC-VOT), the agent `stdio:VTI_ROOT=<VTI checkout> VTI_INPROCESS_BIN=<host> VTI_INPROCESS_CEREMONY=1 VTI_ACTOR_ROLE=admin ... src/adapters/vti-inprocess/launcher.ts`. Run one runner invocation per row with `--reuse`, under `nice -n 10`.
+For the platforms the wallet is `stdio:KW_CEREMONY=on KW_ROOT=<openvti-keyring checkout> ... src/adapters/openvti-keyring/launcher.ts`, the community `stdio:VTI_VTC_CEREMONY=1 VTI_VTC_BIN=<host> ... src/adapters/vti/launcher.ts` (a host built with the voting feature for FC-VOT), the agent `stdio:VTI_ROOT=<VTI checkout> VTI_INPROCESS_BIN=<host> VTI_INPROCESS_CEREMONY=1 VTI_ACTOR_ROLE=admin ... src/adapters/vti-inprocess/launcher.ts`. Run one runner invocation per row with `--reuse`, under `nice -n 10`.

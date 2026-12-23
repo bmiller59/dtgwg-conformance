@@ -123,7 +123,7 @@ export function buildAll(inp: BuildInput): BuildOutput {
       if (t) t.kw.commentOnly = true;
     }
     limits.push(...inp.kw.notes);
-  } else limits.push("keyring-wallet source was not read.");
+  } else limits.push("openvti-keyring source was not read.");
 
   // vectors
   const refs: VectorRef[] = [];
@@ -168,7 +168,7 @@ export function buildAll(inp: BuildInput): BuildOutput {
     const rows = new Set(map.ceremonyRows.filter((c) => c.platform === w).map((c) => c.row));
     const per = new Map<string, { scenarios: Set<string>; rows: Set<string>; outcomes: Record<string, number> }>();
     for (const rec of ceremonyRecords) {
-      if (!rows.has(rec.row) || !rec.adapters.includes("keyring-wallet")) continue;
+      if (!rows.has(rec.row) || !rec.adapters.includes("openvti-keyring")) continue;
       for (const u of scenarioTasks.get(rec.scenario) ?? []) {
         const e = per.get(u) ?? { scenarios: new Set<string>(), rows: new Set<string>(), outcomes: {} };
         e.scenarios.add(rec.scenario);
@@ -226,7 +226,7 @@ export function buildAll(inp: BuildInput): BuildOutput {
     if (missing.length) limits.push(`Role rules: the handler symbol was not found for ${missing.map((m) => m.slug).join(", ")}; those slugs fall through to the code evidence.`);
     const un = roles.filter((r) => r.role === "unclassified");
     if (un.length) limits.push(`${un.length} focus slug(s) have no role (no code evidence and no prefix rule): ${un.slice(0, 6).map((r) => r.slug).join(", ")}.`);
-  } else limits.push("Wallet roles were not derived (no keyring-wallet source or no role rules were given).");
+  } else limits.push("Wallet roles were not derived (no openvti-keyring source or no role rules were given).");
   const participation = roles.length > 0 ? buildParticipation({ tasks: [...byUri.values()], roles, vectors: refs, details, scenarioTasks }) : [];
 
   // VTI roles (decision D420) and the participation table (D421)
@@ -248,9 +248,9 @@ export function buildAll(inp: BuildInput): BuildOutput {
     "KW usage is every non-test source file (comments stripped, build output under lib/ and declaration files left out) that names the Type URI as a literal, imports its generated payload module, or builds it from a string constant holding the spec base; a version named only in a comment is `commentOnly`. Direction is derived in the role table (kw-participation): the inbound registry and the handler rules give `serves`, builder code `emits`. URIs built any other way are not found.",
     "VTI `pinned` comes from the trust-tasks.lock files; `served` from the dispatcher tables the code names. A vector referencing a task is counted by the Type URIs and spec paths it names.",
     "Focus (decision D245): the target is the latest version of each slug; a slug whose latest is retired is out of the target and its `supersededBy` successor is the target instead. Versions below the latest are `older` (non-focus): kept, runnable, never in a headline count. A platform skip of an older version is reach class `scope`, not `platform`.",
-    "Run records are assigned to a platform by the explicit run map (results/platform-run-map.json), never by folder name. Platform columns replay every mapped run (several dates, and for keyring-wallet two checkouts): `covered` means at least one vector of the version executed in some mapped run, not that the latest run did.",
+    "Run records are assigned to a platform by the explicit run map (results/platform-run-map.json), never by folder name. Platform columns replay every mapped run (several dates, and for openvti-keyring two checkouts): `covered` means at least one vector of the version executed in some mapped run, not that the latest run did.",
     "A task with `none` has no vector at all. `not-run` means a vector exists but no mapped run read includes it.",
-    "A wallet is a client: the keyring-wallet figures against 862 slugs mix tasks it takes part in with service surfaces it cannot. The role-based figures (kwReach in matrix.json, results/coverage/kw-participation.md) use the slugs where the wallet has a role as denominator and report the rest as reach classes `not-built` and `not-involved`.",
+    "A wallet is a client: the openvti-keyring figures against 862 slugs mix tasks it takes part in with service surfaces it cannot. The role-based figures (kwReach in matrix.json, results/coverage/kw-participation.md) use the slugs where the wallet has a role as denominator and report the rest as reach classes `not-built` and `not-involved`.",
   );
   const platformNote = (id: string): string => {
     const es = map.runs.filter((e) => e.platform === id && records.some((r) => entryOf(map, r.folder) === e));

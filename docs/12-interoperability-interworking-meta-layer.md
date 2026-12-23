@@ -67,7 +67,7 @@ The layer model ([01-layer-model.md](01-layer-model.md)) used in the orientation
 
 ### Read this first
 
-These tables describe what is recorded for each platform. They are not a ranking. The authority order is the specifications, then VTI, then keyring-wallet, then truststackers (original); VTI and keyring-wallet are the anchors. VTI's and keyring-wallet's SKIPs are limits of our adapters' reach, not defects. Where an authoritative implementation differs from a vector, the vector and the specification text are re-examined first (vector review: done, see [vector-review.md](../results/vector-review.md)).
+These tables describe what is recorded for each platform. They are not a ranking. The authority order is the specifications, then VTI, then openvti-keyring, then truststackers (original); VTI and openvti-keyring are the anchors. VTI's and openvti-keyring's SKIPs are limits of our adapters' reach, not defects. Where an authoritative implementation differs from a vector, the vector and the specification text are re-examined first (vector review: done, see [vector-review.md](../results/vector-review.md)).
 
 ### How to read the per-platform tables
 
@@ -101,7 +101,7 @@ Surface 1, measured: a live VTC service (vtc-service 0.20.0) over its HTTPS door
 | Interoperability, semantic | Not shown | Relationship-credential (44), witness-share (23), ceremony (16), credential-exchange (18), task-consent (18) and two-phase-commit (8) groups are all SKIP: the service does not serve those task types. | Whether VTI and another platform agree on what a credential, share or approval means is not measured. |
 | Interoperability, organizational | Not shown | Ceremony groups are SKIP, as above. | Any multi-party ceremony behaviour. |
 | Interoperability, user-perceived | Not measured | No suite vector measures it: it is assessed by evidence, not vectors. | Evidence from the people who use the result. |
-| Interworking | Not shown | No translator sits in the measured path; the adapter speaks HTTPS to VTI directly. Internal reports note that VTI also serves DIDComm, and that an HTTPS-only peer cannot reach keyring-wallet, which has no HTTPS trust-task path, so an HTTPS-DIDComm gateway would be needed. | No gateway is built or tested. |
+| Interworking | Not shown | No translator sits in the measured path; the adapter speaks HTTPS to VTI directly. Internal reports note that VTI also serves DIDComm, and that an HTTPS-only peer cannot reach openvti-keyring, which has no HTTPS trust-task path, so an HTTPS-DIDComm gateway would be needed. | No gateway is built or tested. |
 | Meta-layer roles | Not measured | No suite vector covers who may hold a role or who sets rules. | All of it. |
 
 Surface 2, measured: VTI's own agent-service (VTA) code run in one process (router, dispatcher, handlers, signer, through VTI's test-support constructor), reached over a loopback HTTPS door with a minted bearer; `vta-service` 0.72.0 at the same ref. Not a live deployment. Figures: results/README.md.
@@ -116,7 +116,7 @@ Surface 2, measured: VTI's own agent-service (VTA) code run in one process (rout
 | Interworking | Not shown | No translator sits in the measured path. | No gateway is built or tested. |
 | Meta-layer roles | Not measured | No suite vector covers it. | All of it. |
 
-### keyring-wallet
+### openvti-keyring
 
 - **Authority.** Second anchor, after VTI.
 - **Independence of the result.** Not built against this suite. The wallet's own code is run as published behind a stand-in carrier.

@@ -106,7 +106,7 @@ const sc006: Scenario = {
 
 // ---- the paired keyring row (docs/41 section 5): the same choreography, with the Management Client (slot K) being keyring's own code: every document it sends is
 // built and signed by keyring and carried by the runner to the in-process VTA. Evidence kind complete-ceremony, "logic over a runner-carried DIDComm relay".
-const KEYRING_NOTE = "Not spec text, the paired row (class D): the Management Client's documents are built and signed by tessero-keyring's own code in its jest host and relayed by the runner to the in-process VTA over the host's DIDComm session; keyring has no Credo agent here, so no wire of its own is exercised. The ceremony state of a keyring step is keyring's own reading of the VTA's answer";
+const KEYRING_NOTE = "Not spec text, the paired row (class D): the Management Client's documents are built and signed by openvti-keyring's own code in its jest host and relayed by the runner to the in-process VTA over the host's DIDComm session; keyring has no Credo agent here, so no wire of its own is exercised. The ceremony state of a keyring step is keyring's own reading of the VTA's answer";
 const baseK = {
   ...base,
   participants: { ...base.participants, P: { role: "provider", requires: ["optional:trigger.hcpSetup", GR, EQ, EC, RV, GL] }, K: { role: "manager", requires: [...REQ, "optional:initiate.productDocuments"] } },

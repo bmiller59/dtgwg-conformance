@@ -28,13 +28,13 @@ A SKIP is never a failure and never a pass. Only "not reached" counts against re
 
 **Advisory (project).** A result that is reported but never gates a run and never appears in a headline total: every `pr`, `proposed` and `candidate` vector, every CLARIFY, and spec-drift findings. Advisory channel results are written to the sibling folder `<out>-advisory`.
 
-**Anchor (project).** An implementation the suite measures other implementations against when the specifications are silent: VTI first, then keyring-wallet. See *authority order*.
+**Anchor (project).** An implementation the suite measures other implementations against when the specifications are silent: VTI first, then openvti-keyring. See *authority order*.
 
 **Applicable (project).** A vector applies to a surface unless it is classified *not applicable* there. Reach is counted out of the applicable vectors.
 
 **Attested profile (project, proposed).** The stricter profile in Tier 2: a proof on every request, response and error, pinned proof purposes, recipient binding, matching issuer, signer and sender, task digests and outcome evidence. It is built in the suite and is not part of any published specification.
 
-**Authority order (project).** The order in which sources are trusted when they disagree: the specifications, then VTI, then keyring-wallet, then truststackers. Where an authoritative implementation differs from a vector, the vector and the text are re-examined first.
+**Authority order (project).** The order in which sources are trusted when they disagree: the specifications, then VTI, then openvti-keyring, then truststackers. Where an authoritative implementation differs from a vector, the vector and the text are re-examined first.
 
 **Authority set (project).** The principals who may decide a held task on a platform: part of its *essential governance*. The adapter declares it as the entries of `principals` whose role is `consent.approverSet` in `capabilities.governance.essential` ([docs/04 section 19.1](04-suite-design.md#191-essential-governance-e-capabilitiesgovernanceessential)). The suite never asserts who should be in it.
 
@@ -136,7 +136,7 @@ A SKIP is never a failure and never a pass. Only "not reached" counts against re
 
 **Spec-drift (project).** An advisory finding that the cited specification text has changed since the vector was pinned, or is not available locally ([docs/04 section 18.5](04-suite-design.md#185-drift-detection-and-refreshing-pins)).
 
-**Stand-in carrier / shim (project).** A suite-side carrier that delivers documents to keyring-wallet's own logic without its real transport. Written "stand-in carrier (shim)" at first use, then "stand-in". It measures the wallet's logic, never wire interoperation.
+**Stand-in carrier / shim (project).** A suite-side carrier that delivers documents to openvti-keyring's own logic without its real transport. Written "stand-in carrier (shim)" at first use, then "stand-in". It measures the wallet's logic, never wire interoperation.
 
 **Sub-group (project).** A named set of Tier 2 vectors run for every adapter, beside the attested profile ([docs/04 section 3.1](04-suite-design.md#31-tier-and-sub-group-fields)).
 

@@ -2,9 +2,9 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite. **DRAFT, NOT SENT.** Nothing here has been posted, filed or sent to any project, and no project has been contacted. Each ask is an idea to be decided by the project owner first. Date: 2026-11-15.
 
-This page lists four possible small requests to the maintainers of VTI (verifiable-trust-infrastructure) and keyring-wallet that would make it easier for a conformance harness, and any third-party client, to connect to their code. It is research from reading the code only (marker **(V)** = verified by reading the file at the pinned commit; **(I)** = inferred or not run). Nothing was built or run. Pins: keyring-wallet `62af4d2d` (bifold submodule `7e14c512`), VTI `55327b66`. Paths are relative to each project's own repository; line numbers will drift. The adapter contract referred to is in [../04-suite-design.md](../04-suite-design.md) section 4.
+This page lists four possible small requests to the maintainers of VTI (verifiable-trust-infrastructure) and openvti-keyring predecessor that would make it easier for a conformance harness, and any third-party client, to connect to their code. It is research from reading the code only (marker **(V)** = verified by reading the file at the pinned commit; **(I)** = inferred or not run). Nothing was built or run. Pins: openvti-keyring predecessor `62af4d2d` (bifold submodule `7e14c512`), VTI `55327b66`. Paths are relative to each project's own repository; line numbers will drift. The adapter contract referred to is in [../04-suite-design.md](../04-suite-design.md) section 4.
 
-The default stance of the suite is not to modify the platforms it measures; these asks are optional, framed as benefits to the maintainers, and each can be declined or dropped without loss. Related: [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md), [../15-keyring-wallet-didcomm-v2.md](../15-keyring-wallet-didcomm-v2.md).
+The default stance of the suite is not to modify the platforms it measures; these asks are optional, framed as benefits to the maintainers, and each can be declined or dropped without loss. Related: [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md), [../15-openvti-keyring-didcomm-v2.md](../15-openvti-keyring-didcomm-v2.md).
 
 ## 1. Recommendation and verdicts
 
@@ -13,10 +13,10 @@ Of six candidates considered, three survive verification as real asks (one mostl
 | # | Ask | Verdict | Why in one line |
 |---|---|---|---|
 | A | VTI: a small standalone mock VTC / mock VTA example binary over the test-support code that already exists, plus a short doc | Ask first | `MockVta` and `MockVtc` (ephemeral, loopback, token minting, seeding) exist but are Rust-library-only; a short `[[example]]` makes them reachable from any harness. |
-| B | keyring-wallet (bifold): `VtaClient` options for an injectable session factory, clock and id source | Ask second, optional | Real, small, backwards compatible, but does not by itself remove the dependency on the Credo agent object, so its value to a harness is moderate. Frame it as a testability improvement. |
-| C | keyring-wallet witness-server: `WITNESS_BIND_HOST` (default unchanged) | Ask, tiny | Stable identity, TLS and fixed ports already exist by environment variable; the one gap is that both listeners bind all interfaces. |
-| D | keyring-wallet: serve `trust-task-discovery` 0.3 | Feature request, separate thread, not a harness hook | A small registration plus handler; 0.4 is not in the pinned package. |
-| (manifest) | Served-types manifest | Drop | VTI derives it from its dispatch table and serves it over discovery 0.3/0.4; keyring-wallet exports its registry list and answers discovery. Nothing to add. |
+| B | openvti-keyring (bifold): `VtaClient` options for an injectable session factory, clock and id source | Ask second, optional | Real, small, backwards compatible, but does not by itself remove the dependency on the Credo agent object, so its value to a harness is moderate. Frame it as a testability improvement. |
+| C | openvti-keyring witness-server: `WITNESS_BIND_HOST` (default unchanged) | Ask, tiny | Stable identity, TLS and fixed ports already exist by environment variable; the one gap is that both listeners bind all interfaces. |
+| D | openvti-keyring: serve `trust-task-discovery` 0.3 | Feature request, separate thread, not a harness hook | A small registration plus handler; 0.4 is not in the pinned package. |
+| (manifest) | Served-types manifest | Drop | VTI derives it from its dispatch table and serves it over discovery 0.3/0.4; openvti-keyring exports its registry list and answers discovery. Nothing to add. |
 | (outbox) | VTI outbox inspection behind a flag | Drop as stated | A production read surface over other parties' pending signed documents. The test-only path (inside Ask A) and the shipped loopback REST push give the same observation with no production surface. |
 | (emit hook) | VTI emit hook for send-only tasks | Drop | The real triggers exist (admin routes and normal consent and step-up flows); what is missing is fixtures, not hooks. A hook in real builders is the highest-risk change on the list. |
 | (witness HTTPS) | Witness dev-only HTTPS trust-task binding | Do not ask | The witness has no `/trust-tasks` route; it carries Trust Tasks over DIDComm. A binding would be a new product feature. |
@@ -83,7 +83,7 @@ No normative requirement is touched. I would follow CONTRIBUTING (conventional-c
 rather not carry this, or prefer a different shape, I am happy to keep it on our side; I wanted to ask first. Thank you!
 ```
 
-## 3. Ask B (keyring-wallet): injectable session factory, clock and id source in VtaClient
+## 3. Ask B (openvti-keyring): injectable session factory, clock and id source in VtaClient
 
 ### Evidence (V)
 
@@ -92,7 +92,7 @@ rather not carry this, or prefer a different shape, I am happy to keep it on our
 - Clock: `Date.now` / `new Date` appear 17 times in `VtaClient` (for example `:566` `nowSec`, `:1216`, `:1340`, `:1433`) and a handful of times in `VtiMediatorSession`. Ids: `utils.uuid()` about 10 times in `VtaClient`.
 - Existing seams: `vtaAgent.ts:287-298` already accepts client factories, and 25 of the 313 test files construct `new VtaClient(`, so a new optional option member cannot break them.
 - Important limit: `VtaClient` also depends directly on the Credo agent object for DID resolution, key access and envelope packing (for example `authcryptTo` `:1906`, `tspSessionForManager` `:1249`, `packTrustTaskForPeer` `:1347`). An injectable transport lets a harness replace the mediator socket, not the DIDComm v2 packing; a harness still needs a Credo agent (it can run in Node).
-- The suite's keyring-wallet shim fakes the process clock with jest fake timers because the wallet has no injectable clock (`src/adapters/keyring-wallet/shim.ts` in this repository), which is the clock-side motivation.
+- The suite's openvti-keyring shim fakes the process clock with jest fake timers because the wallet has no injectable clock (`src/adapters/openvti-keyring/shim.ts` in this repository), which is the clock-side motivation.
 
 ### Minimal diff sketch
 
@@ -125,7 +125,7 @@ If this is welcome I can send the PR in two parts (options and session first, cl
 session and a fixed clock. Happy to adjust to whatever shape suits you, or to drop it if it is not a priority. Thank you!
 ```
 
-## 4. Ask C (keyring-wallet witness-server): bind host, and a small doc fix
+## 4. Ask C (openvti-keyring witness-server): bind host, and a small doc fix
 
 ### Evidence (V)
 
@@ -157,7 +157,7 @@ Would you accept a small PR adding an optional WITNESS_BIND_HOST (unset keeps to
 While there I would correct the comment on tlsEnabled ("Default: true") which does not match the code (default false). Thank you!
 ```
 
-## 5. Ask D (keyring-wallet): serve trust-task-discovery 0.3 (a feature request)
+## 5. Ask D (openvti-keyring): serve trust-task-discovery 0.3 (a feature request)
 
 ### Evidence (V)
 
@@ -188,7 +188,7 @@ it could simply be omitted)? Nothing else would change. We are glad to send a PR
 
 ## 6. Candidates dropped or corrected, with evidence
 
-- **Served-types manifest: drop.** VTI's discovery answer is "derived from the dispatch table, so it cannot claim a task this service does not actually route" (`dispatched_uris()` in the VTA, `served_uris()` in the VTC), with a census test that every served URI is pinned; over the wire it is discovery 0.4 for authenticated callers with `acceptanceWindow`. keyring-wallet's list is `trustTaskRegistry.listTypeUris()` plus `SUPPORTED_TASK_TYPES`, both exported; versions are part of the Type URI. "Per leg" does not exist as a data model on either side.
+- **Served-types manifest: drop.** VTI's discovery answer is "derived from the dispatch table, so it cannot claim a task this service does not actually route" (`dispatched_uris()` in the VTA, `served_uris()` in the VTC), with a census test that every served URI is pinned; over the wire it is discovery 0.4 for authenticated callers with `acceptanceWindow`. openvti-keyring's list is `trustTaskRegistry.listTypeUris()` plus `SUPPORTED_TASK_TYPES`, both exported; versions are part of the Type URI. "Per leg" does not exist as a data model on either side.
 - **Observing pushed documents behind a flag: drop as a production feature.** A read endpoint or file over pending signed documents addressed to other members, in an encrypted keyspace by design, would be a new authenticated read path to sensitive records where none exists today; a compile-time flag and loopback bind reduce but do not remove that. Plausibility of acceptance: low for production code, high inside `test-support`. Alternative without a change: be the recipient (loopback `TrustTaskHTTPS` service) or the test-only accessor in Ask A.
 - **Emit hook for send-only tasks: drop.** The tasks have real triggers: `request-vmc` is an admin route (`POST /v1/members/{did}/request-vmc`); `removal-notice` fires on a real removal and not on self-leave; `task-consent/request` and `push/wake` come from the VTA's consent and step-up paths, only in real flows. What a harness lacks is fixtures (an enrolled approver, a consent policy, a member), which Ask A's boot profile and doc can provide. An emit hook would let a caller make a service sign and send arbitrary documents from its real keys, a signing oracle even behind a flag. Better: after Ask A, ask for a documented recipe for triggering each push in the mock.
 - **Conformance boot profile: merged into Ask A, corrected.** `mint_token` is test-only and exists for the VTA; the VTC has no equivalent in a shipped binary. There is no in-memory real-binary mode. Default bind is `0.0.0.0`; loopback is a configuration value.
@@ -196,12 +196,12 @@ it could simply be omitted)? Nothing else would change. We are glad to send a PR
 
 ## 7. How the asks map to harness blockers, and contribution conventions
 
-Mapping. Reach: Ask A improves VTI reach cheaply; it does not give keyring-wallet the real DIDComm v2 wire (that needs Ask B, a Credo agent, a mediator, and possibly the developer option in [../15-keyring-wallet-didcomm-v2.md](../15-keyring-wallet-didcomm-v2.md)). Send-only (producer) class: none of the asks removes it; observing what a real builder emits needs the test-only accessor or loopback REST push for VTI, and a hook in the wallet for keyring-wallet (out of scope by default).
+Mapping. Reach: Ask A improves VTI reach cheaply; it does not give openvti-keyring the real DIDComm v2 wire (that needs Ask B, a Credo agent, a mediator, and possibly the developer option in [../15-openvti-keyring-didcomm-v2.md](../15-openvti-keyring-didcomm-v2.md)). Send-only (producer) class: none of the asks removes it; observing what a real builder emits needs the test-only accessor or loopback REST push for VTI, and a hook in the wallet for openvti-keyring (out of scope by default).
 
 Contribution conventions, as read from the repositories (no one contacted):
 
 - **VTI:** Apache-2.0. A contributor licence agreement is required (the contributing guide points to an individual and an entity form; the form directory was not in the checkout, so which applies, and whether contributing on behalf of an organisation changes it, must be confirmed on the hosting site first). DCO sign-off on commits. The pull request title is a conventional commit and its body is published verbatim; target `main`; do not edit `version =`; formatting, lint with warnings denied and tests clean; new public functions need doc comments; changes to authority, transports or sessions must cite `VTI-*` identifiers. These asks touch none, so a pull request would say "no normative requirement affected". Rust edition 2024, a cold build is large.
-- **keyring-wallet and bifold:** Apache-2.0 in both. Pull requests from a copy of the repository are evaluated by the repository guardians on a schedule; contributors retain copyright (no separate agreement). Sign-off plus a verified cryptographic signature on commits to `main`. Conventional commits via commitlint; in `bifold/` the sign-off must be the last line of the message and name the commit's own author. The pull request template asks for goal, changes, docs and tests, environment-variable documentation (relevant to Ask C) and test steps. `bifold/` is a separate repository, so a change there is its own pull request and then a submodule pointer update.
+- **openvti-keyring and bifold:** Apache-2.0 in both. Pull requests from a copy of the repository are evaluated by the repository guardians on a schedule; contributors retain copyright (no separate agreement). Sign-off plus a verified cryptographic signature on commits to `main`. Conventional commits via commitlint; in `bifold/` the sign-off must be the last line of the message and name the commit's own author. The pull request template asks for goal, changes, docs and tests, environment-variable documentation (relevant to Ask C) and test steps. `bifold/` is a separate repository, so a change there is its own pull request and then a submodule pointer update.
 
 ## 8. Open decisions (recommendation first)
 
@@ -209,7 +209,7 @@ Contribution conventions, as read from the repositories (no one contacted):
 2. **Run a short experiment on loopback `TrustTaskHTTPS` push before Ask A**, so the ask can say what works today. Recommend yes (needs a mediator for the messaging block). It decides whether the test-only accessor is still wanted.
 3. **Ask B now or later.** Recommend later, bundled with an actual need (a Node-side Credo harness). Pro of now: smaller conflict window. Con: moderate value until the agent-object dependency is also addressed.
 4. **Ask C: direct pull request or issue.** Recommend a direct pull request (about 10 lines), after the contribution hooks are set up.
-5. **Ask D:** raise only if keyring-wallet's served version should be measured by the suite; otherwise keep the 0.1 variant plan.
+5. **Ask D:** raise only if openvti-keyring's served version should be measured by the suite; otherwise keep the 0.1 variant plan.
 6. **Contributor licence agreement for VTI:** confirm which form applies before any pull request. No recommendation until known.
 
 ## 9. Unverified residue

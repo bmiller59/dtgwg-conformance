@@ -4,7 +4,7 @@
 // One engine for the eight families (decision CV-4). Per used task version (census, vectors-src/coverage/task-census.tsv):
 //   CV-<F>  probe vectors for a task VTI serves (payload schema, declared policy, a valid request is answered), registry-schema basis
 //   CX-<F>  probe vectors from the task force's own invalid payload examples (independent input)
-//   CE-<F>  emit vectors for a task keyring-wallet or VTI sends
+//   CE-<F>  emit vectors for a task openvti-keyring or VTI sends
 // Mechanics only; no governance value is asserted. Types with no specification, retired specifications and versions whose payload the
 // schema-driven builder cannot build are listed in not-generated.json, never guessed.
 import { labelVersionRole } from "../src/vectors/version-role.ts";

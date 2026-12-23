@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Which task versions keyring-wallet's source names (non-test files), with the file and line of each mention (code or comment), and which it
+// Which task versions openvti-keyring's source names (non-test files), with the file and line of each mention (code or comment), and which it
 // registers an inbound handler for. Comments are stripped before a mention counts as code, so a version named only in a comment is `commentOnly`.
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -107,7 +107,7 @@ export interface KwUsage {
   notes: string[];
 }
 
-const SRC_DIRS = ["bifold/packages", "app/src", "packages"];
+const SRC_DIRS = ["packages", "app/src"];
 
 export function scanKw(root: string): KwUsage {
   const out: KwUsage = { referenced: new Map(), evidence: new Map(), commentOnly: new Set(), serves: new Set(), notes: [] };
@@ -130,7 +130,7 @@ export function scanKw(root: string): KwUsage {
     }
   }
   for (const [u, ev] of out.evidence) if (!out.referenced.has(u) && ev.length > 0) out.commentOnly.add(u);
-  const cer = walk(join(root, "bifold/packages/core/src/modules/trust-tasks"), ["ceremony.ts"]).find((p) => p.endsWith("/trust-tasks/ceremony.ts"));
+  const cer = walk(join(root, "packages/core/src/modules/trust-tasks"), ["ceremony.ts"]).find((p) => p.endsWith("/trust-tasks/ceremony.ts"));
   if (!cer) {
     out.notes.push("ceremony.ts (inbound registry) not found");
     return out;

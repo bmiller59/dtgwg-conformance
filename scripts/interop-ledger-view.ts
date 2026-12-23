@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PLATFORMS = ["VTI", "keyring-wallet"];
+const PLATFORMS = ["VTI", "openvti-keyring"];
 const CARRIERS = ["https", "didcomm-v1", "didcomm-v2", "tsp", "other"];
 const OUTCOMES = ["accepted", "rejected-as-specified", "failed", "inconclusive"];
 

@@ -10,7 +10,7 @@
 //
 // No cryptography is written here: packing, authcrypt, connections and transport are Credo-TS. The dependency is NOT a dependency of the
 // suite; `root` names a directory whose node_modules hold @credo-ts/{core,didcomm,askar,node} and @openwallet-foundation/askar-nodejs
-// (a keyring-wallet bifold checkout works). Nothing in this file knows any implementation under test.
+// (a openvti-keyring bifold checkout works). Nothing in this file knows any implementation under test.
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { join } from "node:path";

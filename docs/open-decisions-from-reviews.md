@@ -21,7 +21,7 @@ Every commit's author and `Signed-off-by` use one personal-domain address. Nothi
 
 ## 3. Further items deferred because they move numbers or need the project owner
 
-Built in code and documentation, with the measured numbers moving at the next re-run of all surfaces: R5 (the keyring-wallet DIDComm v2 row declares the wallet as its platform, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#platform-surfaces)); R6 (the VTC in-process host's own implementation name, `expectFailure` per exception, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#exception-surfaces); 37 entries keep no class because their reason text does not support one); R8 (not applicable only from a cited `notOffered` entry, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#cited-not-offered); the not-applicable columns shrink and not-reached grows); R9 (tier-excluded vectors recorded under `excludedByTier`, never SKIP, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#excluded-by-tier); the SKIP figures of the re-run lose them); R10 (a minimum quiet period for no-reply verdicts, 1500 ms over DIDComm, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#min-quiet); the recorded DIDComm adapters already wait longer, so no verdict is expected to move). R19 (the governance probes carry a `probe` marker and are counted apart from the candidates, [decisions](decisions/02-specs-tiers-and-channels.md#probe-class)) is built and moves no measured figure.
+Built in code and documentation, with the measured numbers moving at the next re-run of all surfaces: R5 (the openvti-keyring DIDComm v2 row declares the wallet as its platform, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#platform-surfaces)); R6 (the VTC in-process host's own implementation name, `expectFailure` per exception, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#exception-surfaces); 37 entries keep no class because their reason text does not support one); R8 (not applicable only from a cited `notOffered` entry, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#cited-not-offered); the not-applicable columns shrink and not-reached grows); R9 (tier-excluded vectors recorded under `excludedByTier`, never SKIP, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#excluded-by-tier); the SKIP figures of the re-run lose them); R10 (a minimum quiet period for no-reply verdicts, 1500 ms over DIDComm, [decisions](decisions/04-ceremonies-governance-and-exceptions.md#min-quiet); the recorded DIDComm adapters already wait longer, so no verdict is expected to move). R19 (the governance probes carry a `probe` marker and are counted apart from the candidates, [decisions](decisions/02-specs-tiers-and-channels.md#probe-class)) is built and moves no measured figure.
 
 | Item | Why deferred | Recommendation |
 |---|---|---|
@@ -47,9 +47,9 @@ Built in code and documentation, with the measured numbers moving at the next re
 
 ## 5. Open items from the re-runs
 
-Three items the `2026-11-16-agreed-` re-runs of the keyring-wallet DIDComm rows raised. Nothing was changed in the quiet rule or the adapter.
+Three items the `2026-11-16-agreed-` re-runs of the openvti-keyring DIDComm rows raised. Nothing was changed in the quiet rule or the adapter.
 
-### 5.1 ENV-002 fails QUIET-NOT-ESTABLISHED on both keyring-wallet DIDComm rows
+### 5.1 ENV-002 fails QUIET-NOT-ESTABLISHED on both openvti-keyring DIDComm rows
 
 ENV-002 sends bytes that are not JSON. The DIDComm adapter reports the wallet's transport refusing the send (`transport.kind: refused`) with 0 ms of quiet, and the minimum quiet rule ([docs/04 section 3.3](04-suite-design.md#33-verdicts-that-rest-on-no-reply-the-minimum-quiet-period), 1500 ms for DIDComm) turns the empty reply set into `QUIET-NOT-ESTABLISHED`: PASS before the rule, FAIL now on v1 and v2. ENV-003 on v1 records the same line (468 ms) but stays KNOWN-FAIL through its exception.
 
@@ -65,7 +65,7 @@ docs/04 section 3.3 no longer says the rule changes no verdict: it names these r
 
 ### 5.2 The exception field `notOn`
 
-`notOn: {<implementation name>: <reason>}` on a platform-keyed exception names the rows of the platform the entry does not cover ([docs/04 section 8](04-suite-design.md#8-outcomes-capability-gating-and-known-failures-built); [decisions](decisions/04-ceremonies-governance-and-exceptions.md#exception-surfaces)). It is used once: the keyring-wallet ENV-003 entry is `notOn` the DIDComm v2 row, where ENV-003 passes.
+`notOn: {<implementation name>: <reason>}` on a platform-keyed exception names the rows of the platform the entry does not cover ([docs/04 section 8](04-suite-design.md#8-outcomes-capability-gating-and-known-failures-built); [decisions](decisions/04-ceremonies-governance-and-exceptions.md#exception-surfaces)). It is used once: the openvti-keyring ENV-003 entry is `notOn` the DIDComm v2 row, where ENV-003 passes.
 
 **Recommendation:** confirm the design as built. It keeps one entry per difference, says in the entry where the difference does not show, and a stale `notOn` (the row starts failing) is judged without the entry, so it cannot hide a difference.
 

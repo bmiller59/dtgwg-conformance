@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The directory ceremony (docs/31, group FC-DIR) between a member and a community. Here both sides are the suite's reference oracle (src/adapters/reference/directory-reference.ts):
 // the oracle pair completes every scenario, and each deliberate mutant of the community makes the scenario meant to catch it end `failed`, so no scenario passes vacuously. Runs of the
-// real platforms (keyring-wallet with VTI's community service) are recorded outside the repository and are never part of this test. Never a statement about a platform, never a conformance count.
+// real platforms (openvti-keyring with VTI's community service) are recorded outside the repository and are never part of this test. Never a statement about a platform, never a conformance count.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, it } from "node:test";

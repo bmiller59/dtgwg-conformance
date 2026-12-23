@@ -62,7 +62,7 @@ The suite's scope is layers 2 and 3. Layer 1 is relied on, not tested; layer 4 i
 - **A ranking.** Each result is one surface of one platform at one commit, measured alone. Rows are never added together or compared as a league table.
 - **A verdict on the specifications.** Where the draft text is open, the suite records a question for the task force and does not assert an answer.
 
-The order of authority is the specifications, then VTI, then keyring, then truststackers. The specification text wins over every implementation. The three platforms are described in [platforms.md](platforms.md): VTI is the Verifiable Trust Infrastructure services (OpenVTI), keyring is tessero-keyring, a mobile app measured as the Human Context Protocol Management Client and approver (the earlier keyring-wallet is an archived repository whose runs are kept as history), and truststackers is a peer-to-peer trust stack (not applicable for the Human Context Protocol for now: no HCP role or adapter in this suite, so HCP is reach, not run, and not a failure). Conversations with the Trust Stackers team are ongoing, and work for that platform may be added through pull requests that both sides agree on.
+The order of authority is the specifications, then VTI, then keyring, then truststackers. The specification text wins over every implementation. The three platforms are described in [platforms.md](platforms.md): VTI is the Verifiable Trust Infrastructure services (OpenVTI), keyring is openvti-keyring, a mobile app measured as the Human Context Protocol Management Client and approver (its earlier adapters' runs are kept as history, see platforms.md), and truststackers is a peer-to-peer trust stack (not applicable for the Human Context Protocol for now: no HCP role or adapter in this suite, so HCP is reach, not run, and not a failure). Conversations with the Trust Stackers team are ongoing, and work for that platform may be added through pull requests that both sides agree on.
 
 ## Where we are
 
@@ -70,16 +70,16 @@ Snapshot of **2026-11-22**. Every task specification involved is **draft**. Each
 
 **Results are dated snapshots.** Measured results are dated snapshots of recorded runs. They are published separately and are not part of this repository, which holds the suite (vectors, adapters, runner, method and design documents). A pointer will be added here when the results are published.
 
-**Ceremonies: completion, never conformance.** 165 scenarios in 21 groups. A scenario is *completed* when one recorded run had VTI (OpenVTI) and the keyring-wallet both taking part and the ceremony ran to its specified end. This says nothing about whether either side agrees with the specifications.
+**Ceremonies: completion, never conformance.** 165 scenarios in 21 groups. A scenario is *completed* when one recorded run had VTI (OpenVTI) and the openvti-keyring both taking part and the ceremony ran to its specified end. This says nothing about whether either side agrees with the specifications.
 
-**Same-ceremony completion, VTI (OpenVTI) and keyring-wallet both seated, original platforms: 66.7% [104/156].** The 156 are the scenarios in which each platform has code for some task. The platforms are as they were when measured: OpenVTI as of 4 November 2026 (commit 26d0da81a), which is on upstream main, and keyring-wallet 62af4d2d4 with bifold 7e14c5124 as of 7 November. Neither wallet commit is on upstream main: 62af4d2d4 is upstream main (2c01012de) plus a documentation commit and a dependency update, and 7e14c5124 is upstream bifold main (7447b1eeb) plus three fixes that upstream later merged in revised form (#974); both sit on upstream branches ([D853](docs/decisions/03-vectors-and-coverage.md#d853)). Those are 235, 174 and 191 commits behind current upstream main. A re-run on current main is in progress. Until it lands, read this figure as a floor for upstream today.
+**Same-ceremony completion, VTI (OpenVTI) and openvti-keyring predecessor both seated, original platforms: 66.7% [104/156].** The 156 are the scenarios in which each platform has code for some task. The platforms are as they were when measured: OpenVTI as of 4 November 2026 (commit 26d0da81a), which is on upstream main, and openvti-keyring predecessor 62af4d2d4 with bifold 7e14c5124 as of 7 November. Neither wallet commit is on upstream main: 62af4d2d4 is upstream main (2c01012de) plus a documentation commit and a dependency update, and 7e14c5124 is upstream bifold main (7447b1eeb) plus three fixes that upstream later merged in revised form (#974); both sit on upstream branches ([D853](docs/decisions/03-vectors-and-coverage.md#d853)). Those are 235, 174 and 191 commits behind current upstream main. A re-run on current main is in progress. Until it lands, read this figure as a floor for upstream today.
 
 | Denominator | Original platforms |
 |---|---|
 | All scenarios | 63.0% [104/165] |
 | Both platforms attempt the scenario | 66.7% [104/156] |
 | VTI attempts the scenario | 66.2% [104/157] |
-| keyring-wallet attempts the scenario | 64.2% [104/162] |
+| openvti-keyring attempts the scenario | 64.2% [104/162] |
 
 61 of the 165 scenarios (37.0% [61/165]) have no completed run on the original platforms. Why, class by class, is on [open-gaps.md](docs/community/open-gaps.md), and those are good places to start.
 
@@ -92,7 +92,7 @@ Snapshot of **2026-11-22**. Every task specification involved is **draft**. Each
 
 </details>
 
-**Vectors: covered is not passing.** The measure below is the suite's own coverage of 682 tasks (the latest version of each task that VTI serves or whose role the keyring-wallet source shows with code). It is not a result for any platform. These vectors are advisory; none is promoted to gating. How the set is built and measured is in [vector completeness](docs/37-vector-completeness.md).
+**Vectors: covered is not passing.** The measure below is the suite's own coverage of 682 tasks (the latest version of each task that VTI serves or whose role the openvti-keyring source shows with code). It is not a result for any platform. These vectors are advisory; none is promoted to gating. How the set is built and measured is in [vector completeness](docs/37-vector-completeness.md).
 
 | Covered (a vector exists) | Share of the 682 tasks |
 |---|---|
@@ -185,7 +185,7 @@ Nothing is filed or sent from this repository on anyone's behalf.
 | `vectors/` | The test vectors (JSON, generated; never edit by hand). `vectors/ceremony-scenarios/` holds the ceremony scenarios; `vectors/bh-hcp/` holds the behavioural HCP scenarios; `vectors/imported/` holds task-force fixtures copied unchanged (`vectors/imported/hcp/` the HCP task specifications); `vectors/hcp/` holds group HCP. |
 | `vectors-src/`, `scripts/` | Hand-written generator inputs and the vector id ledger; the generators (`scripts/generate-*.ts`) and maintenance tools. |
 | `schema/` | JSON Schema for the vector and scenario formats. |
-| `src/adapters/` | The adapters: `reference/` (the stand-in and its mutants), `example-server/` (start here for a new adapter), `vti/`, `vti-inprocess/`, `vti-hcp/` (the HCP provider row: the in-process VTA over TSP and DIDComm), `vti-live/`, `vti-emit/`, `vti-ballot/`, `keyring/` (tessero-keyring: the documents its own code builds, producer class; its reactions to a scripted provider and its approve flow over a scripted consent request (40 reaction vectors); and the paired Management Client of the HCP ceremonies FC-HCP-101 to 103), and, historical, `keyring-wallet/`, `keyring-wallet-didcomm/`, `keyring-wallet-vta-wire/` and `witness-server/`. |
+| `src/adapters/` | The adapters: `reference/` (the stand-in and its mutants), `example-server/` (start here for a new adapter), `vti/`, `vti-inprocess/`, `vti-hcp/` (the HCP provider row: the in-process VTA over TSP and DIDComm), `vti-live/`, `vti-emit/`, `vti-ballot/`, `keyring/` (openvti-keyring: the documents its own code builds, producer class; its reactions to a scripted provider and its approve flow over a scripted consent request (40 reaction vectors); and the paired Management Client of the HCP ceremonies FC-HCP-101 to 103), and, historical, `openvti-keyring/`, `openvti-keyring-didcomm/`, `openvti-keyring-vta-wire/` and `witness-server/`. |
 | `src/` (the rest) | `src/adapter/` (the adapter contract), `src/runner/` (the runner, `npm run suite`), `src/ceremony/` (the ceremony runner, `npm run ceremony`), `src/vectors/` (loading and validating vectors), `src/carriers/`, `src/crypto/`, `src/util/`, `src/coverage/`, `src/glance/`, `src/traceability/`, `src/promotion/`, `src/tfalign/`, `src/crosscheck/`, `src/crossed/`, `src/governance/`, `src/plain/`, `src/hcp/` (the HCP payload-schema tier, [docs/39](docs/39-hcp-schema-vectors.md)) ([repository layout](docs/repository-layout.md) says what each holds). |
 | `test/` | The suite's own tests (`npm test`). |
 | `exceptions/` | Recorded differences, each with a reason, an owner and an expiry date. |

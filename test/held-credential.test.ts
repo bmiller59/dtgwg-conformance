@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ed25519Signer, seedOf } from "../src/crypto/didkey.ts";
 import { verifyDocumentProof } from "../src/crypto/proof.ts";
-import { heldCredential } from "../src/adapters/keyring-wallet/held-credential.ts";
+import { heldCredential } from "../src/adapters/openvti-keyring/held-credential.ts";
 
 describe("the wallet host's held-credential stand-in", () => {
   const issuer = ed25519Signer(seedOf(0x5c));

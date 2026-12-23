@@ -85,7 +85,7 @@ describe("loading and the CLI", () => {
   put("vectors/coverage/manifest.json", { files: ["cv-x.json"] });
   put("runs/a/vti-upstream-agent/run/results.json", [block("verifiable-trust-infrastructure-inprocess", [["V-OK", "PASS"], ["V-CLARIFY", "CLARIFY"], ["V-FAIL", "FAIL"]])]);
   put("runs/a/vti-superseded-agent/run/results.json", [block("verifiable-trust-infrastructure-inprocess", [["V-OK", "FAIL"]])]); // excluded by name: not counted
-  put("runs/a/reference/run/results.json", [block("reference", [["V-OK", "PASS"], ["V-FAIL", "PASS"], ["V-CLARIFY", "CLARIFY"]]), block("keyring-wallet", [["V-OK", "FAIL"]])]);
+  put("runs/a/reference/run/results.json", [block("reference", [["V-OK", "PASS"], ["V-FAIL", "PASS"], ["V-CLARIFY", "CLARIFY"]]), block("openvti-keyring", [["V-OK", "FAIL"]])]);
   put("runs/b/vti-upstream-agent/run/results.json", [block("verifiable-trust-infrastructure-inprocess", [["V-OK", "PASS"]])]);
   it("reads the surface from the adapter name and skips excluded folders", () => {
     const { ev: e } = loadEvidence({ roots: [join(dir, "runs", "a"), join(dir, "runs", "b")] });

@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-This page describes the ceremony scenarios that are run between two real platforms: keyring-wallet (the member's phone) and VTI (the member's agent, a VTA, or a community service, a VTC). It builds on the scenario format and runner of [docs/25](25-ceremony-scenarios.md). Platform runs are new here. They are labelled "ran together, one pair, one carrier, one date" and are never counted with the conformance results.
+This page describes the ceremony scenarios that are run between two real platforms: openvti-keyring (the member's phone) and VTI (the member's agent, a VTA, or a community service, a VTC). It builds on the scenario format and runner of [docs/25](25-ceremony-scenarios.md). Platform runs are new here. They are labelled "ran together, one pair, one carrier, one date" and are never counted with the conformance results.
 
 ## 1. What a run shows, and what it does not
 
@@ -15,7 +15,7 @@ This page describes the ceremony scenarios that are run between two real platfor
 
 | Piece | Where |
 |---|---|
-| Wallet driver: the wallet's own request code (VtaClient, device, card-vault, step-up and sign-in modules) carried by the runner, with the wallet's own version step-down | `src/adapters/keyring-wallet/ceremony-driver.ts` (turned on with `KW_CEREMONY=on`) |
+| Wallet driver: the wallet's own request code (VtaClient, device, card-vault, step-up and sign-in modules) carried by the runner, with the wallet's own version step-down | `src/adapters/openvti-keyring/ceremony-driver.ts` (turned on with `KW_CEREMONY=on`) |
 | VTI agent and community adapters in ceremony mode: a fresh service per scenario, state observers (access list, devices, credentials), triggers (`actorRole`, `seedDevice`, `seedMember`, `requireStepUp`) | `src/adapters/vti-inprocess/adapter.ts`, `src/adapters/vti/adapter.ts` |
 | Reference oracle: a member phone, an agent (access list, devices, vault, step-up gate) with deliberate mutants, and the three roles of the sign-in (the browser, the community's service with 11 deliberate breakages, the member's approver), written from the specification text | `src/adapters/reference/pair-reference.ts`, `oob-starter.ts`, `oob-service.ts`, `oob-approver.ts` |
 | Runner additions (all optional): `InitiateResult.continues` (a participant that runs its own flow answers a relayed reply with its next document), step kind `replay` (same, `stripProof`, `tamper`, `conflict`), check kind `reply`, `$doc:<slot>`, `$<slot>` in a stored kind | `src/ceremony/` |
@@ -58,7 +58,7 @@ Every task cited is a Trust Tasks specification with status draft (the task forc
 ## 9. How to run
 
 ```
-KW_CEREMONY=on ... npm run ceremony -- --participant K=stdio:<keyring-wallet launcher> --participant V=stdio:<vti-inprocess launcher> --scenario FC-ACL-001 --reuse --out <run folder>
+KW_CEREMONY=on ... npm run ceremony -- --participant K=stdio:<openvti-keyring launcher> --participant V=stdio:<vti-inprocess launcher> --scenario FC-ACL-001 --reuse --out <run folder>
 ```
 
 Environment for each launcher is in its header. Run records are kept outside the repository; pages cite run names only.

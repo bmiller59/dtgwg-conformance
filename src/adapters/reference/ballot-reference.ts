@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Reference oracle for the ballot-cast ceremony (docs/32, group FC-BAL): a ballot box that serves voting/ballot/cast 0.1 over its HTTPS door and runs the specification's consumer steps in order, and a voter's client that sends the
-// cast its agent built and keeps the receipt only when it is the ballot box's (the checks the keyring-wallet's postCast makes). Written from the Trust Tasks specification text (voting/ballot/cast 0.1). The attestation is modelled
+// cast its agent built and keeps the receipt only when it is the ballot box's (the checks the openvti-keyring's postCast makes). Written from the Trust Tasks specification text (voting/ballot/cast 0.1). The attestation is modelled
 // (ballot-model.ts, class D); the checks and their order are not. Eleven mutants of the box end the scenario that watches for them `failed` (test/ballot-pairs.test.ts).
 import { randomUUID } from "node:crypto";
 import type { Adapter, Capabilities, InitiateParams, InitiateResult, ObserveQuery, ObserveResult, ProofVerifyResult, ProvisionedRole, SendParams, SendResult } from "../../adapter/contract.ts";

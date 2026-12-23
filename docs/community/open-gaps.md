@@ -8,7 +8,7 @@ Snapshot of 2026-11-23. Every task specification involved is draft. Ceremony fig
 
 ## Ceremony scenarios
 
-165 scenarios in 21 groups. Completed on the original platforms: 63.0% [104/165]. No completed run: 37.0% [61/165]. A scenario counts as completed only when one recorded result has VTI and the keyring-wallet both taking part (reference or stand-in parties do not count as either). Completion is not a pass rate: it says a ceremony ran to its specified end, not that either side agrees with the specifications.
+165 scenarios in 21 groups. Completed on the original platforms: 63.0% [104/165]. No completed run: 37.0% [61/165]. A scenario counts as completed only when one recorded result has VTI and the openvti-keyring both taking part (reference or stand-in parties do not count as either). Completion is not a pass rate: it says a ceremony ran to its specified end, not that either side agrees with the specifications.
 
 | Group | Scenarios | Completed | No completed run |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Snapshot of 2026-11-23. Every task specification involved is draft. Ceremony fig
   - `FC-WSH-004`: a party that shares the credential it received back to its sender is refused with ...
 - **Blocked because:** Two wallets playing both sides is a separate category and is never added to the VTI-wallet figures. The propose step is not reachable from a runner step in the wallet adapter (no ceremony kind for it), relationship-credential delivery and the witness share run on stand-in crypto, and there is no witness party (the reference adapter lists no witness role; the witness server is a containerised DIDComm service).
 - **Needed:** Runner support for wallet-to-wallet: an initiate for the propose step in the wallet adapter, a witness party the runner can seat, and real rather than stand-in crypto for delivery. The smallest next step is FC-VRC-002 alone.
-- **Where to start:** [`docs/26-paired-ceremonies.md`](../../docs/26-paired-ceremonies.md), [`docs/29-witness-tasks.md`](../../docs/29-witness-tasks.md), [`vectors/ceremony-scenarios/fc-vrc.json`](../../vectors/ceremony-scenarios/fc-vrc.json), [`vectors/ceremony-scenarios/fc-wsh.json`](../../vectors/ceremony-scenarios/fc-wsh.json), [`src/adapters/keyring-wallet/shim.ts`](../../src/adapters/keyring-wallet/shim.ts).
+- **Where to start:** [`docs/26-paired-ceremonies.md`](../../docs/26-paired-ceremonies.md), [`docs/29-witness-tasks.md`](../../docs/29-witness-tasks.md), [`vectors/ceremony-scenarios/fc-vrc.json`](../../vectors/ceremony-scenarios/fc-vrc.json), [`vectors/ceremony-scenarios/fc-wsh.json`](../../vectors/ceremony-scenarios/fc-wsh.json), [`src/adapters/openvti-keyring/shim.ts`](../../src/adapters/openvti-keyring/shim.ts).
 
 #### Older-release scenarios (a version selector)
 
@@ -261,7 +261,7 @@ Snapshot of 2026-11-23. Every task specification involved is draft. Ceremony fig
 
 ## Vector completion
 
-Scope: 682 tasks, the latest version of each task that VTI serves or whose role the keyring-wallet source shows with code. All the vectors of this set are advisory (channel `proposed`); none is promoted. How the set is built and measured is in [vector completeness](../37-vector-completeness.md). Covered means a vector exists. It does not say any platform passes it: per-surface agreement is reported per run in the dated results pages, never added across surfaces.
+Scope: 682 tasks, the latest version of each task that VTI serves or whose role the openvti-keyring source shows with code. All the vectors of this set are advisory (channel `proposed`); none is promoted. How the set is built and measured is in [vector completeness](../37-vector-completeness.md). Covered means a vector exists. It does not say any platform passes it: per-surface agreement is reported per run in the dated results pages, never added across surfaces.
 
 | Measure | Share of the scope |
 |---|---|

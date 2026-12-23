@@ -91,8 +91,8 @@ Each platform adapter reads the platform from a checkout or a running service na
 # VTI community service, running, over HTTPS
 VTI_BASE_URL=<https://your-vtc> nice -n 10 npm run suite -- --adapter module:src/adapters/vti/index.ts --tier 1 --out results-local/vti
 
-# keyring-wallet, from a checkout, behind a stand-in carrier
-KW_ROOT=<keyring-wallet checkout> nice -n 10 npm run suite -- --adapter 'stdio:node --experimental-strip-types src/adapters/keyring-wallet/launcher.ts' --tier 1 --out results-local/kw
+# openvti-keyring, from a checkout, behind a stand-in carrier
+KW_ROOT=<openvti-keyring checkout> nice -n 10 npm run suite -- --adapter 'stdio:node --experimental-strip-types src/adapters/openvti-keyring/launcher.ts' --tier 1 --out results-local/kw
 ```
 
 Leave out `--allow-effects` against anything that is not a disposable test deployment: vectors that would change state are then reported `SKIPPED-SAFETY` and not sent. Every adapter, its settings and the full run command (with `--today` pinned so the run can be reproduced) are in [CONTRIBUTING.md, recipe 1](../CONTRIBUTING.md#1-run-the-suite-against-your-platform). Each adapter's header comment lists every option. Platform runs need the platform's own toolchain (for example Rust for VTI's in-process hosts) and can take much longer than the reference run.

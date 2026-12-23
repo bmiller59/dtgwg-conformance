@@ -6,9 +6,9 @@ Date 2026-11-15. DRAFT: not for the Trust Tasks Task Force (TF) until reviewed b
 
 Tags: (V) verified in a file or result when the underlying notes were written; (inferred) a drafting inference, no source states it; every (inferred) item is listed in section 10. Status tags on every external reference: **draft** (in the registry as `status: draft`), **merged**, **open PR** (unmerged, with number and commit), **retired**.
 
-Sources: the coverage review for VTI and keyring-wallet (sections 5-6) and the ACL pairing note ([acl-understanding-pairing.md](acl-understanding-pairing.md)) summarised in [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md); the approval-spec review; the recorded decisions (see docs/16); suite docs [02-core-trust-task-criteria.md](../02-core-trust-task-criteria.md) and [04-suite-design.md](../04-suite-design.md).
+Sources: the coverage review for VTI and openvti-keyring (sections 5-6) and the ACL pairing note ([acl-understanding-pairing.md](acl-understanding-pairing.md)) summarised in [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md); the approval-spec review; the recorded decisions (see docs/16); suite docs [02-core-trust-task-criteria.md](../02-core-trust-task-criteria.md) and [04-suite-design.md](../04-suite-design.md).
 
-Pins. Kit (a local clone of the TF's registry repository): `origin/main` 0dbc98f1c (2026-11-14), the last locally cached state, not fetched (V; the working tree is on a feature branch, so versions were read with `git ls-tree origin/main`). Every spec in the registry is `draft` or `retired`; there is no `published` status (V, approval-spec review). VTI (verifiable-trust-infrastructure) 55327b668. keyring-wallet (KW) 62af4d2d, bifold HEAD 7e14c5124.
+Pins. Kit (a local clone of the TF's registry repository): `origin/main` 0dbc98f1c (2026-11-14), the last locally cached state, not fetched (V; the working tree is on a feature branch, so versions were read with `git ls-tree origin/main`). Every spec in the registry is `draft` or `retired`; there is no `published` status (V, approval-spec review). VTI (verifiable-trust-infrastructure) 55327b668. openvti-keyring predecessor (KW) 62af4d2d, bifold HEAD 7e14c5124.
 
 ## 1. Standing principle (binds every profile below)
 

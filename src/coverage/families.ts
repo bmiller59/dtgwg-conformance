@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The coverage families (docs/22): vectors for every Trust Task type keyring-wallet or VTI uses, grouped by domain. They are layer 3a
+// The coverage families (docs/22): vectors for every Trust Task type openvti-keyring or VTI uses, grouped by domain. They are layer 3a
 // application-task checks, NOT core: channel `proposed` where the Trust Tasks repository holds a specification, `candidate` where it
 // holds none; none gates, none enters a headline count, none runs in a default run (they live in vectors/coverage, run with
 // `--vectors vectors/coverage --channels proposed,candidate`). The census (vectors-src/coverage/task-census.tsv) is the list of used
@@ -30,7 +30,7 @@ export const FAMILY_IDS: readonly string[] = COVERAGE_FAMILIES.map((f) => f.id);
 export const channelFor = (tfStatus: string): "proposed" | "candidate" => (tfStatus === "draft" ? "proposed" : "candidate");
 
 /**
- * What keyring-wallet (KW) does with a type its source names (evidence in vectors-src/coverage/kw-roles-evidence.md):
+ * What openvti-keyring (KW) does with a type its source names (evidence in vectors-src/coverage/kw-roles-evidence.md):
  * `sent` builds and sends it; `received` only reads it inbound; `both`; `declared-only` names it in a list, rule, capability or
  * comment and neither sends nor receives it. A row KW does not use has `-`.
  */

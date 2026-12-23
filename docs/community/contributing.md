@@ -47,7 +47,7 @@ Walk-through: [add or fix a test](../add-a-test.md). Recipe: [CONTRIBUTING.md, r
 
 An adapter turns "send these bytes, tell me what came back" into one platform's own calls. It speaks JSON-RPC over stdio or HTTP, or is loaded as a module. The contract is [docs/04 section 4](../04-suite-design.md#4-adapter-contract-built-typescript-types-client-and-example-server) and `src/adapter/contract.ts`; the step-by-step walk-through is [add a platform](../add-a-platform.md).
 
-1. Copy the shape of `src/adapters/example-server/server.ts`, which serves the reference adapter over the wire. Real adapters to learn from are under `src/adapters/` (`vti/`, `keyring-wallet/`).
+1. Copy the shape of `src/adapters/example-server/server.ts`, which serves the reference adapter over the wire. Real adapters to learn from are under `src/adapters/` (`vti/`, `openvti-keyring/`).
 2. Declare only what you can do: the document types you serve, the optional capabilities, and `clockFree` if you cannot set a clock. A vector that needs something you did not declare is SKIP, and that is the honest answer.
 3. Never make an adapter pass by answering what the platform would not. An adapter that manufactures an outcome measures the adapter, not the platform; the suite counts that as a defect of the harness (class D).
 4. State evidence for anything you declare as not offered (a file and line at a named commit), not a belief ([CONTRIBUTING.md, recipe 5](../../CONTRIBUTING.md#5-classify-a-new-skip-reason)).
@@ -86,11 +86,11 @@ Rules that apply to all four:
 
 ## Wallet shared-connect developer switch
 
-keyring-wallet has a developer switch, "shared connect" (upstream issue 962), that is off by default. The suite's wallet shim leaves it off, so published wallet results are measured with it off. A run with it on is a separate measurement: label it in the run folder name and in `run.json`, report it apart, and never merge it with the default rows. Details: [CONTRIBUTING.md](../../CONTRIBUTING.md#wallet-shared-connect-developer-switch-upstream-issue-962).
+openvti-keyring has a developer switch, "shared connect" (upstream issue 962), that is off by default. The suite's wallet shim leaves it off, so published wallet results are measured with it off. A run with it on is a separate measurement: label it in the run folder name and in `run.json`, report it apart, and never merge it with the default rows. Details: [CONTRIBUTING.md](../../CONTRIBUTING.md#wallet-shared-connect-developer-switch-upstream-issue-962).
 
 ## Review expectations
 
-- **The specification text wins over every implementation.** The order of authority is: the specifications, then VTI, then keyring-wallet, then truststackers. A vector is changed to match the text, never to match a platform's behaviour, and an implementation is never described as right because it is widely used.
+- **The specification text wins over every implementation.** The order of authority is: the specifications, then VTI, then openvti-keyring, then truststackers. A vector is changed to match the text, never to match a platform's behaviour, and an implementation is never described as right because it is widely used.
 - **Cite, then argue.** A review comment says which sentence it relies on. "The platform does X" is a fact about the platform and not an argument about the vector.
 - **No status claims about a platform.** <!-- lint:skip -->The suite never calls a platform conformant, compliant or certified<!-- /lint:skip -->, and `npm run lint:claims` fails on those words outside a quoted block ([docs/claims.md](../claims.md)). State a result with the claim template: platform, commit, surface, suite version, run, tier, channel, reach.
 - **Percentages carry their denominators**, state that the specifications are draft, and keep each platform in its own rows.

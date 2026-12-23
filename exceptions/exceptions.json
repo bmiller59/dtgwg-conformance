@@ -36,7 +36,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "AUTHZ-001",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -53,7 +53,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-001",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 7.2 item 11] The wallet keeps no duplicate record (TrustTasksService.ts:81-84, KEYRING_CONSUME_CHECKS = notConsequentialChecks). SPEC.md 7.2 item 11: a consumer 'MUST NOT execute a consequential Trust Task twice on account of the same Trust Task document'; and 'Bounding the record': the consumer chooses its own window ('It does not fix their values'), so an offline-mailbox wallet may choose a long window but must keep a record for it. The carrier is declared consequential by the adapter; the wallet's issue handler is a mutating task (issue 0.1 sideEffects mutating) run under the same checks. Vector review 2026-11-15: class A.",
@@ -69,7 +69,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-002",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 7.2 item 11] The wallet keeps no duplicate record (TrustTasksService.ts:81-84, KEYRING_CONSUME_CHECKS = notConsequentialChecks). SPEC.md 7.2 item 11: a consumer 'MUST NOT execute a consequential Trust Task twice on account of the same Trust Task document'; and 'Bounding the record': the consumer chooses its own window ('It does not fix their values'), so an offline-mailbox wallet may choose a long window but must keep a record for it. The carrier is declared consequential by the adapter; the wallet's issue handler is a mutating task (issue 0.1 sideEffects mutating) run under the same checks. Vector review 2026-11-15: class A.",
@@ -85,7 +85,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-003",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 7.2 item 11] The wallet keeps no duplicate record (TrustTasksService.ts:81-84, KEYRING_CONSUME_CHECKS = notConsequentialChecks). SPEC.md 7.2 item 11: a consumer 'MUST NOT execute a consequential Trust Task twice on account of the same Trust Task document'; and 'Bounding the record': the consumer chooses its own window ('It does not fix their values'), so an offline-mailbox wallet may choose a long window but must keep a record for it. The carrier is declared consequential by the adapter; the wallet's issue handler is a mutating task (issue 0.1 sideEffects mutating) run under the same checks. Vector review 2026-11-15: class A.",
@@ -101,7 +101,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-004",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 7.2 item 11] The wallet keeps no duplicate record (TrustTasksService.ts:81-84, KEYRING_CONSUME_CHECKS = notConsequentialChecks). SPEC.md 7.2 item 11: a consumer 'MUST NOT execute a consequential Trust Task twice on account of the same Trust Task document'; and 'Bounding the record': the consumer chooses its own window ('It does not fix their values'), so an offline-mailbox wallet may choose a long window but must keep a record for it. The carrier is declared consequential by the adapter; the wallet's issue handler is a mutating task (issue 0.1 sideEffects mutating) run under the same checks. Vector review 2026-11-15: class A.",
@@ -117,7 +117,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-005",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 7.2 item 11] The wallet keeps no duplicate record (TrustTasksService.ts:81-84, KEYRING_CONSUME_CHECKS = notConsequentialChecks). SPEC.md 7.2 item 11: a consumer 'MUST NOT execute a consequential Trust Task twice on account of the same Trust Task document'; and 'Bounding the record': the consumer chooses its own window ('It does not fix their values'), so an offline-mailbox wallet may choose a long window but must keep a record for it. The carrier is declared consequential by the adapter; the wallet's issue handler is a mutating task (issue 0.1 sideEffects mutating) run under the same checks. Vector review 2026-11-15: class A.",
@@ -133,7 +133,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-101",
       "class": "D",
       "reason": "[shim carrier] The fixture row is sent with no authenticated transport sender. The wallet's carriage handler retains and does not process a document with no authenticated connection (ceremony.ts, 'arrived without an authenticated connection'), and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -150,7 +150,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-102",
       "class": "D",
       "reason": "[shim carrier] The fixture row is sent with no authenticated transport sender. The wallet's carriage handler retains and does not process a document with no authenticated connection (ceremony.ts, 'arrived without an authenticated connection'), and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -167,7 +167,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-104",
       "class": "D",
       "reason": "[shim carrier] The fixture row is sent with no authenticated transport sender. The wallet's carriage handler retains and does not process a document with no authenticated connection (ceremony.ts, 'arrived without an authenticated connection'), and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -183,7 +183,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-105",
       "class": "D",
       "reason": "[shim carrier] The fixture row is sent with no authenticated transport sender. The wallet's carriage handler retains and does not process a document with no authenticated connection (ceremony.ts, 'arrived without an authenticated connection'), and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -199,7 +199,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-106",
       "class": "D",
       "reason": "[shim carrier] The fixture row is sent with no authenticated transport sender. The wallet's carriage handler retains and does not process a document with no authenticated connection (ceremony.ts, 'arrived without an authenticated connection'), and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -215,7 +215,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-107",
       "class": "D",
       "reason": "[shim carrier] The fixture row is sent with no authenticated transport sender. The wallet's carriage handler retains and does not process a document with no authenticated connection (ceremony.ts, 'arrived without an authenticated connection'), and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -232,7 +232,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-108",
       "class": "D",
       "reason": "[shim carrier] The fixture row is sent with no authenticated transport sender. The wallet's carriage handler retains and does not process a document with no authenticated connection (ceremony.ts, 'arrived without an authenticated connection'), and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -249,7 +249,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-109",
       "class": "D",
       "reason": "[shim carrier] The fixture row is sent with no authenticated transport sender. The wallet's carriage handler retains and does not process a document with no authenticated connection (ceremony.ts, 'arrived without an authenticated connection'), and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -265,7 +265,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "ENV-003",
       "class": "A",
       "reason": "[KW deviation (pinned runtime)] SPEC.md 7.2 item 1 (validate the outer structure; id is REQUIRED) and items 4 and 13 (timestamps). The wallet pins @openvtc/trust-tasks 0.28.1, whose consume pipeline has no envelope validation and reads a calendar-invalid timestamp differently from 0.29.0 (freshness.js, consume.js differ). Closed by a runtime bump, not by wallet logic. Vector review 2026-11-15: class A.",
@@ -279,11 +279,11 @@
       "ref": "results/runs/2026-11-14-kw-shim/issues-keyring-wallet.md; docs/05-reference-implementations.md section 2.2",
       "acknowledged": null,
       "notOn": {
-        "keyring-wallet-didcomm-v2": "Over DIDComm v2 the wallet's own v2 binding drops a carried document that has no id before the pinned runtime sees it (bifold 7e14c5124, packages/trust-tasks/src/TrustTaskEnvelopeV2Message.ts, document getter: a reassembled document needs id and type, else undefined), so the vector is ignored, never executed; the difference sits in the v1 and shim path only."
+        "openvti-keyring-didcomm-v2": "Over DIDComm v2 the wallet's own v2 binding drops a carried document that has no id before the pinned runtime sees it (bifold 7e14c5124, packages/trust-tasks/src/TrustTaskEnvelopeV2Message.ts, document getter: a reassembled document needs id and type, else undefined), so the vector is ignored, never executed; the difference sits in the v1 and shim path only."
       }
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "ENV-010",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 5.2] The wallet retains and logs a document whose Type URI carries a MAJOR segment it does not implement and sends no trust-task-error (ceremony.ts, setupTrustTasksInbound). Nothing is executed, so the rejection itself is right. SPEC.md:873 puts the reply inside the MUST: a consumer 'MUST reject any document whose Type URI carries a MAJOR segment it does not implement, returning unsupportedVersion where the transport permits a response'; the DIDComm carriage and the shim permit a response, so the wallet differs from the text (class A). It is not the SHOULD of SPEC.md:1190 (that sentence covers rejections under the other rules of 7.2, which ENV-006 to 009 now judge as a SHOULD advisory). The vector does not read a SHOULD as a MUST here.",
@@ -298,10 +298,10 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "ERR-006",
       "class": "A",
-      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run keyring-wallet-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
+      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run openvti-keyring-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
       "expectFailure": {
         "failures": [
           "^step 2: expected a trust-task-error, got https://trusttasks\\.org/spec/conformance/widget/0\\.1#response$",
@@ -314,10 +314,10 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "ERR-007",
       "class": "A",
-      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run keyring-wallet-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
+      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run openvti-keyring-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
       "expectFailure": {
         "failures": [
           "^step 2: expected a trust-task-error, got https://trusttasks\\.org/spec/conformance/widget/0\\.1#response$",
@@ -330,7 +330,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "NS-001",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -345,7 +345,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "NS-002",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -360,7 +360,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "NS-003",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -375,7 +375,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "NS-004",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -390,7 +390,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "NS-005",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -405,7 +405,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-010",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -420,7 +420,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-011",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -435,7 +435,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-018",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -450,7 +450,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-020",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -465,7 +465,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-022",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -480,7 +480,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-023",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -495,7 +495,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-024",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -510,7 +510,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-025",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -525,7 +525,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-026",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -540,7 +540,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-028",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -555,7 +555,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-029",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -570,7 +570,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-030",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -585,7 +585,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-032",
       "class": "A",
       "reason": "[KW deviation] The wallet's documentProof.verifyDocumentProof accepts a proof that the task force's proof fixture marks invalid (it does not check proof.expires, the timestamp members, the @context, or the key encoding beyond the signature). Basis, per row: SPEC.md 4.7 defers the proof to VC Data Integrity, whose `created` and `expires` MUST be dateTimeStamp strings (calendar-invalid values, a 60th second and offsets above 14:00 are not); the @context rows rest on vc-di-eddsa 3.3.2 step 4.1; PRF-018 on the proof's own expires having passed; PRF-032 on RFC 8032 5.1.3 (a y of p or more is refused). The fixture manifest states the verdict; the SPEC.md text itself is silent on proof members' ranges. Vector review 2026-11-15: class A. PRF-021, 027, 031 and 033 are CLARIFY (see the vector review).",
@@ -600,10 +600,10 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-101",
       "class": "A",
-      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run keyring-wallet-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
+      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run openvti-keyring-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
       "expectFailure": {
         "failures": [
           "^step 1: expected a trust-task-error, got https://trusttasks\\.org/spec/conformance/widget/0\\.1#response$",
@@ -616,10 +616,10 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-102",
       "class": "A",
-      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run keyring-wallet-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
+      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run openvti-keyring-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
       "expectFailure": {
         "failures": [
           "^step 1: expected a trust-task-error, got https://trusttasks\\.org/spec/conformance/widget/0\\.1#response$",
@@ -632,10 +632,10 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-104",
       "class": "A",
-      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run keyring-wallet-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
+      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run openvti-keyring-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
       "expectFailure": {
         "failures": [
           "^step 1: expected a trust-task-error, got https://trusttasks\\.org/spec/conformance/widget/0\\.1#response$",
@@ -648,10 +648,10 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "PRF-105",
       "class": "A",
-      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run keyring-wallet-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
+      "reason": "[KW deviation (module default)] SPEC.md 7.2 item 7: 'If the document carries a proof member, verify it ... and reject the document with proofInvalid on verification failure'; 4.7.1: 'A consumer that does not implement the cryptosuite a proof names MUST reject the document with proofInvalid'. TrustTasksService.consume defaults to acceptUnverified (TrustTasksService.ts:104); the shim carrier, like the wallet's discovery and propose handlers, passes no policy, so a document whose proof is present and invalid is executed. Only the issue and witness-share handlers install a verifier. The supplementary run openvti-keyring-carrier-verify shows the result with the verifier installed. Vector review 2026-11-15: class A (the carrier part is also D).",
       "expectFailure": {
         "failures": [
           "^step 1: expected a trust-task-error, got https://trusttasks\\.org/spec/conformance/widget/0\\.1#response$",
@@ -664,7 +664,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TIME-023",
       "class": "A",
       "reason": "[KW deviation (pinned runtime)] SPEC.md 7.2 item 1 (validate the outer structure; id is REQUIRED) and items 4 and 13 (timestamps). The wallet pins @openvtc/trust-tasks 0.28.1, whose consume pipeline has no envelope validation and reads a calendar-invalid timestamp differently from 0.29.0 (freshness.js, consume.js differ). Closed by a runtime bump, not by wallet logic. Vector review 2026-11-15: class A.",
@@ -680,7 +680,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TIME-024",
       "class": "A",
       "reason": "[KW deviation (pinned runtime)] SPEC.md 7.2 item 1 (validate the outer structure; id is REQUIRED) and items 4 and 13 (timestamps). The wallet pins @openvtc/trust-tasks 0.28.1, whose consume pipeline has no envelope validation and reads a calendar-invalid timestamp differently from 0.29.0 (freshness.js, consume.js differ). Closed by a runtime bump, not by wallet logic. Vector review 2026-11-15: class A.",
@@ -696,7 +696,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TIME-101",
       "class": "A",
       "reason": "[KW deviation (no acceptance window)] The wallet applies no maximum age (TrustTasksService.ts:69-84), declaring only its 5 minute skew, so it accepts a document of any age. SPEC.md 7.2 'Which time limits belong to the protocol': acceptance windows include \"the maximum age over `issuedAt` that Bounding the record requires a consumer to apply where `expiresAt` is absent\", and 'Bounding the record': a consumer \"MUST NOT accept for execution a document older than the window over which it retains records\". Applying no maximum age at all differs from that text: class A (reclassified 2026-11-24 from an open specification question). The value is the consumer's own (\"The framework names no default maximum age\"): the particular age this vector uses (8 minutes) is the suite's profile, not the specification's: the difference from the text is having no maximum age at all, whatever value a consumer would choose.",
@@ -712,7 +712,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TIME-105",
       "class": "A",
       "reason": "[KW deviation (no acceptance window)] The wallet applies no maximum age (TrustTasksService.ts:69-84), declaring only its 5 minute skew, so it accepts a document of any age. SPEC.md 7.2 'Which time limits belong to the protocol': acceptance windows include \"the maximum age over `issuedAt` that Bounding the record requires a consumer to apply where `expiresAt` is absent\", and 'Bounding the record': a consumer \"MUST NOT accept for execution a document older than the window over which it retains records\". Applying no maximum age at all differs from that text: class A (reclassified 2026-11-24 from an open specification question). The value is the consumer's own (\"The framework names no default maximum age\"): the particular age this vector uses (the profile maximum age plus skew plus 30 seconds) is the suite's profile, not the specification's: the difference from the text is having no maximum age at all, whatever value a consumer would choose.",
@@ -728,7 +728,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-001",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -746,7 +746,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-002",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -763,7 +763,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-005",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -778,7 +778,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-007",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -793,7 +793,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-008",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -808,7 +808,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-009",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -823,7 +823,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-010",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -838,7 +838,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-012",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -853,7 +853,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-014",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -872,7 +872,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-015",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -891,7 +891,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-ISS-016",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 4.7.3] The wallet verifies an issue delivery's proof (issueProofPolicy, ceremony.ts) without naming a proof purpose, so the verifier demands assertionMethod and refuses a proof signed for authentication as proofInvalid. SPEC.md:374 says a producer SHOULD sign a Trust Task document with authentication, and SPEC.md:376 that a consumer checks the relationship the proof names. Single-vector debug runs found the proof's controller, the key and the sender DID right: the purpose is the whole refusal. The checks each vector is really about (party bindings, digest, duplicates, oracle) are not reached, so they are not measured. Class A (implementation differs from the specification text).",
@@ -910,7 +910,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-PRO-007",
       "class": "B",
       "reason": "[KW deviation (acceptance echoes witnessed)] acceptRelationshipProposal (ceremony.ts:1205) sets witnessed from the proposal alone. propose 0.1 spec.md:86: the counterparty 'Sets witnessed: true on that response where it agrees the exchange will be witnessed'. An accepting party that does agree may say true; the vector can only tell mirroring from agreement if the implementation can accept without agreeing, which the wallet cannot. Vector review 2026-11-15: class B (the vector presumes a state the wallet cannot express); a decision by the project owner on a capability gate; the entry stays.",
@@ -925,7 +925,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-PRO-008",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -940,7 +940,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-PRO-020",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -956,7 +956,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "VRC-PRO-021",
       "class": "A",
       "reason": "[KW deviation from SPEC.md 8.6] SPEC.md 8.6: 'A consumer holding a task MUST answer with a next step'; a task 'held until an approval, a consent decision ... whoever has to perform that act' is blocked. handleInboundPropose (ceremony.ts:925-989) holds the proposal for the person and sends nothing until they answer. The next-step shape vectors (NS-001 to 003, 005) are therefore not measured at all, and VRC-ISS-005 needs a held proposal. Vector review 2026-11-15: class A.",
@@ -1216,7 +1216,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TD-001",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1231,7 +1231,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TD-002",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1246,7 +1246,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TD-003",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1261,7 +1261,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TD-004",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1276,7 +1276,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TD-005",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1291,7 +1291,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "TD-006",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1305,7 +1305,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-001",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1321,7 +1321,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-002",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1335,7 +1335,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-003",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1349,7 +1349,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-004",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1363,7 +1363,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-005",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1378,7 +1378,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-006",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1393,7 +1393,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-007",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1409,7 +1409,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-008",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1423,7 +1423,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-009",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1437,7 +1437,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-010",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1451,7 +1451,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-011",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1467,7 +1467,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-012",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1481,7 +1481,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-018",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1499,7 +1499,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "WSH-025",
       "reason": "[KW deviation] witness-share is reached for the first time in this run. The wallet verifies the envelope proof of a witness-share under the sender's relationship DID, not under the envelope issuer (issueProofPolicy in ceremony.ts, the same rule as docs/05 K5), so a share signed under its issuer is refused proofInvalid at the first gate. The later checks this vector is about (challenge, domain, parties, digest pairing, terminal) are not reached, so the wallet's pairing logic is not measured by it. Presentation and credential crypto is a suite stand-in in this row, because the wallet's own verifier (Credo Ed25519Signature2018) cannot read the suite's eddsa-jcs-2022 bundles.",
       "expectFailure": {
@@ -1514,7 +1514,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-006",
       "reason": "[KW deviation] The wallet keeps no duplicate-execution record (docs/05 K2), so after a restart, as before it, an identical resend of an accepted document is executed again. Reached in this run: the shim restarts by rebuilding the wallet's services over the same stored records.",
       "expectFailure": {
@@ -1529,7 +1529,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "DUP-103",
       "class": "D",
       "reason": "[shim carrier] The vector sends a document with no authenticated transport sender, as the shared fixture rows do; the wallet's carriage handler retains and does not process a document with no authenticated connection, and a DIDComm carriage is always authenticated, so the row is unreachable on this carrier; not reported as a wallet defect. Same class as DUP-101, 102, 104 to 109. Reached in the 2026-11-15 run. The expected failure text is the observed one: a missing error reply after the first step is an advisory (the error reply is a SHOULD), and on DIDComm v2 the adapter cannot send an anonymous document at all (\"Message is undeliverable to service\"), so the v2 rows fail in the adapter before the wallet is reached.",
@@ -1545,7 +1545,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet",
+      "impl": "openvti-keyring",
       "vector": "CEX-022",
       "class": "A",
       "reason": "[KW deviation from credential-exchange/query 0.1] specs/credential-exchange/query/0.1/spec.md, 'Answer, defer, or refuse': 'Any other verifier is **deferred**: the query is persisted, the verifier is told `consentRequired`, and the decision moves out of band'; errorCodes: 'credential-exchange/query:consentRequired ... The holder deferred the query for an out-of-band decision ... retryable: true'. The wallet defers the matched query as the text asks (pendingCredentialExchangeQueries and credentialExchangeStore.setQueryPrompt, ceremony.ts:2117-2126; observe deferred 1) and tells the verifier nothing: its own comment reads 'No #response/error variant exists for this spec' (ceremony.ts:2070-2072). The wallet's pinned package (@openvtc/trust-tasks 0.28.1) carries no errorCodes for the task; its payload description says only 'The holder answers with credential-exchange/present, or defers for consent', which does not contradict the text. Classed 2026-11-15 (run 2026-11-15-kw-shim-query): class A (implementation differs from the specification text). The tension between this sentence and the indistinguishability MUST is CEX-024's CLARIFY; under either reading of it the verifier is sent an error, never silence.",
@@ -2242,7 +2242,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-004",
       "class": "A",
       "reason": "[witness server differs from spec text] witness/session Conformance witness item 2 and Authorization: a session whose issuer is not one of the DIDs in `parties` MUST be refused witness/session:refused. WitnessTaskSessions.handleSession reads `parties` but never compares it with the document's issuer, so any connected party can open a session for a pair it is not in. The wallet's own session document sets the issuer to its connection DID, not a relationship DID in `parties` (witnessCeremony.ts), so a literal fix needs the wire contract to change first. Vector review 2026-11-19: class A.",
@@ -2252,7 +2252,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-013",
       "class": "A",
       "reason": "[witness server differs from framework] SPEC.md 7.2 item 11: a byte-identical resend of a consequential document is absorbed and the prior response returned. The witness keeps no duplicate record by design (runtime.ts witnessConsumeChecks: 'keeps no acceptance window and no duplicate record'), so a resend opens a second session. Vector review 2026-11-19: class A (deliberate design choice recorded in the source; a question for the server's maintainers).",
@@ -2262,7 +2262,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-014",
       "class": "A",
       "reason": "[witness server differs from framework] SPEC.md 7.2 item 11: the same id with different content is idConflict. Same cause as WIT-013: no duplicate record; the second document silently replaces the first session under the same id. Class A.",
@@ -2272,7 +2272,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-024",
       "class": "A",
       "reason": "[witness server differs from spec text] witness/session/submit 'This response is the outcome evidence' item 2 and SPEC.md 4.9.4 check 4: the delivered credential's issuer is the session document's recipient, the witness whose proof is on the response. The server signs the response with the connection DID (did:peer in a deployment) and issues the credential under a separate dedicated issuer DID (ensureDedicatedIssuerDid), so the two differ. Class A.",
@@ -2282,7 +2282,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-029",
       "class": "A",
       "reason": "[witness server differs from spec text] witness/session/submit errorCodes and Conformance witness item 2: a replay is challengeMismatch and a defective presentation (its own proof, holder binding or party bindings) is presentationInvalid. The server answers challengeMismatch for every presentation failure and never presentationInvalid. Class A.",
@@ -2292,7 +2292,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-031",
       "class": "A",
       "reason": "[witness server differs from spec text] Same as WIT-029: a presentation held by a non-party is presentationInvalid (party bindings); the server answers challengeMismatch. Class A.",
@@ -2302,7 +2302,7 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-035",
       "class": "A",
       "reason": "[witness server differs from framework] SPEC.md 7.2 item 11: a byte-identical redelivery of a completed submit returns the first response. The session is deleted when the credential is issued and the server keeps no duplicate record, so a redelivery (a mediator retry, a lost reply) is answered proofInvalid and the wallet that lost the response cannot recover the credential. Class A.",
@@ -2312,17 +2312,17 @@
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-039",
       "class": "A",
-      "reason": "[witness server differs from framework] SPEC.md 4.7: the proof's verificationMethod MUST resolve to key material controlled by the document's issuer. The submit proof policy accepts a proof by ANY of the session's two parties, so a submit whose issuer is A but signed by X is accepted and a credential issued. The wallet itself sets the issuer to its connection DID and signs with the relationship DID, so a literal fix needs the wire contract to change first (same cause as the keyring-wallet AUTHZ exceptions). Class A.",
+      "reason": "[witness server differs from framework] SPEC.md 4.7: the proof's verificationMethod MUST resolve to key material controlled by the document's issuer. The submit proof policy accepts a proof by ANY of the session's two parties, so a submit whose issuer is A but signed by X is accepted and a credential issued. The wallet itself sets the issuer to its connection DID and signs with the relationship DID, so a literal fix needs the wire contract to change first (same cause as the openvti-keyring AUTHZ exceptions). Class A.",
       "owner": "unassigned",
       "expires": "2027-01-19",
       "ref": "results/runs/2026-11-19-final-upstream-witness-server/issues-keyring-wallet-witness-server.md",
       "acknowledged": null
     },
     {
-      "impl": "keyring-wallet-witness-server",
+      "impl": "openvti-keyring-witness-server",
       "vector": "WIT-050",
       "class": "A",
       "reason": "[witness server differs from spec text] Same as WIT-024 (credential issuer is not the responder), seen across both parties' sessions of the full ceremony; every other check of the ceremony passes (two challenges, taskContext, taskDigest, vwcDigest, subject, statement type, signed responses). Class A.",

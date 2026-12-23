@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-This page describes two ceremony groups run between a member's wallet (keyring-wallet) and a community service (VTI's VTC): `FC-MBR`, joining a community, and `FC-IDV`, the community's part of identity vetting. They use the scenario format and runner of [docs/25](25-ceremony-scenarios.md) and the paired-ceremony machinery of [docs/26](26-paired-ceremonies.md). They are on the `proposed` channel, advisory and non-gating, and are never counted with the conformance results.
+This page describes two ceremony groups run between a member's wallet (openvti-keyring) and a community service (VTI's VTC): `FC-MBR`, joining a community, and `FC-IDV`, the community's part of identity vetting. They use the scenario format and runner of [docs/25](25-ceremony-scenarios.md) and the paired-ceremony machinery of [docs/26](26-paired-ceremonies.md). They are on the `proposed` channel, advisory and non-gating, and are never counted with the conformance results.
 
 ## 1. What a run shows, and what it does not
 
@@ -16,7 +16,7 @@ This page describes two ceremony groups run between a member's wallet (keyring-w
 | Piece | Where |
 |---|---|
 | Community and member oracle, written from the specification text: a community serving the join family and the vetting directory, with 13 deliberate mutants, and a member who joins and publishes a vetter profile | `src/adapters/reference/join-reference.ts` (adapter specs `reference-community[:mut=...]`, `reference-joiner`) |
-| Wallet driver kinds `join-manifest`, `join-apply`, `join-status`, `join-withdraw`, `join-supplement`, `vetter-profile`: the wallet's own community controller (`vtiAgent`: fetch the manifest, apply with its version and refusal handling, poll, withdraw, supplement) and its vetter desk's profile publication | `src/adapters/keyring-wallet/ceremony-driver.ts` |
+| Wallet driver kinds `join-manifest`, `join-apply`, `join-status`, `join-withdraw`, `join-supplement`, `vetter-profile`: the wallet's own community controller (`vtiAgent`: fetch the manifest, apply with its version and refusal handling, poll, withdraw, supplement) and its vetter desk's profile publication | `src/adapters/openvti-keyring/ceremony-driver.ts` |
 | VTI community adapter, ceremony mode: triggers `knowApplicant`, `decide`, `grantVetter`; stored kinds join requests by status, a DID as a member, push records by task type, the administrator's answers by code, listed vetters | `src/adapters/vti/adapter.ts` |
 | Community host: the boot steps `vtc`'s server start makes and the test-support state omits (default policies, the two status lists), and `/ctl/resolve` | `src/adapters/vti/vtc-host/src/main.rs` |
 | Two optional capability names: `initiate.vetterDirectory`, `initiate.foreignPresentation` | `src/adapter/contract.ts` |

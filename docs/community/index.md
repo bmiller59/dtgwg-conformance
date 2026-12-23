@@ -24,4 +24,4 @@ Everything an outside contributor needs to check this suite or extend it. All ta
 
 Issue and pull request templates are in `.github/`: a problem with a vector, a specification question, a new adapter, a new vector proposal, and a pull request checklist. Nothing is filed or sent from the suite on anyone's behalf. Ideas and questions go to GitHub Discussions on the repository ([where to discuss](../../CONTRIBUTING.md#where-to-discuss)); security and conduct reports go through the private channel in [SECURITY.md](../../SECURITY.md).
 
-The order of authority is the specifications, then VTI, then keyring-wallet, then truststackers. The specification text wins over every implementation.
+The order of authority is the specifications, then VTI, then openvti-keyring, then truststackers. The specification text wins over every implementation.

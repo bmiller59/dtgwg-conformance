@@ -56,15 +56,15 @@ A `stdio:node --experimental-strip-types ...` adapter prints Node's "Type Stripp
 | VTI community service, in process | `stdio:node --experimental-strip-types src/adapters/vti/launcher.ts` | `VTI_ROOT` (required unless `VTI_VTC_BIN`); `VTI_VTC_BIN`, `VTI_VTC_BUILD`, `VTI_INPROCESS_JOBS`, `VTI_HOST_TIMEOUT_MS`; `VTI_ACTOR_ROLE` (VTI's ACL role for the harness actors, default `member`; the recorded plain and 2L runs used `admin`) |
 | VTI community service, live over HTTPS | `module:src/adapters/vti/index.ts` | `VTI_BASE_URL`, `VTI_API_PREFIX`, `VTI_SERVICE_DID`, `VTI_VERSION`, and optionally `VTI_COMPOSE_DIR`, `VTI_COMPOSE_SERVICE`, `VTI_COMPOSE_PROFILE` (see `src/adapters/vti/adapter.ts`) |
 | VTI sending side (emit) | `stdio:node --experimental-strip-types src/adapters/vti-emit/launcher.ts` | `VTI_ROOT` (required); `VTI_EMIT_BIN`, `VTI_EMIT_BUILD`, `VTI_EMIT_JOBS`, `CARGO_TARGET_DIR`, `VTI_HOST_TIMEOUT_MS`; `VTI_EMIT_REPORT` (per-type builder report) |
-| keyring-wallet behind a stand-in carrier | `stdio:node --experimental-strip-types src/adapters/keyring-wallet/launcher.ts` | `KW_ROOT` (keyring-wallet checkout, default `../keyring-wallet`); `KW_JEST_CACHE`, `KW_HOST_TIMEOUT_MS` |
-| keyring-wallet over real DIDComm | `stdio:node --experimental-strip-types src/adapters/keyring-wallet-didcomm/launcher.ts` | `KW_ROOT`, `KW_JEST_CACHE`, `KW_HOST_TIMEOUT_MS`, `KW_HOST_MAX_MS`; `DIDCOMM_ROOT` (a directory whose `node_modules` holds Credo); `KW_DIDCOMM_VERSION` (`v1` default, or `v2`); `KW_DIDCOMM_PORT`, `CARRIER_PORT` |
-| keyring-wallet witness server over DIDComm | `stdio:node --experimental-strip-types src/adapters/witness-server/index.ts` with `--vectors vectors/witness` | `WITNESS_INVITATION_FILE` or `WITNESS_INVITATION_URL`; `DIDCOMM_ROOT`; `DIDCOMM_VERSION` (`v1` default, or `v2`); `CARRIER_PORT`, `WITNESS_REPLY_WAIT_MS` |
+| openvti-keyring behind a stand-in carrier | `stdio:node --experimental-strip-types src/adapters/openvti-keyring/launcher.ts` | `KW_ROOT` (openvti-keyring checkout, default `../openvti-keyring`); `KW_JEST_CACHE`, `KW_HOST_TIMEOUT_MS` |
+| openvti-keyring over real DIDComm | `stdio:node --experimental-strip-types src/adapters/openvti-keyring-didcomm/launcher.ts` | `KW_ROOT`, `KW_JEST_CACHE`, `KW_HOST_TIMEOUT_MS`, `KW_HOST_MAX_MS`; `DIDCOMM_ROOT` (a directory whose `node_modules` holds Credo); `KW_DIDCOMM_VERSION` (`v1` default, or `v2`); `KW_DIDCOMM_PORT`, `CARRIER_PORT` |
+| openvti-keyring witness server over DIDComm | `stdio:node --experimental-strip-types src/adapters/witness-server/index.ts` with `--vectors vectors/witness` | `WITNESS_INVITATION_FILE` or `WITNESS_INVITATION_URL`; `DIDCOMM_ROOT`; `DIDCOMM_VERSION` (`v1` default, or `v2`); `CARRIER_PORT`, `WITNESS_REPLY_WAIT_MS` |
 | truststackers (original) | none: the suite has no adapter for the original upstream and cannot reach it | none |
 | Your own adapter | `stdio:<command>`, `http:<url>` or `module:<path>` | yours; start from `src/adapters/example-server/` and [docs/04 section 4](docs/04-suite-design.md#4-adapter-contract-built-typescript-types-client-and-example-server) |
 
 ### Wallet shared-connect developer switch (upstream issue 962)
 
-keyring-wallet has a developer switch, "shared connect", that is off by default; while it is off the wallet refuses a credential proved with `eddsa-jcs-2022` that arrives in a payload ([decisions.md](docs/decisions/README.md), "The shared-connect gate is a spec question"). The suite's wallet shim leaves the switch off, so every published wallet result is measured with it off. A run made with it on is a different measurement: report it separately, label it in the run folder name and in `run.json`, and never merge it with the default rows or with the original-platform rows.
+openvti-keyring has a developer switch, "shared connect", that is off by default; while it is off the wallet refuses a credential proved with `eddsa-jcs-2022` that arrives in a payload ([decisions.md](docs/decisions/README.md), "The shared-connect gate is a spec question"). The suite's wallet shim leaves the switch off, so every published wallet result is measured with it off. A run made with it on is a different measurement: report it separately, label it in the run folder name and in `run.json`, and never merge it with the default rows or with the original-platform rows.
 
 ### Families and channels
 
@@ -160,7 +160,7 @@ Run folders, the run index and the other run records are not committed: they liv
 
 ## 4. Add or triage a difference (KNOWN-FAIL)
 
-A difference is a vector a platform does not pass. Re-read the specification text before anything else: the vector may be the thing that is wrong. An implementer who thinks so files a challenge ([docs/challenges.md](docs/challenges.md)). The order of authority is the specifications, then VTI, then keyring-wallet, then truststackers.
+A difference is a vector a platform does not pass. Re-read the specification text before anything else: the vector may be the thing that is wrong. An implementer who thinks so files a challenge ([docs/challenges.md](docs/challenges.md)). The order of authority is the specifications, then VTI, then openvti-keyring, then truststackers.
 
 0. If the verdict is not reproducible (the same platform and inputs pass on one run and fail on another), it is not a difference: fix the vector if the suite causes it, or quarantine it in `exceptions/quarantine.json` with an owner and a short expiry ([docs/04 section 18.9](docs/04-suite-design.md#189-promotion-criteria-and-flaky-vectors-quarantine)).
 1. Find the vector's cited text (its `tfRef` or quoted rule) and read it at the pinned commit.
@@ -219,7 +219,7 @@ Questions, ideas and open-ended proposals go to GitHub Discussions on this repos
 - **Claims.** State a result with the [claim template](docs/claims.md) (suite version, run folder, vector ids). The status words it lists are not used about any platform; `npm run lint:claims` (also run by `npm test` and `npm run check:docs`) fails on them outside a `lint:skip` block.
 - **Figures.** A figure appears in exactly one generated place; every other page links to it. Never type a count into a page. A historical figure is written with its context, for example "(on the 384-vector set, 2026-11-15; superseded)".
 - **Interoperability.** Never write "interoperable" or "interoperate" without saying whether conformance-implied or demonstrated interoperation is meant ([docs/14](docs/14-interoperability-tracking.md)). Today only conformance-implied evidence exists; no demonstrated interoperation is recorded.
-- **Platform order.** Wherever platforms are listed: VTI, keyring-wallet, truststackers.
+- **Platform order.** Wherever platforms are listed: VTI, openvti-keyring, truststackers.
 - **Platforms apart.** Platforms are reported separately: separate runs, rows, sections, numbers and links. Never add or average them.
 - **Not a ranking.** Each row is one surface measured alone. Rows are never added together and never compared as a league table.
 - **Advisory stays advisory.** Only `registry` vectors gate. `candidate`, `proposed` and `pr` results are advisory and never in a headline total.

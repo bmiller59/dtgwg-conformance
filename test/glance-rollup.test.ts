@@ -148,7 +148,7 @@ describe("roll-up and guardrails", () => {
   });
   it("the headline never uses the bare word interoperable and always shows measured and declared", () => {
     const r = rollup(items, states({ agrees: 15, differs: 1 }), []);
-    const h = headline("keyring-wallet", r, null);
+    const h = headline("openvti-keyring", r, null);
     assert.doesNotMatch(h, /\binteroperab/i);
     assert.match(h, /conformance-implied/);
     assert.match(h, /measured 16 of 20 declared/);

@@ -19,15 +19,15 @@ const key = (e: Entry): string => `${e.impl} ${e.vector}`;
 export const CITES = /SPEC\.md|spec\.md|specs\/|\b[A-Z]{2,5}(-[A-Z]{2,5})?-\d{3}\b|section \d|§|item \d|the (task|specification|framework) (text|says)|docs\/\d\d|schema/;
 
 const UNCLASSED_BASELINE = [
-  "keyring-wallet DUP-006", "keyring-wallet TD-001", "keyring-wallet TD-002", "keyring-wallet TD-003", "keyring-wallet TD-004", "keyring-wallet TD-005", "keyring-wallet TD-006",
-  "keyring-wallet WSH-001", "keyring-wallet WSH-002", "keyring-wallet WSH-003", "keyring-wallet WSH-004", "keyring-wallet WSH-005", "keyring-wallet WSH-006", "keyring-wallet WSH-007",
-  "keyring-wallet WSH-008", "keyring-wallet WSH-009", "keyring-wallet WSH-010", "keyring-wallet WSH-011", "keyring-wallet WSH-012", "keyring-wallet WSH-018", "keyring-wallet WSH-025",
+  "openvti-keyring DUP-006", "openvti-keyring TD-001", "openvti-keyring TD-002", "openvti-keyring TD-003", "openvti-keyring TD-004", "openvti-keyring TD-005", "openvti-keyring TD-006",
+  "openvti-keyring WSH-001", "openvti-keyring WSH-002", "openvti-keyring WSH-003", "openvti-keyring WSH-004", "openvti-keyring WSH-005", "openvti-keyring WSH-006", "openvti-keyring WSH-007",
+  "openvti-keyring WSH-008", "openvti-keyring WSH-009", "openvti-keyring WSH-010", "openvti-keyring WSH-011", "openvti-keyring WSH-012", "openvti-keyring WSH-018", "openvti-keyring WSH-025",
   "verifiable-trust-infrastructure-inprocess PRF-008", "verifiable-trust-infrastructure-inprocess PRF-019", "verifiable-trust-infrastructure-vtc-inprocess PRF-008",
   "verifiable-trust-infrastructure-vtc-inprocess PRF-019", "witness-server WSS-010",
 ];
 const UNCITED_BASELINE = [
-  "keyring-wallet DUP-101", "keyring-wallet DUP-102", "keyring-wallet DUP-104", "keyring-wallet DUP-105", "keyring-wallet DUP-106", "keyring-wallet DUP-107", "keyring-wallet DUP-108",
-  "keyring-wallet DUP-109", "verifiable-trust-infrastructure-inprocess CEX-010", "verifiable-trust-infrastructure-inprocess CEX-022", "verifiable-trust-infrastructure-inprocess PRF-008",
+  "openvti-keyring DUP-101", "openvti-keyring DUP-102", "openvti-keyring DUP-104", "openvti-keyring DUP-105", "openvti-keyring DUP-106", "openvti-keyring DUP-107", "openvti-keyring DUP-108",
+  "openvti-keyring DUP-109", "verifiable-trust-infrastructure-inprocess CEX-010", "verifiable-trust-infrastructure-inprocess CEX-022", "verifiable-trust-infrastructure-inprocess PRF-008",
   "verifiable-trust-infrastructure-inprocess PRF-010", "verifiable-trust-infrastructure-inprocess PRF-011", "verifiable-trust-infrastructure-inprocess PRF-019",
   "verifiable-trust-infrastructure-inprocess PRF-029", "verifiable-trust-infrastructure-inprocess PRF-103", "verifiable-trust-infrastructure-vtc-inprocess PRF-008",
   "verifiable-trust-infrastructure-vtc-inprocess PRF-010", "verifiable-trust-infrastructure-vtc-inprocess PRF-011", "verifiable-trust-infrastructure-vtc-inprocess PRF-019",

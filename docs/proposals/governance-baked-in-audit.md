@@ -6,7 +6,7 @@ This page records where two implementations fix governance values in code, and s
 
 Tags: **(V)** verified by reading the file at the pinned commit; **(I)** inferred, not traced. Status of every external reference: **merged** (in the local copy of the kit or specification), **draft/open PR** (unmerged), **suite proposal** (this page; nothing published).
 
-Pins: verifiable-trust-infrastructure (VTI) `55327b668`; keyring-wallet `62af4d2d`; dtgwg-vti-spec `416899c`. Paths below are relative to each project's own repository, and line numbers will drift.
+Pins: verifiable-trust-infrastructure (VTI) `55327b668`; openvti-keyring predecessor `62af4d2d`; dtgwg-vti-spec `416899c`. Paths below are relative to each project's own repository, and line numbers will drift.
 
 ## 0. Recommendation and summary
 
@@ -15,7 +15,7 @@ Pins: verifiable-trust-infrastructure (VTI) `55327b668`; keyring-wallet `62af4d2
 Summary of findings (all (V) unless marked; details in section 1):
 
 - **VTI.** The VTA has a closed five-role set with a hard-coded who-may-assign rule and no way to declare roles. The VTC has seven built-in roles fixed by the build, custom roles can be added (`vtc/roles/define`), policy is Rego the community replaces, thresholds and lifetimes are configuration, and trusted witnesses default to none. The VTC also has host invariants a policy cannot override (a join cannot grant admin, admin promotion needs step-up, no self-promotion). The VTI specification's own role list is an informative annex, and the code's role name (`admin`) differs from the annex's (`administrator`).
-- **keyring-wallet.** A client, so its findings are about reading governance out of strings: `role: 'admin'` sent literally, `role === 'admin'` read as "can manage the agent", a default vetter role `'vetter'`, and sender-side defaults `minApprovals 1`, `excludeRequester false`. No hard-coded trusted issuer, community or registry list was found (a negative result, scoped to the patterns searched). Witness locality policy is operator-configurable.
+- **openvti-keyring.** A client, so its findings are about reading governance out of strings: `role: 'admin'` sent literally, `role === 'admin'` read as "can manage the agent", a default vetter role `'vetter'`, and sender-side defaults `minApprovals 1`, `excludeRequester false`. No hard-coded trusted issuer, community or registry list was found (a negative result, scoped to the patterns searched). Witness locality policy is operator-configurable.
 - **Spec-level, not platform-level.** The kit's `vtc/roles/define` names built-in roles that cannot be created, changed or replaced; `acl/grant` and `acl/revoke` presume a role ordering and a privileged subset without stating them; the VTI specification annex fixes five roles and calls `monitor` the safe default for an unspecified entry. These are recorded as spec-level evidence, never as a platform finding.
 
 No recommendation is made on where a real deployment's governance declaration is read from (DID-service reference in an open draft versus adapter-only); see section 4.
@@ -45,7 +45,7 @@ Reading key. **No declaration path** = the deployer cannot state something else 
 
 Not audited in depth (I): VTN, rooms, boards, badges, git-ns. The `git-ns` administrator-only switch is a spec-recorded stand-in.
 
-### 1.2 keyring-wallet (bifold core and witness-server)
+### 1.2 openvti-keyring (bifold core and witness-server)
 
 Paths are under `bifold/packages/core/src/modules/trust-tasks/module/` unless stated.
 
@@ -62,7 +62,7 @@ Paths are under `bifold/packages/core/src/modules/trust-tasks/module/` unless st
 
 ### 1.3 Overall reading
 
-- Fixed role vocabularies: VTI VTA (V1, V3), VTI VTC built-ins (V4), keyring-wallet reading `admin` (K1, K2). Spec-level contributors: V1 annex, V2 annex default, V4 `builtInRole`, kit `acl/*` ordering.
+- Fixed role vocabularies: VTI VTA (V1, V3), VTI VTC built-ins (V4), openvti-keyring reading `admin` (K1, K2). Spec-level contributors: V1 annex, V2 annex default, V4 `builtInRole`, kit `acl/*` ordering.
 - Defaults a declaration overrides: V6-V9, V11, V12, K3, K4.
 - Fixed ceremony or admission rules with no declaration path: V5.
 - Mechanics named so they are not flagged: crypto bounds (V10), expiry required by the specification (VTI-APV-008), VTC join criteria (V14), witness locality configuration (K7).
@@ -176,7 +176,7 @@ D-002 needs none of these. D-004 mostly rides existing ceremony declarations.
 5. **Spec-level items for the task force** (no outward contact made): (a) kit `vtc/roles/define:builtInRole` presumes a built-in set; (b) `acl/grant` and `acl/revoke` presume a role order and privileged subset; (c) the VTI specification annex fixes five roles, names them differently from the code, and calls `monitor` the default for an unspecified entry. Evidence: rows V1, V2, V4.
 6. **Citation mismatch in VTI code** (V5): comments cite VTI-OPS-050/051 for rules those identifiers do not state. For the VTI maintainers; internal until the project owner decides.
 7. **Channel idea.** Confirm the reading in 2.3 before building (see the spec-channel idea in [../16-roadmap-and-decisions.md](../16-roadmap-and-decisions.md)).
-8. **Audit scope.** Not covered: VTN, rooms, boards, badges, git-ns, keyring-wallet app screens, the utility-server UI. Those results are unknown, not clean.
+8. **Audit scope.** Not covered: VTN, rooms, boards, badges, git-ns, openvti-keyring app screens, the utility-server UI. Those results are unknown, not clean.
 
 ## 4. Review passes
 

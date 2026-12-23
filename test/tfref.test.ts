@@ -127,7 +127,7 @@ describe("candidate channel (decision 79 by the project owner)", () => {
   it("implementedBy is what the recorded results show, not a hard-coded value", NEEDS_RUNS, () => {
     const wsh = deriveImplementedBy((id) => id.startsWith("WSH-"));
     const td = deriveImplementedBy((id) => id.startsWith("TD-"));
-    assert.ok(wsh.includes("keyring-wallet") && !wsh.includes("truststackers"), `witness-share platforms: ${wsh.join()}`);
+    assert.ok(wsh.includes("openvti-keyring") && !wsh.includes("truststackers"), `witness-share platforms: ${wsh.join()}`);
     assert.ok(!wsh.includes("verifiable-trust-infrastructure"), "VTI skips every witness-share vector");
     for (const v of cands) {
       const c = v.source.candidate!;
@@ -167,7 +167,7 @@ describe("excluded-from-run and synthetic vectors", () => {
     // A ceremony scenario step is not a vector and is not run against a platform: it cites the task the Trust Tasks ceremony definition names. member-onboarding 0.1 names a retired task (its `apply` step is submit 0.1) and FC-ONB now runs the latest instead (D560).
     const retiredSteps = all.filter((x) => x.file.startsWith("ceremony-scenarios/") && x.source.tfRef?.status === "retired");
     assert.equal(retiredSteps.length, 0, "FC-ONB runs at the latest versions (D560): no ceremony scenario step claims a retired task");
-    assert.match((held.find((v) => v.id === "EM-PSH-001")!.excludedFromRun as { note: string }).note, /keyring-wallet still emits the retired 0\.1/);
+    assert.match((held.find((v) => v.id === "EM-PSH-001")!.excludedFromRun as { note: string }).note, /openvti-keyring still emits the retired 0\.1/);
   });
   it("exactly the 25 vectors (the audit counted 24: it missed ENV-007, whose type is conformance/Widget) with a synthetic carrier type are marked synthetic", () => {
     const marked = all.filter((v) => v.synthetic === true).map((v) => v.id).sort();

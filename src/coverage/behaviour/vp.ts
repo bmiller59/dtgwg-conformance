@@ -108,7 +108,7 @@ export const RULES: BehaviourRule[] = [
   unknown("vta/pcs/voter/receipt", "0.1", "electionId", "vta/pcs/voter/receipt:notFound", "The engine records no election in this context and community for which it accepted a ticket."),
   ...(["0.2", "0.3", "0.5"] as const).map((v) => ({ ...unknown("vta/pcs/voter/register", v, "member", "vta/pcs/voter/register:memberNotHeld", "`member` names a DID the engine holds no `authentication` key of, or one the caller may not act as."), alsoAccept: registerAlso(v) })),
   unknown("vta/pcs/voter/read", "0.6", "member", "vta/pcs/voter/read:memberNotHeld", "`member` names a DID the engine holds no `authentication` key of, or one the caller may not act as."),
-  // ---- trustees (newest versions only: no keyring-wallet use)
+  // ---- trustees (newest versions only: no openvti-keyring use)
   unknown("vta/pcs/trustee/read", "0.4", "trustee", "vta/pcs/trustee/read:trusteeNotHeld", "`trustee` names a DID the engine holds no `authentication` key of, or one the caller may not act as."),
   ...([["deal", "0.5"], ["decrypt", "0.2"], ["enrol", "0.4"], ["justify", "0.5"], ["keys", "0.5"]] as const).map(([s, v]) =>
     unknown(`vta/pcs/trustee/${s}`, v, "trustee", `vta/pcs/trustee/${s}:trusteeNotHeld`, "The VTA holds no `authentication` key of `trustee` that the caller may act as")),

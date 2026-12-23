@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-This page describes the first ceremony set run between keyring-wallet (KW, the wallet) and the verifiable-trust-infrastructure (VTI) services, and the reference oracle that stands beside them. A ceremony here is several Trust Tasks between named roles, tied together by a thread, run from the first document to an end state that each participant reads for itself. The finer layer, the per-task unit vectors, stays in the normal vector groups; this layer shows the tasks working together.
+This page describes the first ceremony set run between openvti-keyring (KW, the wallet) and the verifiable-trust-infrastructure (VTI) services, and the reference oracle that stands beside them. A ceremony here is several Trust Tasks between named roles, tied together by a thread, run from the first document to an end state that each participant reads for itself. The finer layer, the per-task unit vectors, stays in the normal vector groups; this layer shows the tasks working together.
 
 Both groups are channel `proposed` and non-gating (decisions register, kv-scope). Everything on this page follows [docs/25](25-ceremony-scenarios.md): the result of a scenario is evidence of kind `complete-ceremony`, labelled "ran together, one pair, one carrier, one date", and it is never counted as conformance, never a PASS and never in a headline figure.
 
@@ -88,7 +88,7 @@ Every SKIP and every gap is one of four kinds: platform (the platform does not o
 ```
 npm run ceremony -- --reuse --date <YYYY-MM-DD> \
   --participant E=reference-party:seed=97,k=1,approvers=A+B,cosign \
-  --participant K1='stdio:node --experimental-strip-types src/adapters/keyring-wallet/launcher.ts' \
+  --participant K1='stdio:node --experimental-strip-types src/adapters/openvti-keyring/launcher.ts' \
   --participant O=reference-party:seed=100 --scenario FC-KVC-001 --out <run folder>
 ```
 

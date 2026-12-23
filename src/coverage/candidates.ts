@@ -57,7 +57,7 @@ export const BLOCKED: { type: string; reason: string }[] = [
   { type: "vta/audit/get-retention/1.0", reason: "blocked on text: the request body is an empty struct, so there is no required member to leave out, and the only request the text describes is a valid one (decision CV-5 leaves it out for administration)" },
   { type: "vta/seeds/list/1.0", reason: "blocked on text: the request body is an empty struct, so there is no required member to leave out, and the only request the text describes is a valid one (decision CV-5 leaves it out for administration)" },
   { type: "vta/seeds/rotate/1.0", reason: "blocked on text: the only request member is optional, so no required member can be left out, and a valid request rotates the agent's seed (destructive)" },
-  { type: "vetting/vetters/grant/0.1", reason: "blocked on text: the keyring-wallet source mentions the type only in comments about a delivered credential; it states no request payload, response or refusal" },
+  { type: "vetting/vetters/grant/0.1", reason: "blocked on text: the openvti-keyring source mentions the type only in comments about a delivered credential; it states no request payload, response or refusal" },
 ];
 /** Types whose candidate vectors already exist elsewhere in the suite: the census row is linked to them, no new vector is written. */
 export const LINKED: { type: string; where: string }[] = [

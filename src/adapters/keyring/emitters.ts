@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Producer-class (emit) flows for the keyring jest host. Each flow drives keyring's own code (tessero-keyring packages/core): the HCP
+ * Producer-class (emit) flows for the keyring jest host. Each flow drives keyring's own code (openvti-keyring packages/core): the HCP
  * management port, its call sites (revoke, audit read, disclosure summary, new memory, answers directive) and `VtaClient`, which builds and
  * signs every document it sends. The capture session below keeps the signed document and refuses the send, so nothing leaves the process and
  * no answer is awaited. The keyring code is the original; this file supplies the session, the identity, the sample inputs a person would give

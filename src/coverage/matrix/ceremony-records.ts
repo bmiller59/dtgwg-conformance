@@ -8,7 +8,7 @@ export interface CeremonyRecord {
   row: string;
   scenario: string;
   status: string;
-  /** Adapters named in the result's participants (for example `keyring-wallet`, `verifiable-trust-infrastructure-inprocess`, `reference-party`). */
+  /** Adapters named in the result's participants (for example `openvti-keyring`, `verifiable-trust-infrastructure-inprocess`, `reference-party`). */
   adapters: string[];
   countedAsConformance: boolean;
 }

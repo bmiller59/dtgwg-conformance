@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Multi-step flows that keyring-wallet and VTI run together. Each lists the source files that implement it; the tasks of a flow are
+// Multi-step flows that openvti-keyring and VTI run together. Each lists the source files that implement it; the tasks of a flow are
 // read from the Type URIs those files name, so the list cannot drift from the code. Paths are relative to each platform's checkout.
 
 export interface FlowDef {
@@ -12,7 +12,7 @@ export interface FlowDef {
   notes: string;
 }
 
-const KW = "bifold/packages/core/src/modules/trust-tasks";
+const KW = "packages/core/src/modules/trust-tasks";
 export const FLOWS: FlowDef[] = [
   { platform: "vti", id: "vti:agent-ceremony", title: "VTI agent ceremony handlers", files: ["vta-service/src/trust_tasks/ceremony.rs"], e2eGroups: [], notes: "Ceremony enactment on the agent (VTA)." },
   { platform: "vti", id: "vti:community-ceremony", title: "VTI community ceremony handlers", files: ["vtc-service/src/ceremony/execute.rs", "vtc-service/src/ceremony/admission.rs"], e2eGroups: [], notes: "Ceremony enactment on the community service (VTC)." },

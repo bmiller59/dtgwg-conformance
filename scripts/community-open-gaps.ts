@@ -38,7 +38,7 @@ export interface OpenGapsData {
 export interface CompletionData {
   asOf: string;
   completion: Record<string, boolean>;
-  denominators: { allScenarios: number; bothAttempted: number; vtiAttempted: number; keyringWalletAttempted: number };
+  denominators: { allScenarios: number; bothAttempted: number; vtiAttempted: number; openvtiKeyringAttempted: number };
   caveats: {
     cannotBePairedWithTodaysDeclarations: { total: number; groups: Record<string, number> };
     referenceInThirdSeatAmongOriginal: number;
@@ -151,7 +151,7 @@ export function buildOpenGaps(root: string = DEFAULT_ROOT): string {
 
   L.push("## Ceremony scenarios", "");
   L.push(
-    `${total} scenarios in ${groups.length} groups. Completed on the original platforms: ${pct(done, total)}. No completed run: ${pct(open.length, total)}. A scenario counts as completed only when one recorded result has VTI and the keyring-wallet both taking part (reference or stand-in parties do not count as either). Completion is not a pass rate: it says a ceremony ran to its specified end, not that either side agrees with the specifications.`,
+    `${total} scenarios in ${groups.length} groups. Completed on the original platforms: ${pct(done, total)}. No completed run: ${pct(open.length, total)}. A scenario counts as completed only when one recorded result has VTI and the openvti-keyring both taking part (reference or stand-in parties do not count as either). Completion is not a pass rate: it says a ceremony ran to its specified end, not that either side agrees with the specifications.`,
     "",
     "| Group | Scenarios | Completed | No completed run |",
     "|---|---|---|---|",
@@ -179,7 +179,7 @@ export function buildOpenGaps(root: string = DEFAULT_ROOT): string {
   L.push("## Vector completion", "");
   const t = vc.totals;
   L.push(
-    `Scope: ${vc.scope} tasks, the latest version of each task that VTI serves or whose role the keyring-wallet source shows with code. All the vectors of this set are advisory (channel \`proposed\`); none is promoted. How the set is built and measured is in [vector completeness](../37-vector-completeness.md). Covered means a vector exists. It does not say any platform passes it: per-surface agreement is reported per run in the dated results pages, never added across surfaces.`,
+    `Scope: ${vc.scope} tasks, the latest version of each task that VTI serves or whose role the openvti-keyring source shows with code. All the vectors of this set are advisory (channel \`proposed\`); none is promoted. How the set is built and measured is in [vector completeness](../37-vector-completeness.md). Covered means a vector exists. It does not say any platform passes it: per-surface agreement is reported per run in the dated results pages, never added across surfaces.`,
     "",
     "| Measure | Share of the scope |",
     "|---|---|",

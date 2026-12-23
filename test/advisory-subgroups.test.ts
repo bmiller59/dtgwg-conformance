@@ -158,7 +158,7 @@ describe("the BND-002 exception for the existing VTI implementation", () => {
   // The mutant below routes the mismatch error to the contested issuer (a MUST at bindings/https/0.3 :131), a failure of BND-002 other than the one VTI recorded, so the entry is used without its expectFailure.
   const excs = all.filter((e) => e.vector === "BND-002" || e.impl !== "verifiable-trust-infrastructure").map(({ expectFailure: _, ...e }) => e);
   it("is one BND-002 entry, owner unassigned, with a short expiry, for the VTI row only; every VTI entry is unassigned and expires soon", () => {
-    // other implementations' rows (keyring-wallet) hold their own entries in the same file
+    // other implementations' rows (openvti-keyring) hold their own entries in the same file
     const vtiOnly = excs.filter((e) => e.impl === "verifiable-trust-infrastructure");
     assert.equal(vtiOnly.length, 1);
     for (const e of all.filter((y) => y.impl === "verifiable-trust-infrastructure")) assert.ok(e.owner === "unassigned" && e.expires > today && e.expires <= "2027-01-31", e.vector);

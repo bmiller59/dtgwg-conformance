@@ -70,7 +70,7 @@ describe("governance probes: data", () => {
   });
   test("evidence file:line exists in a local checkout where one is present", () => {
     // Checkouts come from the environment (VTI_ROOT, KW_ROOT); a platform whose variable is unset is not checked.
-    const roots: Record<string, string | undefined> = { VTI: process.env.VTI_ROOT, "keyring-wallet": process.env.KW_ROOT };
+    const roots: Record<string, string | undefined> = { VTI: process.env.VTI_ROOT, "openvti-keyring": process.env.KW_ROOT };
     for (const r of evidence.rows) {
       const base = roots[r.platform];
       if (base === undefined || base === "") continue;

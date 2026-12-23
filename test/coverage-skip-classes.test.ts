@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Skip-class rules for the coverage vectors (docs/22, decision CV-13): the three coverage labels, the surface-scoped rule for the keyring-wallet
+// Skip-class rules for the coverage vectors (docs/22, decision CV-13): the three coverage labels, the surface-scoped rule for the openvti-keyring
 // emit flows the suite adapter does not drive (a suite limit, never not applicable), and that every distinct SKIP reason of recorded
 // coverage runs gets a class. Set COVERAGE_RUNS_DIR to a folder of coverage run records to run the last test against them.
 import { strict as assert } from "node:assert";
@@ -13,12 +13,12 @@ const rules = (JSON.parse(readFileSync(join(ROOT, "results", "skip-classes.json"
 const cfg = JSON.parse(readFileSync(join(ROOT, "results", "at-a-glance.config.json"), "utf8")) as { subjects: { surfaces: { id: string; impl: string }[] }[] };
 const surfaces = cfg.subjects.flatMap((s) => s.surfaces);
 const T = (s: string): string => `https://trusttasks.org/spec/${s}`;
-const KW = ["keyring-wallet-shim", "keyring-wallet-didcomm", "keyring-wallet-didcomm-v2"];
+const KW = ["openvti-keyring-shim", "openvti-keyring-didcomm", "openvti-keyring-didcomm-v2"];
 const NOT_DRIVEN = ["rooms/blobs/chunk/0.1", "rooms/blobs/get/0.2", "rooms/blobs/upload/abort/0.2", "rooms/blobs/upload/begin/0.2", "rooms/blobs/upload/chunk/0.2", "rooms/blobs/upload/commit/0.2", "rooms/keys/file-key/0.2", "rooms/keys/present/0.2", "rooms/records/curate/0.1", "rooms/records/put/0.1", "rooms/records/put/0.3", "rooms/records/put/0.4", "vtc/rooms/offers/accept/0.1", "voting/ballot/cast/0.1", "vtc/join-requests/decide/0.1", "vta/contexts/get/1.0", "vta/webvh/dids/delete/1.0", "vrc/relationships/issue/0.1", "vrc/relationships/propose/0.1", "witness/session/0.1", "witness/session/submit/0.1"];
 const ruleOf = (reason: string, surface: string): (SkipRule & { label?: string }) | undefined => rules.find((r) => (r.surfaces === undefined || r.surfaces.includes(surface)) && new RegExp(r.match, "i").test(reason));
 
 describe("coverage skip classes", () => {
-  it("a keyring-wallet type the wallet builds but the adapter's emit flows do not drive is not reached on every wallet surface, never not applicable", () => {
+  it("a openvti-keyring type the wallet builds but the adapter's emit flows do not drive is not reached on every wallet surface, never not applicable", () => {
     assert.equal(NOT_DRIVEN.length, 21);
     for (const s of KW) for (const t of NOT_DRIVEN) {
       assert.equal(classify(`type not emitted: ${T(t)}`, s, rules, new Set()), "not-reached", `${s} ${t}`);
@@ -27,10 +27,10 @@ describe("coverage skip classes", () => {
   });
   it("the same reason on another surface, or for another type, keeps the generic class (the platform's builders do not produce it)", () => {
     assert.equal(classify(`type not emitted: ${T("rooms/blobs/get/0.2")}`, "reference", rules, new Set()), "not-applicable");
-    assert.equal(classify(`type not emitted: ${T("acl/swap-key/0.1")}`, "keyring-wallet-shim", rules, new Set()), "not-applicable");
+    assert.equal(classify(`type not emitted: ${T("acl/swap-key/0.1")}`, "openvti-keyring-shim", rules, new Set()), "not-applicable");
   });
   it("the rule's note names the checked reason (sweep rule) and the suite limit", () => {
-    const r = ruleOf(`type not emitted: ${T("rooms/blobs/get/0.2")}`, "keyring-wallet-shim")!;
+    const r = ruleOf(`type not emitted: ${T("rooms/blobs/get/0.2")}`, "openvti-keyring-shim")!;
     assert.match(r.note, /suite limit/i);
     assert.match(r.note, /builds/);
   });
@@ -58,9 +58,9 @@ describe("coverage skip classes", () => {
   });
   it("a type not declared is not served by this surface; on an emit-only surface it is send-only; both are not applicable only where nothing else of the task ran", () => {
     const r = `type not declared: ${T("rooms/blobs/get/0.2")}`;
-    assert.equal(ruleOf(r, "keyring-wallet-shim")!.label, "not served by this surface");
-    assert.equal(classify(r, "keyring-wallet-shim", rules, new Set()), "not-applicable");
-    assert.equal(classify(r, "keyring-wallet-shim", rules, new Set(["rooms/blobs/get"])), "version-mismatch");
+    assert.equal(ruleOf(r, "openvti-keyring-shim")!.label, "not served by this surface");
+    assert.equal(classify(r, "openvti-keyring-shim", rules, new Set()), "not-applicable");
+    assert.equal(classify(r, "openvti-keyring-shim", rules, new Set(["rooms/blobs/get"])), "version-mismatch");
     for (const s of ["vti-emit"]) {
       assert.equal(ruleOf(r, s)!.label, "send-only");
       assert.equal(classify(r, s, rules, new Set()), "not-applicable");

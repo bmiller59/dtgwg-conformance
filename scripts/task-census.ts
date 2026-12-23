@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Census of the trust task types keyring-wallet (KW) or VTI use, joined to the vectors the suite holds, at version grain (docs/22).
+// Census of the trust task types openvti-keyring (KW) or VTI use, joined to the vectors the suite holds, at version grain (docs/22).
 //   node --experimental-strip-types scripts/task-census.ts [--json] [--runs <run folder>...]
 // The list of used types is vectors-src/coverage/task-census.tsv (derived from the platforms' source by a human-run survey; see docs/22).
 // A type counts as having a vector when some vector's source names the same slug and version; as ran on a surface when a result of
@@ -36,7 +36,7 @@ if (process.argv[1] !== undefined && process.argv[1].endsWith("task-census.ts"))
   if (process.argv.includes("--json")) console.log(JSON.stringify(s, null, 2));
   else {
     console.log(`${s.types} used types (KW sends ${s.kwSends} of ${s.usedBy.kw} it uses [${KW_ROLES.map((k) => `${k} ${s.kwRoles[k]}`).join(", ")}], VTI ${s.usedBy.vti}, both platforms ${s.usedBy.both}); ${s.withVector} with a vector, ${s.withoutVector} without; ${s.candidateOnly} without a Trust Tasks specification`);
-    console.log(`  keyring-wallet (headline: types it sends): ${s.kwWithVector.sends} of ${s.kwSends} with a vector; earlier figure (every type it uses): ${s.kwWithVector.used} of ${s.usedBy.kw}`);
+    console.log(`  openvti-keyring (headline: types it sends): ${s.kwWithVector.sends} of ${s.kwSends} with a vector; earlier figure (every type it uses): ${s.kwWithVector.used} of ${s.usedBy.kw}`);
     for (const [k, v] of Object.entries(s.byFamily)) console.log(`  ${k}: ${v.withVector} of ${v.types}`);
   }
 }

@@ -88,7 +88,7 @@ describe("README figures are pinned to the community data", () => {
 
   test("the ceremony table and headline lines are the counts of the data over each denominator", () => {
     assert.equal(d.allScenarios, entries.length);
-    for (const den of [d.allScenarios, d.bothAttempted, d.vtiAttempted, d.keyringWalletAttempted]) {
+    for (const den of [d.allScenarios, d.bothAttempted, d.vtiAttempted, d.openvtiKeyringAttempted]) {
       assert.ok(readme.includes(pct(done, den)), `README lacks ${pct(done, den)}`);
     }
     assert.ok(readme.includes(`original platforms: ${pct(done, d.bothAttempted)}`));

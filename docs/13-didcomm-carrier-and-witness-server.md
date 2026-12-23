@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-The counts below are for the `vectors/witness/` set only; the global counts, per family and per platform, are in results/README.md. Every vector in `vectors/witness/` carries a `source` (docs/04 section 18) in the `registry` channel: the kit specifications it cites are status draft, and `kit:specs/witness/session/0.2`, `kit:specs/witness/session/submit/0.2` and `kit:specs/trust-task-discovery/0.4` (the latest versions, decision D290) are pinned in `vectors/pins.json`. Current figures: results/platforms/keyring-wallet.md.
+The counts below are for the `vectors/witness/` set only; the global counts, per family and per platform, are in results/README.md. Every vector in `vectors/witness/` carries a `source` (docs/04 section 18) in the `registry` channel: the kit specifications it cites are status draft, and `kit:specs/witness/session/0.2`, `kit:specs/witness/session/submit/0.2` and `kit:specs/trust-task-discovery/0.4` (the latest versions, decision D290) are pinned in `vectors/pins.json`. Current figures: results/platforms/openvti-keyring.md.
 
 ## 1. What this adds
 
@@ -28,7 +28,7 @@ Derived from the specifications, with their status (the kit is `dtgwg-trust-task
 - `bindings/didcomm-v1` 0.2 (draft): message `@type` `https://trusttasks.org/binding/didcomm-v1/0.2/trust-task/1.0/task`; exactly one `~attach` with `@id` `trust-task`, `mime-type` `application/json`, the document in `data.json`; authcrypt; `~thread.thid` from `threadId` (else the document `id`) only when it has the RFC 0008 shape `[-_./a-zA-Z0-9]{8,64}` and omitted otherwise, never rewritten (section 3.1); the transport-authenticated sender is the connection's `theirDid` (section 3).
 - `binding/didcomm` 0.2 (draft): message type `https://trusttasks.org/binding/didcomm/0.1/envelope`, `body` is the document verbatim, `thid` from `threadId` else `id`, `pthid` from `parentThreadId`, authcrypt.
 
-No cryptography is written in the suite. Packing, authcrypt, connections and the HTTP transport are Credo-TS (`@credo-ts/core`, `didcomm`, `askar`, `node`), loaded with `createRequire` from a directory named by `DIDCOMM_ROOT` (a keyring-wallet bifold checkout's `packages/witness-server` works). Credo is therefore not a dependency of the suite. `signAs` makes an `eddsa-jcs-2022` proof with the key behind the connection's own DID (the key stays in Credo's key store), in the form of `src/crypto/proof.ts`.
+No cryptography is written in the suite. Packing, authcrypt, connections and the HTTP transport are Credo-TS (`@credo-ts/core`, `didcomm`, `askar`, `node`), loaded with `createRequire` from a directory named by `DIDCOMM_ROOT` (a openvti-keyring bifold checkout's `packages/witness-server` works). Credo is therefore not a dependency of the suite. `signAs` makes an `eddsa-jcs-2022` proof with the key behind the connection's own DID (the key stays in Credo's key store), in the form of `src/crypto/proof.ts`.
 
 Two Credo facts the carrier handles, recorded because they cost time: (a) `@openwallet-foundation/askar-nodejs` must be required before any `@credo-ts` module, or Credo's ES modules snapshot an unregistered binding; (b) an agent receives a given out-of-band invitation once, so each harness actor gets its own agent (own wallet, own inbound port).
 
@@ -60,7 +60,7 @@ Limits. The oracle never mints: the submit specification leaves minting to the w
 
 ## 7. Results (witness server, DIDComm v1, one local run)
 
-Current figures are generated: the "Witness server over real DIDComm" row of Coverage and results/platforms/keyring-wallet.md. Advisories (SHOULD: error replies carry no `issuer`), details and the run configuration of the first run: `<results dir>/runs/2026-11-15-witness-server/README.md`. A re-run with the oracle in place gave the same figures vector by vector and lists where oracle and server differ: `<results dir>/runs/2026-11-15-witness-oracle/README.md`.
+Current figures are generated: the "Witness server over real DIDComm" row of Coverage and results/platforms/openvti-keyring.md. Advisories (SHOULD: error replies carry no `issuer`), details and the run configuration of the first run: `<results dir>/runs/2026-11-15-witness-server/README.md`. A re-run with the oracle in place gave the same figures vector by vector and lists where oracle and server differ: `<results dir>/runs/2026-11-15-witness-oracle/README.md`.
 
 The KNOWN-FAIL entries, each in `exceptions/exceptions.json` (`impl` `witness-server`) with owner `unassigned` and the expiry [exceptions/expiry-policy.json](../exceptions/expiry-policy.json) gives that key:
 
@@ -81,20 +81,20 @@ Why the first run saw nothing (server source: `packages/trust-tasks/src/TrustTas
 2. **Rotated witness DID.** A reusable v2 invitation is answered from a DID the server creates per connection on first contact (`did:peer:2...`, differing from the invitation's), and the document `recipient` is compared to that DID (`wrongRecipient` otherwise). The server's error replies carry the invitation DID as `issuer`, not the rotated one, so the earlier priming that read `issuer` learned the wrong DID (10 PASS, 11 FAIL once replies flowed). The adapter now sends one recipient-less discovery request per actor and takes the DID from the connection the reply arrives on (Credo updates `theirDid` to the reply's `from`). This priming is a property of the observed server, not of the binding, and is the only server-specific step in the v2 path.
 The v2 carriage is declared only when `DIDCOMM_VERSION=v2`.
 
-The witness server is re-run over both versions in the current run folder `<results dir>/runs/2026-11-16-agreed-witness-server/` (`v1/`, `v2/`), and the specification-driven witness oracle (`--adapter reference-witness`) in 2026-11-16-agreed-reference/witness-oracle (`<results dir>/runs/2026-11-16-agreed-reference/witness-oracle/`); their figures are generated in Coverage and not restated here. keyring-wallet's own agent over real DIDComm is a separate adapter, docs/18.
+The witness server is re-run over both versions in the current run folder `<results dir>/runs/2026-11-16-agreed-witness-server/` (`v1/`, `v2/`), and the specification-driven witness oracle (`--adapter reference-witness`) in 2026-11-16-agreed-reference/witness-oracle (`<results dir>/runs/2026-11-16-agreed-reference/witness-oracle/`); their figures are generated in Coverage and not restated here. openvti-keyring's own agent over real DIDComm is a separate adapter, docs/18.
 
 ## 9. Re-running
 
-The server runs from a copy, never inside the keyring-wallet checkout: it writes its wallet (`.wallets/`), seed (`.witness-seed.json`), reporting store (`.reporting/`), invitation (`.oob-invitation.json`) and build output (`dist/`) into its own package directory. The copy needs only the package and the bifold root manifest; the bifold dependencies, including the built workspace packages (`@bifold/trust-tasks` and the others), are read from the checkout through a link. The checkout must have its dependencies installed and its workspace packages built.
+The server runs from a copy, never inside the openvti-keyring checkout: it writes its wallet (`.wallets/`), seed (`.witness-seed.json`), reporting store (`.reporting/`), invitation (`.oob-invitation.json`) and build output (`dist/`) into its own package directory. The copy needs only the package and the bifold root manifest; the bifold dependencies, including the built workspace packages (`@bifold/trust-tasks` and the others), are read from the checkout through a link. The checkout must have its dependencies installed and its workspace packages built.
 
 ```sh
 umask 002
 # 1. a copy of the witness-server package next to the bifold root manifest, dependencies linked from the checkout (read only)
 mkdir -p <witness-server copy>/packages
-cp <keyring-wallet checkout>/bifold/package.json <witness-server copy>/
+cp <openvti-keyring checkout>/bifold/package.json <witness-server copy>/
 rsync -a --exclude .wallets --exclude .oob-invitation.json --exclude .witness-seed.json --exclude .reporting --exclude .env --exclude dist \
-  <keyring-wallet checkout>/bifold/packages/witness-server <witness-server copy>/packages/
-ln -s <keyring-wallet checkout>/bifold/node_modules <witness-server copy>/node_modules
+  <openvti-keyring checkout>/bifold/packages/witness-server <witness-server copy>/packages/
+ln -s <openvti-keyring checkout>/bifold/node_modules <witness-server copy>/node_modules
 cd <witness-server copy>/packages/witness-server
 # 2. configuration (a deployment choice, recorded in the run README; no vector asserts it)
 cat > .env <<'EOF'

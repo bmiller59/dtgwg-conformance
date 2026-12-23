@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Vector completeness for the tasks the VTI and keyring-wallet pair exchange (latest version of each task only): which of them have a
+// Vector completeness for the tasks the VTI and openvti-keyring pair exchange (latest version of each task only): which of them have a
 // positive vector, a negative vector, a gating (registry) vector, and which carry only vectors of one polarity. Read-only over the
 // generated vectors and the coverage matrix; it runs no platform. Polarity comes from the dispositions the steps expect:
 // positive = response, answered, emitted, next-step; negative = error, any-refusal, silence, duplicate. Edge is a title heuristic.

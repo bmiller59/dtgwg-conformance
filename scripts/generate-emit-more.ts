@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Authoring source for vectors/emit-more/ (the producer class, docs/04 section 11.8; layer 3a, NOT core). Run:
 //   node --experimental-strip-types scripts/generate-emit-more.ts [outDir]
-// Extends vectors/emit (acl, policy, vault, device, auth, keys, push) to the families the keyring-wallet names that the first emit
+// Extends vectors/emit (acl, policy, vault, device, auth, keys, push) to the families the openvti-keyring names that the first emit
 // set left out: vta, vtc, vetting, rooms, provision, config, task-consent. One vector per task version the wallet's source names
 // (scripts/kw-named-types.txt: every type URI string in the wallet's non-test source, plus the versions its builders were seen to
 // emit), checked against the payload schema and policy the pinned @openvtc/trust-tasks ships. A task the implementation does not

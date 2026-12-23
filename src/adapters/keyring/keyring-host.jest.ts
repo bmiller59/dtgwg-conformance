@@ -2,7 +2,7 @@
 /**
  * @jest-environment node
  *
- * keyring adapter host. This file is a jest "test" only because tessero-keyring's code is TypeScript with React Native and Credo imports that
+ * keyring adapter host. This file is a jest "test" only because openvti-keyring's code is TypeScript with React Native and Credo imports that
  * run only under its own jest/babel setup. It starts an HTTP JSON-RPC server (the suite's adapter contract, docs/04 section 4) inside that
  * jest process and serves it until the launcher (launcher.ts) asks it to stop. Do not run it directly; run the launcher.
  *

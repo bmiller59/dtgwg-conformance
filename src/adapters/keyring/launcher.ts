@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-// keyring adapter launcher: the command behind `--adapter stdio:...`. It starts tessero-keyring's jest with the host (keyring-host.jest.ts),
+// keyring adapter launcher: the command behind `--adapter stdio:...`. It starts openvti-keyring's jest with the host (keyring-host.jest.ts),
 // waits for the host's HTTP adapter server and serves the suite's stdio JSON-RPC contract through the composing adapter (adapter.ts).
 //
 //   KR_ROOT=<export of the keyring ref, dependencies installed> KR_NODE=<node 20.19.2> \
 //   npm run suite -- --adapter 'stdio:node --experimental-strip-types src/adapters/keyring/launcher.ts' --out <dir>
 //
-// Environment: KR_ROOT (required: an EXPORT of the tessero-keyring ref with `yarn install` done; read only, never written), KR_NODE (the node that
+// Environment: KR_ROOT (required: an EXPORT of the openvti-keyring ref with `yarn install` done; read only, never written), KR_NODE (the node that
 // runs jest; keyring needs 20.19.2, default `node`), KR_COMMIT and KR_REF (recorded in the run; default: git in KR_ROOT, else unknown),
 // KR_JEST_CACHE (default <os tmpdir>/kr-adapter/jest-cache), KR_HOST_TIMEOUT_MS (start-up bound, default 600000), KR_EMIT_DEBUG (a file for the
 // builder errors the capture swallows). The suite and the host must run on the same machine.
@@ -53,7 +53,7 @@ async function waitForPort(portFile: string, timeoutMs: number, alive: () => boo
 
 async function main(): Promise<void> {
   process.umask(0o002);
-  if (process.env.KR_ROOT === undefined) throw new Error("KR_ROOT is not set (an export of the tessero-keyring ref with its dependencies installed)");
+  if (process.env.KR_ROOT === undefined) throw new Error("KR_ROOT is not set (an export of the openvti-keyring ref with its dependencies installed)");
   const krRoot = resolve(process.env.KR_ROOT);
   const jestCache = process.env.KR_JEST_CACHE ?? join(tmpdir(), "kr-adapter", "jest-cache");
   mkdirSync(jestCache, { recursive: true });
