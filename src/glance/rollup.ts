@@ -412,7 +412,7 @@ export function combineScenarios(rows: CeremonyRow[]): Map<string, string> {
 }
 
 export interface CeremonyView { anyPlatformPartner: CeremonyTally; originalPartner: CeremonyTally; referencePartner: CeremonyTally; partners: Record<string, CeremonyTally>; groups: Record<string, CeremonyTally> }
-const sumTally = (m: Map<string, CeremonyTally>): CeremonyTally => { const t = emptyTally(); for (const x of m.values()) for (const k of Object.keys(t) as (keyof CeremonyTally)[]) t[k] += x[k]; return t; };
+const sumTally = (m: Map<string, CeremonyTally>): CeremonyTally => { const t = emptyTally(); for (const x of m.values()) for (const k of Object.keys(x) as (keyof CeremonyTally)[]) t[k] = (t[k] ?? 0) + (x[k] ?? 0); return t; };
 
 /** Ceremony outcomes for one component, by kind of partner (never summed with conformance, never summed across partner kinds). */
 export function ceremonyFor(component: string, rows: CeremonyRow[]): CeremonyView {

@@ -84,6 +84,9 @@ describe("clarify status: counts and rollup", () => {
     for (const s of ["completed", "clarify", "skipped"]) addTally(t, s);
     assert.equal(t.clarify, 1);
     assert.equal(completion(t), 0.5);
+    const none = emptyTally();
+    addTally(none, "completed");
+    assert.equal("clarify" in none, false); // a tally of older records reads as before
     assert.equal(combineScenarios([{ scenarios: new Map([["A", "clarify"]]) }, { scenarios: new Map([["A", "completed"]]) }] as never).get("A"), "clarify");
     assert.equal(combineScenarios([{ scenarios: new Map([["A", "clarify"]]) }, { scenarios: new Map([["A", "failed"]]) }] as never).get("A"), "failed");
   });
