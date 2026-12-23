@@ -56,5 +56,5 @@ The reference adapter serves and emits every 2L task (`src/adapters/reference/2l
 
 ### Where it runs
 
-See `<results dir>/runs/2026-11-15-2l-reference/`, `2026-11-15-2l-vti-inprocess/` and `2026-11-15-2l-keyring-wallet/`. VTI in process serves the VTA only, so the VTC tasks (invitations, join requests, directory, VMC, VTC notifications) SKIP there until a VTC host exists; vetting has no VTI handler.
+See `<results dir>/runs/2026-11-15-2l-reference/`, `2026-11-15-2l-vti-inprocess/` and `2026-11-15-2l-openvti-keyring/`. VTI in process serves the VTA only, so the VTC tasks (invitations, join requests, directory, VMC, VTC notifications) SKIP there until a VTC host exists; vetting has no VTI handler.
 <!-- 2L-vectors:end -->

@@ -66,7 +66,7 @@ export function vtiSlugState(vs: TaskVersion[]): SlugState {
   return "not-named";
 }
 
-/** keyring-wallet state of one focus slug: the latest named, only an older one named, or none. */
+/** openvti-keyring state of one focus slug: the latest named, only an older one named, or none. */
 export function kwSlugState(vs: TaskVersion[]): "latest" | "behind" | "not-named" {
   const latest = vs.find((v) => v.latest) as TaskVersion;
   if (latest.kw.referenced) return "latest";
@@ -114,7 +114,7 @@ export function focusSummary(tasks: TaskVersion[], vectors: VectorRef[], platfor
 }
 
 /**
- * keyring-wallet reach against role-based denominators (decision D301). The wallet is a client: most of the 862 target slugs are service or
+ * openvti-keyring reach against role-based denominators (decision D301). The wallet is a client: most of the 862 target slugs are service or
  * operator surfaces it has no role in. Per wallet platform, each focus slug takes the status of its latest version; a slug where the wallet has a
  * role is covered, skipped (reach class `platform`), not run or without a vector; any other slug is `not-built` (a family a wallet could use and
  * the source does not) or `not-involved` (no wallet role by design). Ceremony overlay slugs are counted apart: never conformance.

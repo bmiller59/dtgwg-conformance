@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The reconciliation of the keyring-wallet task-grain list with the census (docs/22): computed from the files, balanced, and printed.
+// The reconciliation of the openvti-keyring task-grain list with the census (docs/22): computed from the files, balanced, and printed.
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import { parseCensus, CENSUS_HEADER } from "../src/coverage/families.ts";
@@ -26,7 +26,7 @@ describe("reconcile (synthetic)", () => {
 describe("reconcile (the repository's own files)", () => {
   const r = reconcile(loadCensus(), scopeFileSlugs(ROOT), namedTypesOf(ROOT));
   it("agrees with the task list the page and README already use", () => {
-    assert.equal(r.taskList, scopeTasks(ROOT, "keyring-wallet").length);
+    assert.equal(r.taskList, scopeTasks(ROOT, "openvti-keyring").length);
     assert.equal(r.inScopeFile + r.fromNamedFile, r.taskList);
   });
   it("balances: census slugs = task list - list-only + census-only, and every census KW type belongs to a counted slug", () => {
@@ -41,10 +41,10 @@ describe("reconcile (the repository's own files)", () => {
     for (const x of r.listOnly) assert.ok(page.includes(`| \`${x.slug}\` |`), x.slug);
     assert.match(page, new RegExp(`${r.censusSlugs} = ${r.taskList} - ${r.listOnly.length} \\+ ${r.censusOnly.length}`));
   });
-  it("the page headline for keyring-wallet is the sent count, with the all-used figure beside it", () => {
+  it("the page headline for openvti-keyring is the sent count, with the all-used figure beside it", () => {
     const page = buildCoveragePage(ROOT);
     const kw = loadCensus().filter((x) => x.kw);
-    assert.match(page, new RegExp(`keyring-wallet sends ${kw.filter((x) => x.kwSends).length} of the ${kw.length} types its source names`));
+    assert.match(page, new RegExp(`openvti-keyring sends ${kw.filter((x) => x.kwSends).length} of the ${kw.length} types its source names`));
     assert.match(page, new RegExp(`${kw.length} types, \\d+ with a vector`));
   });
 });

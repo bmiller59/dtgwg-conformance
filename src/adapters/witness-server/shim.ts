@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-// keyring-wallet witness-server adapter: the parts that do not touch the server's code (constants, capabilities, small helpers). The host
+// openvti-keyring witness-server adapter: the parts that do not touch the server's code (constants, capabilities, small helpers). The host
 // (witness-host.jest.ts) runs inside the witness server's own jest setup and wraps its real trust-task code; everything here is plain
 // TypeScript so it is unit-tested with the suite's own runner (test/witness-server.test.ts).
 //
-// The row this adapter produces is "keyring-wallet witness server: logic over a shim carrier". The server's witness/session and
+// The row this adapter produces is "openvti-keyring witness server: logic over a shim carrier". The server's witness/session and
 // witness/session/submit handlers, the credential it issues and the document proofs are the server's own; the DIDComm framing below
 // `handleDocument` is replaced by an in-memory capture, so nothing here says anything about the real wire.
 import type { AcceptanceWindow, Capabilities } from "../../adapter/contract.ts";
 
-export const WITNESS_ADAPTER_NAME = "keyring-wallet-witness-server";
+export const WITNESS_ADAPTER_NAME = "openvti-keyring-witness-server";
 /** The row of a run against a build that serves the 0.2 pair: kept apart from the two 0.1 rows. */
-export const WITNESS_LATEST_NAME = "keyring-wallet-witness-server-latest";
+export const WITNESS_LATEST_NAME = "openvti-keyring-witness-server-latest";
 export const ROW_LABEL = "logic over a shim carrier";
 
 /**

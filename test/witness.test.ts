@@ -132,7 +132,7 @@ describe("witness-server adapter pieces", () => {
     assert.equal(plan.command, "nice");
     assert.deepEqual(plan.args.slice(0, 2), ["-n", "10"]);
     assert.ok(plan.args.includes("/here/witness-host.ts"));
-    assert.equal(plan.cwd, "/kw/bifold/packages/witness-server");
+    assert.equal(plan.cwd, "/kw/packages/witness-server");
     assert.equal(plan.env.KW_ROOT, "/kw");
   });
   it("$capJson puts a captured presentation in as a JSON value, and leaves other tokens alone", () => {

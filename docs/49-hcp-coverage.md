@@ -30,12 +30,12 @@ How to read the row figures:
 
 ## 2. Platform roles
 
-The order is VTI, keyring-wallet, truststackers. Wording for the rows: VTI "framework behaviour, in-process VTA over TSP/DIDComm", never "VTI conforms"; keyring-wallet "logic over a shim carrier"; truststackers "real stack, in process".
+The order is VTI, openvti-keyring, truststackers. Wording for the rows: VTI "framework behaviour, in-process VTA over TSP/DIDComm", never "VTI conforms"; openvti-keyring "logic over a shim carrier"; truststackers "real stack, in process".
 
 | Platform | Role in HCP | What runs against it |
 |---|---|---|
 | VTI | The provider. | Group `HCP` (schema), `BH-HCP`, `FC-HCP` and `HCP-REST`, through the `vti-hcp` adapter and an in-process host. |
-| keyring-wallet (tessero-keyring, the keyring) | Management Client and approver, not a provider. | `EM-HCP` and `RX-HCP`. `BH-HCP` needs a provider and has no adapter for keyring. Group `HCP` needs `validatePayload`, which keyring does not offer. |
+| openvti-keyring (openvti-keyring, the keyring) | Management Client and approver, not a provider. | `EM-HCP` and `RX-HCP`. `BH-HCP` needs a provider and has no adapter for keyring. Group `HCP` needs `validatePayload`, which keyring does not offer. |
 | truststackers | No HCP role and no adapter in this suite. | Nothing; every HCP vector is not run (reach), not a failure. |
 
 The reference provider (`src/adapters/reference/hcp-provider.ts` and its engines) is the measuring instrument, built from the specification text and not from VTI. Every BH-HCP scenario ends as specified against it and has at least one mutant of it that ends the scenario failed ([40](40-hcp-ceremonies.md) to [48](48-hcp-behavioural-onescan.md)). That shows the vectors are consistent and discriminating, not that any platform conforms.
@@ -56,7 +56,7 @@ Skips are recorded per run with their reason in the run's `scenario-result.json`
 
 ## 4. What this does not show
 
-- That VTI, keyring-wallet or any platform conforms to HCP. The specifications are all draft; no result here is a verdict on them.
+- That VTI, openvti-keyring or any platform conforms to HCP. The specifications are all draft; no result here is a verdict on them.
 - Wire interoperability over a deployed network or mediator, real identity layers, screens, or a platform's own wire.
 - Anything about rows no scenario asserts, the class C and class E rows above, or the three task versions only the schema group reaches.
 - Behaviour that needs time, delegations, a second administrator or a site on a platform that cannot be driven to it (section 3).

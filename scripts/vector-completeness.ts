@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Vector completeness over the VTI and keyring-wallet scope (src/coverage/completeness.ts). Read-only; runs no platform.
+// Vector completeness over the VTI and openvti-keyring scope (src/coverage/completeness.ts). Read-only; runs no platform.
 //   node scripts/vector-completeness.ts scope <coverage-matrix dir> <out scope.json>     (matrix.json and kw-participation.json from `npm run coverage-matrix`)
 //   node scripts/vector-completeness.ts report <scope.json> <matrix.json> [--out file.md] [--json file.json] [--exclude-set complete] [--after]
 import { readFileSync, writeFileSync } from "node:fs";

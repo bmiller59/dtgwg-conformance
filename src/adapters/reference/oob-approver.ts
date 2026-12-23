@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Reference approver for the sign-in ceremony (group FC-AUT, docs/26 section 4): the role of the member's wallet and agent, written from the specification text (specs/auth/oob/*), not from
-// keyring-wallet. It claims a request with a fresh lock key K_a, checks the community's signed step 1 (proof against the DID document's assertionMethod, threads to the claim, addressed to K_a,
+// openvti-keyring. It claims a request with a fresh lock key K_a, checks the community's signed step 1 (proof against the DID document's assertionMethod, threads to the claim, addressed to K_a,
 // names the request, the community, purpose login, the origin of the document's `SignInPortal` service and a deadline ahead), has "its agent" sign identify and grant as the member, proves with the
 // number the person typed, and responds with the grant. Version step-down, as the wallet does it: claim 0.2 then 0.1; prove 0.3 then 0.2 then 0.1, with the grant and respond of the version
 // that prove was accepted at; a refusal that names an unserved type or version is the only thing that makes it step down, and a refusal is never resent at another version.

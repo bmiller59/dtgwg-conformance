@@ -19,7 +19,7 @@ What each folder holds, in more detail than the README's folder overview. Every 
 | Path | What it holds |
 |---|---|
 | `src/adapter/` | The adapter contract, the runner's client and a server helper. |
-| `src/adapters/` | The adapters: `reference/` (the suite's own stand-in and its mutants), `example-server/` (start here for a new adapter), `vti/`, `vti-inprocess/`, `vti-live/`, `vti-emit/`, `vti-ballot/` (VTI surfaces), `keyring/` (tessero-keyring), and, historical (the archived keyring-wallet), `keyring-wallet/`, `keyring-wallet-didcomm/`, `keyring-wallet-vta-wire/` and `witness-server/` (keyring-wallet surfaces). |
+| `src/adapters/` | The adapters: `reference/` (the suite's own stand-in and its mutants), `example-server/` (start here for a new adapter), `vti/`, `vti-inprocess/`, `vti-live/`, `vti-emit/`, `vti-ballot/` (VTI surfaces), `keyring/` (openvti-keyring), and, historical (the archived openvti-keyring), `openvti-keyring/`, `openvti-keyring-didcomm/`, `openvti-keyring-vta-wire/` and `witness-server/` (openvti-keyring surfaces). |
 | `src/runner/` | The runner: engine, command line (`npm run suite`), clock and window handling, matrix. |
 | `src/ceremony/` | The ceremony-scenario runner (`npm run ceremony`). |
 | `src/vectors/` | Loading and validating vectors. |

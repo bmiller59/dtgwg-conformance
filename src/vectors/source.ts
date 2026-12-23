@@ -310,7 +310,7 @@ export function pinFor(ref: string, pins: Record<string, string> = loadPins()): 
 export interface Classified { slug: string; version: string; ref: string; note?: string; candidate?: CandidateInfo; tfRef?: TfRef }
 
 const WSH_TEXT = "docs/10-witness-share-profile.md";
-/** The witness-share candidate: implemented by whichever platforms the recorded results show executing it (keyring-wallet at the time of writing). */
+/** The witness-share candidate: implemented by whichever platforms the recorded results show executing it (openvti-keyring at the time of writing). */
 export function witnessShareCandidate(idPrefix: "WSH-" | "TD-"): CandidateInfo {
   return {
     implementedBy: deriveImplementedBy((id) => id.startsWith(idPrefix)),
@@ -406,12 +406,12 @@ export function usesSyntheticType(vec: object): boolean {
 }
 
 export const RETIRED_REASON = "cites a retired TF spec; successor 0.2 is draft on main";
-/** The `excludedFromRun` marker of a vector whose cited TF spec is retired. The emit vectors (EM-*) test what the keyring-wallet sends, and the wallet still emits the retired 0.1 versions: recorded in the note. */
+/** The `excludedFromRun` marker of a vector whose cited TF spec is retired. The emit vectors (EM-*) test what the openvti-keyring sends, and the wallet still emits the retired 0.1 versions: recorded in the note. */
 export function excludedFromRunRetired(id: string): { reason: string; note: string } {
   return {
     reason: RETIRED_REASON,
     note: id.startsWith("EM-")
-      ? "The keyring-wallet still emits the retired 0.1 version of this task (recorded finding, not a verdict of this suite); excluded from every run until the vector is re-sourced to the draft 0.2 successor."
+      ? "The openvti-keyring still emits the retired 0.1 version of this task (recorded finding, not a verdict of this suite); excluded from every run until the vector is re-sourced to the draft 0.2 successor."
       : "The pinned package 0.29.0 still ships the retired 0.1 version of this task; excluded from every run until the vector is re-sourced to the draft 0.2 successor.",
   };
 }

@@ -1,8 +1,8 @@
-# keyring-wallet roles: evidence for the `kw_role` column
+# openvti-keyring roles: evidence for the `kw_role` column
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-Evidence for the `kw_role` column of [task-census.tsv](task-census.tsv): what keyring-wallet (KW) does with each of the 191 task types its source names. The column exists so the KW denominator of the coverage figures counts the types KW **sends**, not the types it only receives or only names.
+Evidence for the `kw_role` column of [task-census.tsv](task-census.tsv): what openvti-keyring (KW) does with each of the 191 task types its source names. The column exists so the KW denominator of the coverage figures counts the types KW **sends**, not the types it only receives or only names.
 
 - `sent`: a non-test code path builds and sends a document of this type, or names it in a version ladder the wallet steps down through (it is sent at that version when the agent refuses a newer one).
 - `received`: the wallet only reads it inbound (an unsolicited-document list, an inbound handler).

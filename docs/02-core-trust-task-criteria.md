@@ -10,10 +10,10 @@ Recorded as decision 79 by the project owner in [decisions](decisions/02-specs-t
 
 ## Classification is not scope
 
-The verdict classes in section 2 (core, core-profile, family-level, ceremony-level, plain task, blocked) say which layer a task belongs to and how strictly an implementation must support it. They never decide whether the suite covers a task. The suite's scope is full coverage of everything in the Trust Tasks task force repository (`trustoverip/dtgwg-trust-tasks-tf`): every task type and version on main, in open pull requests and on remote branches (decision by the project owner, 2026-11-19). Core tasks were only the first focus; after core, the priority is VTI and keyring-wallet. The most important evidence is full trust ceremonies end to end, with per-task unit vectors as the finer layer. Non-core families are optional suites a user can choose to run.
+The verdict classes in section 2 (core, core-profile, family-level, ceremony-level, plain task, blocked) say which layer a task belongs to and how strictly an implementation must support it. They never decide whether the suite covers a task. The suite's scope is full coverage of everything in the Trust Tasks task force repository (`trustoverip/dtgwg-trust-tasks-tf`): every task type and version on main, in open pull requests and on remote branches (decision by the project owner, 2026-11-19). Core tasks were only the first focus; after core, the priority is VTI and openvti-keyring. The most important evidence is full trust ceremonies end to end, with per-task unit vectors as the finer layer. Non-core families are optional suites a user can choose to run.
 
 - A `plain task` (layer 3a) is in scope. An earlier reading used that class as a reason to leave a task without vectors; that was a misreading and is withdrawn.
-- Types with no public specification (the private keyring-wallet types) are held for now: with no public text there is nothing to quote ([decision 79](decisions/02-specs-tiers-and-channels.md#d79)). Held is not excluded forever.
+- Types with no public specification (the private openvti-keyring types) are held for now: with no public text there is nothing to quote ([decision 79](decisions/02-specs-tiers-and-channels.md#d79)). Held is not excluded forever.
 - Every task and every vector is flagged by spec maturity (the spec's `status`: draft, candidate, standard, retired, withdrawn) and by source (main, open pull request, or branch). The generated table is results/coverage/README.md, with the machine-readable matrix beside it.
 
 ## 1. Why a rule is needed

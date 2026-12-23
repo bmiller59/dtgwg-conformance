@@ -275,7 +275,7 @@ interface KwRole { slug: string; role: string; basis: string; versionsNamed: str
 /** One row of results/coverage/vti-roles.json (D420): the role on each VTI surface. */
 export interface VtiRoleJson { slug: string; surfaces: Record<string, { role: string; basis: string; also?: string[]; evidence?: { file: string; line: number; use?: string }[] }> }
 
-/** Components the strip is computed for (platform order: VTI, keyring-wallet). */
+/** Components the strip is computed for (platform order: VTI, openvti-keyring). */
 /** `vtiSurfaces` are the surfaces of the VTI role file (results/coverage/vti-roles.json, D420) this component reads; without that file `vtiServed` (the matrix's dispatcher tables) is the fallback. */
 export interface ComponentCfg { id: string; name: string; platform: string; rollup?: string; vtiServed?: string; vtiSurfaces?: string[]; kwCode?: boolean; siblings?: string[]; note?: string }
 export const COMPONENTS: ComponentCfg[] = [
@@ -284,12 +284,12 @@ export const COMPONENTS: ComponentCfg[] = [
   { id: "vti-client", name: "VTI client builders (sending side: SDK, CLI, community client, mobile core, mcp)", platform: "vti", rollup: "vti-client", vtiSurfaces: ["client", "mobile", "mcp"] },
   { id: "vti-witness", name: "VTI witness service", platform: "vti", vtiServed: "witness", vtiSurfaces: ["witness"], siblings: ["vti-agent", "vti-community"], note: "no run recorded at the latest version (needs the agent and a mediator)" },
   { id: "vti-voting", name: "VTI voting service", platform: "vti", vtiSurfaces: ["voting"], note: "no run recorded for the voting service" },
-  { id: "kw-wallet", name: "keyring-wallet (wallet logic)", platform: "kw", rollup: "kw", kwCode: true },
-  { id: "kw-witness", name: "keyring-wallet witness server", platform: "kw", rollup: "kw-witness" },
+  { id: "kw-wallet", name: "openvti-keyring (wallet logic)", platform: "kw", rollup: "kw", kwCode: true },
+  { id: "kw-witness", name: "openvti-keyring witness server", platform: "kw", rollup: "kw-witness" },
 ];
 export const PLATFORMS: { id: string; name: string; surfaces: string[] }[] = [
   { id: "vti", name: "VTI (derived from its surfaces)", surfaces: ["vti-agent", "vti-community", "vti-client", "vti-witness", "vti-voting"] },
-  { id: "kw", name: "keyring-wallet (derived from its surfaces)", surfaces: ["kw-wallet", "kw-witness"] },
+  { id: "kw", name: "openvti-keyring (derived from its surfaces)", surfaces: ["kw-wallet", "kw-witness"] },
 ];
 
 const rd = (p: string): unknown => JSON.parse(readFileSync(p, "utf8"));
@@ -461,7 +461,7 @@ async function main(argv: string[]): Promise<void> {
       flags.push(`code scan is the VTI role file (D420; handler registrations and the sending side, comments stripped): VTI main ${vtiRolesFile.inputs["verifiable-trust-infrastructure (upstream main)"] ?? "?"}; the measured build is older (commit skew)`);
       if (c.vtiSurfaces !== undefined && c.vtiSurfaces.length > 1) flags.push(`this card reads the surfaces ${c.vtiSurfaces.join(", ")} together; only the client builders have run records (the emit surface)`);
     } else if (c.vtiServed !== undefined) flags.push(`code scan is VTI main ${matrix.inputs["verifiable-trust-infrastructure (upstream main)"] ?? "?"}; the measured build is older (commit skew)`);
-    if (c.kwCode === true) flags.push(`code scan is keyring-wallet ${String((rd(kwPath) as { inputs: Record<string, string> }).inputs["keyring-wallet"])}`);
+    if (c.kwCode === true) flags.push(`code scan is openvti-keyring ${String((rd(kwPath) as { inputs: Record<string, string> }).inputs["openvti-keyring"])}`);
     if (c.vtiServed === undefined && c.vtiSurfaces === undefined && c.kwCode !== true) flags.push("missing: no code scan for this surface; scope is the adapter declaration only");
     if (c.note !== undefined) flags.push(c.note);
     if (statuses.some((s) => s.band === "not-classified")) flags.push(`missing: no role classification for this surface (not attempted versus not yet built)${c.platform.startsWith("vti") && !viaRoles ? "; no VTI role file was given (D305)" : ""}`);
@@ -495,7 +495,7 @@ async function main(argv: string[]): Promise<void> {
     }
     cer[c.id] = row;
   }
-  // VTI x keyring-wallet overlap (original): suites both attempt, the sender/receiver pairings, and shared ceremony groups
+  // VTI x openvti-keyring overlap (original): suites both attempt, the sender/receiver pairings, and shared ceremony groups
   const att = (p: string): Set<string> => new Set(platforms.find((x) => x.component === p)!.statuses.filter((s) => s.band === "attempts").map((s) => s.suite));
   const roleSet = (ids2: string[], role: Role): Set<string> => new Set(ids2.flatMap((x) => (evBy.get(x) ?? []).filter((e) => e.role === role && e.kind !== "named").map((e) => suiteOf(e.slug, split))));
   const vti = att("vti"); const kw = att("kw");

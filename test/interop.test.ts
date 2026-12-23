@@ -8,7 +8,7 @@ import { NEEDS_RUNS, RESULTS } from "./helpers.ts";
 
 const good: Entry = {
   id: "IX-001", date: "2026-12-01",
-  sender: { platform: "keyring-wallet", version: "abc" }, receiver: { platform: "VTI", version: "def" },
+  sender: { platform: "openvti-keyring", version: "abc" }, receiver: { platform: "VTI", version: "def" },
   task: "acl/list", version: "0.3", carrier: "https", evidence: ["results/interop/example.json"], outcome: "accepted",
 };
 
@@ -24,7 +24,7 @@ test("the ledger refuses entries without evidence, with a stand-in as a party, o
   assert.deepEqual(validate({ format: f, entries: [good] }), []);
   assert.ok(validate({ format: f, entries: [{ ...good, evidence: [] }] }).length > 0);
   assert.ok(validate({ format: f, entries: [{ ...good, sender: { platform: "truststackers-stand-in", version: "x" } }] }).length > 0);
-  assert.ok(validate({ format: f, entries: [{ ...good, receiver: { platform: "keyring-wallet", version: "x" } }] }).length > 0);
+  assert.ok(validate({ format: f, entries: [{ ...good, receiver: { platform: "openvti-keyring", version: "x" } }] }).length > 0);
 });
 
 test("the pair matrix computes and never pairs the two VTI surfaces", NEEDS_RUNS, () => {

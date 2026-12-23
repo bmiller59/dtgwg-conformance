@@ -75,7 +75,7 @@ export interface Model {
   specPin: { date: string; flagged: number };
   /** Focus class of each task version (`slug/version`) from the coverage matrix (decision D245); empty when the matrix is absent. */
   focus: Record<string, "focus" | "older" | "retired">;
-  /** keyring-wallet reach against role-based denominators (decision D301) from the coverage matrix; null when the matrix has none. */
+  /** openvti-keyring reach against role-based denominators (decision D301) from the coverage matrix; null when the matrix has none. */
   kwReach: KwReachGlance | null;
   vtiRoles: VtiRolesGlance | null;
 }
@@ -513,7 +513,7 @@ function buildSurface(root: string, rdir: string, cfg: SurfaceCfg, blocks: RunBl
   }
   const reasons = [...rc.values()].sort((a, b) => b.count - a.count || (a.reason < b.reason ? -1 : 1));
   // Governance evidence: emitted documents that rely on values the platform's builder chose. Counted from the newest recorded file, for the wallet only.
-  const governanceNotes = cfg.impl === "keyring-wallet" && govFiles.length > 0 ? countLines(govFiles[govFiles.length - 1]!) : 0;
+  const governanceNotes = cfg.impl === "openvti-keyring" && govFiles.length > 0 ? countLines(govFiles[govFiles.length - 1]!) : 0;
   const essential = loadEssential(rdir, runs, cfg.impl);
   const tierOut = new Set<string>();
   for (const b of mine) {
@@ -570,7 +570,7 @@ export const reachText = (c: Counts): string => `${c.ran} of ${c.applicable}`;
 export function sanitizeText(s: string): string { return sanitize(s); }
 
 /** Platform order required wherever platforms are listed; the suite's own adapter comes last. */
-export const PLATFORM_ORDER = ["vti", "keyring-wallet", "truststackers-original", "reference"];
+export const PLATFORM_ORDER = ["vti", "openvti-keyring", "truststackers-original", "reference"];
 export function ordered(model: Model): Subject[] {
   const rank = (s: Subject): number => { const i = PLATFORM_ORDER.indexOf(s.cfg.id); return i < 0 ? PLATFORM_ORDER.length : i; };
   return [...model.subjects].sort((a, b) => rank(a) - rank(b));

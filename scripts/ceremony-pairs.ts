@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Authoring source of the paired ceremony groups (docs/26): a member's wallet (keyring-wallet, `K`) against the service of the pair (VTI's VTA in
+// Authoring source of the paired ceremony groups (docs/26): a member's wallet (openvti-keyring, `K`) against the service of the pair (VTI's VTA in
 // process, `V`; for the sign-in also the community service and a starter). Imported by scripts/generate-ceremony-scenarios.ts, which writes the files.
 // Every step cites the Trust Tasks specification of the document it sends (tfRef, hashes). The choreography around the tasks is the suite's own
 // proposal (channel `proposed`, docs/25 section 6); the result of a run is evidence of kind complete-ceremony, never a conformance count.

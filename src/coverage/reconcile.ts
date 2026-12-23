@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Reconciles the two keyring-wallet (KW) figures the suite prints: the task-grain list (results/task-scope.json plus the named-types
+// Reconciles the two openvti-keyring (KW) figures the suite prints: the task-grain list (results/task-scope.json plus the named-types
 // file it points at, counted by slug) and the census (vectors-src/coverage/task-census.tsv, counted by slug and by type). Every number
 // and every list is computed from those files; nothing here is typed in. See docs/22.
 import type { CensusRow } from "./families.ts";

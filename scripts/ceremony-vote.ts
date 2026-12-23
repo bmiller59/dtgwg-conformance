@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Authoring source of the elections group (docs/31): a member's wallet (keyring-wallet, `K`) reads the community's elections (VTI's VTC built with the voting feature, `V`). Imported by scripts/generate-ceremony-scenarios.ts.
+// Authoring source of the elections group (docs/31): a member's wallet (openvti-keyring, `K`) reads the community's elections (VTI's VTC built with the voting feature, `V`). Imported by scripts/generate-ceremony-scenarios.ts.
 // The reads only: the community holds no election, because creating one needs a trusted ballot box and a registrar key, and the wallet's `voting/ballot/cast/0.1` goes to a ballot box, which no VTC handler serves (docs/31 section 6).
 // Channel `proposed`; the result is evidence of kind complete-ceremony, never a conformance count.
 import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scenario.ts";

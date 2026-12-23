@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The paired ceremonies (docs/26): groups FC-ACL, FC-DEV and FC-VLT between a member phone and an agent, and FC-AUT (sign-in). Here both sides are the suite's reference
 // oracle (src/adapters/reference/pair-reference.ts, oob-starter.ts): the oracle pair completes every scenario, and each deliberate mutant of the agent makes the scenario
-// that is meant to catch it end `failed`, so no scenario passes vacuously. Runs of the real platforms (keyring-wallet with VTI) are recorded under results/runs and are
+// that is meant to catch it end `failed`, so no scenario passes vacuously. Runs of the real platforms (openvti-keyring with VTI) are recorded under results/runs and are
 // never part of this test. Never a statement about a platform, never a conformance count.
 import assert from "node:assert/strict";
 import { join } from "node:path";

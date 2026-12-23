@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Authoring source of the persona group (docs/31): a member's phone (keyring-wallet's VTA client, `K`) against the member's agent (VTI's VTA, `V`). Imported by scripts/generate-ceremony-scenarios.ts.
+// Authoring source of the persona group (docs/31): a member's phone (openvti-keyring's VTA client, `K`) against the member's agent (VTI's VTA, `V`). Imported by scripts/generate-ceremony-scenarios.ts.
 // Every step cites the Trust Tasks specification of the document it sends. The choreography is the suite's own proposal (channel `proposed`); the result of a run is evidence of kind complete-ceremony, never a
 // conformance count. Not exercised: keys/export-secret success and the wallet's borrowing of the minted keys (the specification requires a channel confidential to the two parties; the runner carries documents over
 // HTTPS, so the agent refuses, which FC-PER-004 records), a hosting server (the agent is registered with none), rotate-keys, contexts/delete (step-up).

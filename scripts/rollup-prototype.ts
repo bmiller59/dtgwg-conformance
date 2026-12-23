@@ -143,7 +143,7 @@ async function main(argv: string[]): Promise<void> {
     });
     md.push(`### ${c.name}`, "", headline(c.name, gating, c.kind === "self-check" ? null : cr, c.kind), "", advisoryLine(withAdvisory), "");
   }
-  // pair view: keyring-wallet x VTI, by group
+  // pair view: openvti-keyring x VTI, by group
   const pairs = cer.rows.filter((r) => r.parties.length === 2 && r.parties.some((p) => p.startsWith("kw")) && r.parties.some((p) => p.startsWith("vti")));
   const pairOut = pairs.map((r) => ({ row: r.row, parties: r.parties, originalPair: r.parties.every((p) => ORIGINAL.has(p)), groups: Object.fromEntries([...r.groups].map(([g, t]) => [g, { ...t, completion: completion(t) }])) }));
   const out = { format: "tt-rollup-prototype/0.1", generated: new Date().toISOString().slice(0, 10), inputs: { results, runMap: useRunMap ? "results/platform-run-map.json" : null, promotions: argv.includes("--no-promotions") ? null : promoFile ?? "vectors-src/promotions.json", promotedVectors: promoted.size, advisory: advisoryRoots, ceremonyExtra: args("--ceremony-extra"), matrix: matrix.inputs, ceremonyUnmapped: cer.unmapped }, thresholds: DEFAULT_THRESHOLDS, components: report, pairs: pairOut };

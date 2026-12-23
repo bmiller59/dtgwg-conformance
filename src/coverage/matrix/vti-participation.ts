@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The VTI participation table (decision D421): one row per focus slug with VTI's role on each surface, the evidence, and what the runs say on the
-// three surfaces that have runs (agent, community, client builders). Data-driven like the keyring-wallet table (participation.ts): no percentage is
+// three surfaces that have runs (agent, community, client builders). Data-driven like the openvti-keyring table (participation.ts): no percentage is
 // defined here; the roll-up counts over `role` and `result`. The denominator of a surface is the slugs where that surface has a role (serves, emits,
 // older-version); `named-only` is shown as not yet built with a flag (D408), `not-built` and `not-involved` are reach classes, never a skip.
 import { EMIT_SETS, resultOf as kwResultOf, summarise, type SlugResult, type VecSummary } from "./participation.ts";

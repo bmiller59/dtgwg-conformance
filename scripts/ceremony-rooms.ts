@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Authoring source of the rooms group (docs/32): a member's wallet (keyring-wallet, `K`) against a community that offers it an open room and hosts it (VTI's VTC with community rooms on, `V`), and against the member's own agent
+// Authoring source of the rooms group (docs/32): a member's wallet (openvti-keyring, `K`) against a community that offers it an open room and hosts it (VTI's VTC with community rooms on, `V`), and against the member's own agent
 // as key holder (VTI's VTA, `A`). Imported by scripts/generate-ceremony-scenarios.ts. Every step cites the Trust Tasks specification of the document it sends. The choreography is the suite's own proposal (channel `proposed`);
 // the result of a run is evidence of kind complete-ceremony, never a conformance count. Open tier only: an open room has no group, so the MLS tiers (KeyPackage, Welcome, sealed records) are not run (docs/32 section 6).
 import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scenario.ts";

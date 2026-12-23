@@ -132,7 +132,7 @@ export interface FocusSummary {
   focusVersions: number;
   olderVersions: number;
   retiredLatest: { slug: string; version: string; supersededBy: string | null; successors: string[]; state: "successor" | "none" | "unresolved" }[];
-  /** Focus slugs by their state on VTI (served at latest, served only below it, latest pinned with no handler, only an older version pinned, not named) and on keyring-wallet (latest, behind, not-named). */
+  /** Focus slugs by their state on VTI (served at latest, served only below it, latest pinned with no handler, only an older version pinned, not named) and on openvti-keyring (latest, behind, not-named). */
   vti: Record<SlugState, number>;
   kw: { latest: number; behind: number; "not-named": number };
   /** Versions with a vector, by focus class. */
@@ -141,7 +141,7 @@ export interface FocusSummary {
   vectors: Record<FocusClass | "none", number>;
   /** Per platform: focus versions by run status, and older versions by run status. */
   platforms: Record<string, { focus: Record<PlatformStatus, number>; older: Record<PlatformStatus, number> }>;
-  /** keyring-wallet reach against role-based denominators (decision D301); absent when the wallet source was not read. */
+  /** openvti-keyring reach against role-based denominators (decision D301); absent when the wallet source was not read. */
   kwReach?: KwReachSummary;
 }
 

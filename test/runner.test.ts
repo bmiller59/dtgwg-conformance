@@ -153,7 +153,7 @@ describe("not applicable only from a cited notOffered entry (docs/04 section 8)"
 });
 
 describe("an exception keyed by platform", () => {
-  // A row that is a carriage variant of a platform (keyring-wallet over DIDComm) declares `platform`; an exception keyed on the platform applies to it.
+  // A row that is a carriage variant of a platform (openvti-keyring over DIDComm) declares `platform`; an exception keyed on the platform applies to it.
   const row = (platform?: string): ReferenceAdapter => {
     const a = new ReferenceAdapter({ mutants: ["noRecipientCheck"], name: "variant-row" });
     const caps = a.capabilities.bind(a);

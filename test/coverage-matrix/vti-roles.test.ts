@@ -180,7 +180,7 @@ describe("participation by surface (D421)", () => {
   const role = (r: string, extra = {}) => ({ role: r, basis: "code", also: [], evidence: [{ file: "f.rs", line: 3, use: "send" }], versionsNamed: [], ...extra });
   const roles = [{ slug: "a/x", version: "0.2", family: "a", surfaces: { vta: role("serves"), vtc: role("not-involved", { evidence: [] }), client: role("emits"), witness: role("named-only") } }] as never;
   const m = parseRunMap(JSON.stringify({ format: "tt-platform-run-map/0.1", about: "", ceremonyRows: [], notPlatform: [], runs: [
-    { folder: "r/agent", platform: "vti", surface: "agent", checkout: "x", date: "d" }, { folder: "r/community", platform: "vti", surface: "community", checkout: "x", date: "d" }, { folder: "r/emit", platform: "vti", surface: "emit", checkout: "x", date: "d" }, { folder: "r/shim", platform: "keyring-wallet", surface: "shim", checkout: "x", date: "d" },
+    { folder: "r/agent", platform: "vti", surface: "agent", checkout: "x", date: "d" }, { folder: "r/community", platform: "vti", surface: "community", checkout: "x", date: "d" }, { folder: "r/emit", platform: "vti", surface: "emit", checkout: "x", date: "d" }, { folder: "r/shim", platform: "openvti-keyring", surface: "shim", checkout: "x", date: "d" },
   ] }));
   const records = [{ folder: "r/agent", id: "CB-1", status: "PASS" }, { folder: "r/community", id: "CB-1", status: "FAIL" }, { folder: "r/emit", id: "EM-1", status: "KNOWN-FAIL" }, { folder: "r/shim", id: "CB-1", status: "PASS" }];
   const details = detailsByVtiSurface(records, m);

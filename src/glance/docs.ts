@@ -101,14 +101,14 @@ export function scopeTasks(root: string, platform: string): ScopeTask[] {
 }
 
 /**
- * Estimated coverage, two definitions (README.md, STATUS.md): (1) the share of the trust tasks keyring-wallet uses that the suite
+ * Estimated coverage, two definitions (README.md, STATUS.md): (1) the share of the trust tasks openvti-keyring uses that the suite
  * has a check for, and that ran against each wallet surface; (2) the share of the suite's core and 2L checks that ran against each
  * surface measured on the core, at check level and at task level. Each row is one surface; rows are never added together.
  */
 export function estimatedCoverage(root: string, model: Model, base: string): string {
   const catalog = [...loadCatalog(root).values()].filter((v) => !v.excludedFromRun && v.tier === 1);
   const matches = (t: ScopeTask, v: { slug: string; group: string }): boolean => v.slug === t.task || (t.groups ?? []).includes(v.group);
-  const kwTasks = scopeTasks(root, "keyring-wallet");
+  const kwTasks = scopeTasks(root, "openvti-keyring");
   const withCheck = kwTasks.filter((t) => catalog.some((v) => matches(t, v)));
   // Core is the gating registry set; 2L the advisory proposed profile set, both sides (kinds 2l and 2l-emit, as the twol measure).
   const isCore = (v: { kind: string; channel: string }): boolean => v.kind === "core" && v.channel === "registry";
@@ -125,7 +125,7 @@ export function estimatedCoverage(root: string, model: Model, base: string): str
     }
     for (const sf of s.surfaces) {
       const ran = sf.results.filter((r) => r.status !== "SKIP");
-      if (s.cfg.id === "keyring-wallet" && kwTasks.length > 0) {
+      if (s.cfg.id === "openvti-keyring" && kwTasks.length > 0) {
         const hit = kwTasks.filter((t) => ran.some((r) => matches(t, r)));
         kwRows.push([sf.cfg.label, `${withCheck.length} of ${kwTasks.length} (**${pct(withCheck.length, kwTasks.length)}**)`, `${hit.length} of ${kwTasks.length} (**${pct(hit.length, kwTasks.length)}**)`, surfaceRuns(base, sf)]);
       }
@@ -146,9 +146,9 @@ export function estimatedCoverage(root: string, model: Model, base: string): str
   return [
     "Estimates, Tier 1, from the same runs as the status table. Two definitions, side by side. A SKIP never counts as covered; each row is one surface measured alone, never added to another, and not a ranking.",
     "",
-    `**(1) Share of the trust tasks keyring-wallet uses.** ${kwTasks.length} tasks (every version of a task counts once), read from the wallet's source ([results/task-scope.json](${base}results/task-scope.json); background in [results/kw-task-coverage.md](${base}results/kw-task-coverage.md)). "With a check in the suite" means the suite holds at least one vector for the task, in any family or channel; "checked on this surface" means at least one of those vectors ran against the surface (not SKIP).`,
+    `**(1) Share of the trust tasks openvti-keyring uses.** ${kwTasks.length} tasks (every version of a task counts once), read from the wallet's source ([results/task-scope.json](${base}results/task-scope.json); background in [results/kw-task-coverage.md](${base}results/kw-task-coverage.md)). "With a check in the suite" means the suite holds at least one vector for the task, in any family or channel; "checked on this surface" means at least one of those vectors ran against the surface (not SKIP).`,
     "",
-    table(["keyring-wallet surface", "Tasks with a check in the suite", "Tasks checked on this surface", "Run"], kwRows),
+    table(["openvti-keyring surface", "Tasks with a check in the suite", "Tasks checked on this surface", "Run"], kwRows),
     "",
     "**(2) Share of the suite's core and 2L checks**, for every surface measured on the core. Core is the gating registry set; 2L is the advisory `proposed` profile set (both what a platform answers and what it sends), so the combined columns estimate breadth and are not a gating figure. The task column counts the distinct tasks among the core and 2L checks with at least one check run on the surface. Every denominator is everything the suite holds, including checks that do not apply to the platform; reach against what applies is in the status table.",
     "",

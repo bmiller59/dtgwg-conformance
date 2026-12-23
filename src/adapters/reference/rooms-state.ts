@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The member-side reading a rooms scenario observes (docs/32), pure and shared by the reference member and the keyring-wallet host (which runs under jest, so this file imports nothing).
+// The member-side reading a rooms scenario observes (docs/32), pure and shared by the reference member and the openvti-keyring host (which runs under jest, so this file imports nothing).
 export interface RoomsReading {
   offers?: number; offerState?: string; offerCreds?: boolean; offersVersion?: string;
   memberships?: string[]; accepted?: string; putKey?: string; putVersion?: number; refused?: string; upload?: string;

@@ -4,7 +4,7 @@
 
 This page gathers, in one place, where the suite's coverage stands, which decisions are taken and which are open, and the ordered list of what remains. It states no counts: dated results are published separately and are not part of this repository (results/README.md and STATUS.md are generated locally by `npm run regen` and are not published, [D959](decisions/06-runs-and-results.md#d959)).
 
-Related pages: [12 interoperability vocabulary](12-interoperability-interworking-meta-layer.md), [13 DIDComm carrier and witness-server vectors](13-didcomm-carrier-and-witness-server.md), [14 interoperability tracking](14-interoperability-tracking.md), [15 keyring-wallet DIDComm v2](15-keyring-wallet-didcomm-v2.md), and the proposals under [proposals/](proposals/).
+Related pages: [12 interoperability vocabulary](12-interoperability-interworking-meta-layer.md), [13 DIDComm carrier and witness-server vectors](13-didcomm-carrier-and-witness-server.md), [14 interoperability tracking](14-interoperability-tracking.md), [15 openvti-keyring DIDComm v2](15-openvti-keyring-didcomm-v2.md), and the proposals under [proposals/](proposals/).
 
 ## Status key
 
@@ -20,15 +20,15 @@ Related pages: [12 interoperability vocabulary](12-interoperability-interworking
 
 Evidence tags: (V) verified in code or a run, (I) inferred. This page states no counts: vector counts are generated in results/README.md, Vector families, and each platform's figures in results/README.md, Coverage and on the platform pages under results/platforms/.
 
-### 1.1 keyring-wallet
+### 1.1 openvti-keyring
 
 The wallet is a holder and mostly a client: it sends most application tasks and serves a small peer leg (the VRC ceremony and `credential-exchange/query`).
 
 | Item | State | Kind |
 |---|---|---|
 | Private types with no public specification: `contacts/continuity-check`, `approver/access-request`, `keyring/chat` (a message type, not a task), the `ceremony/shared-connect` label | decided: out of scope until specifications exist (no specification means no vector, never invented semantics) | firm blocker |
-| Tasks the wallet only sends (acl, vault, vta/*, vtc/*, device, rooms, directory) | in-progress: the producer (emit) class exists and the emit and emit-more families run; figures on results/platforms/keyring-wallet.md | feasible; not firm |
-| Real DIDComm v2 wire, mediator and TSP (the VTA leg and the inbox handlers) | not started; see [15](15-keyring-wallet-didcomm-v2.md) | not firm in principle; reach |
+| Tasks the wallet only sends (acl, vault, vta/*, vtc/*, device, rooms, directory) | in-progress: the producer (emit) class exists and the emit and emit-more families run; figures on results/platforms/openvti-keyring.md | feasible; not firm |
+| Real DIDComm v2 wire, mediator and TSP (the VTA leg and the inbox handlers) | not started; see [15](15-openvti-keyring-didcomm-v2.md) | not firm in principle; reach |
 | Witness server (`witness/session` 0.1, `witness/session/submit` 0.1) | done over DIDComm v1 and v2, with equal verdicts (a separate server, not wallet coverage; docs/13 section 8) | feasible |
 | `trust-task-discovery` served at 0.1, vectors target 0.3 and 0.4 | open: a version gap, not a blocker; a feature request is drafted (Ask D) | feasible |
 | `credential-exchange/query` 0.1 on the peer leg | done (adapter serves it; vectors added) | |
@@ -61,7 +61,7 @@ These are the roadmap decisions RD1 to RD7 of the [decision register](decisions/
 | RD6 | Who gets vectors first | The plain request-reply tasks of 2L-1 and 2L-2 (acl, policy, vault, device, auth) through the plain-task probe | done (figures: results/README.md, Coverage) |
 | RD7 | Contract changes | Producer class first, then pushed-document observation | done |
 
-Other scope decisions: private keyring-wallet types are out of scope until specifications exist; referencing draft specifications and open pull requests is allowed where needed, always cited with status (draft, number, commit) so they can be told from merged text.
+Other scope decisions: private openvti-keyring types are out of scope until specifications exist; referencing draft specifications and open pull requests is allowed where needed, always cited with status (draft, number, commit) so they can be told from merged text.
 
 Where 2L-1 members overlap (`task-consent`, `step-up`, `consent`) the recommendation is to organise by role, not by family, and to not propose retiring `consent/*` (no task-force discussion proposes it; RD2 keeps it distinct). Source reading: [proposals/2l-profiles-draft.md](proposals/2l-profiles-draft.md).
 
@@ -103,7 +103,7 @@ Tests for a specification that is not yet merged must be includable and excludab
 
 [Decision 78 by the project owner](decisions/02-specs-tiers-and-channels.md#d78): the witness-share (WSH) vectors, which rest on the suite-local profile in docs/10, are not in the registry channel, and public figures are stated as registry plus advisory channels. [Decision 79](decisions/02-specs-tiers-and-channels.md#d79) sets their tag: they are `candidate`.
 
-[Decision 79 by the project owner](decisions/02-specs-tiers-and-channels.md#d79): channel `candidate`; strict rule that every vector cites a TF repository artifact (`tfRef`: main, registry draft, open pull request with number and head; retired flagged) or is a `candidate`, else removed or excluded from every run of all runs. As applied: WSH-001 to 023 and TD-001 to 006 candidates (TD vectors added; keyring-wallet implements them, VTI skips all); DIS-007 re-sourced to propose 0.1 and kept registry; the 5 governance probes candidates (no platform implements a declaration path yet); the vectors citing retired TF specs excluded from every run (`excludedFromRun`; the wallet still emits the retired 0.1 versions); the synthetic-carrier vectors marked `synthetic` and kept, not counted as tested tasks; the 2L vectors stay advisory through `profile: 2L` with each `tfRef` set to the real status (all its tasks are drafts on main, the notifications ones through merged TF pull requests 1012 and 1017). Counts by family and channel: results/README.md, Vector families. docs/04 section 18.
+[Decision 79 by the project owner](decisions/02-specs-tiers-and-channels.md#d79): channel `candidate`; strict rule that every vector cites a TF repository artifact (`tfRef`: main, registry draft, open pull request with number and head; retired flagged) or is a `candidate`, else removed or excluded from every run of all runs. As applied: WSH-001 to 023 and TD-001 to 006 candidates (TD vectors added; openvti-keyring implements them, VTI skips all); DIS-007 re-sourced to propose 0.1 and kept registry; the 5 governance probes candidates (no platform implements a declaration path yet); the vectors citing retired TF specs excluded from every run (`excludedFromRun`; the wallet still emits the retired 0.1 versions); the synthetic-carrier vectors marked `synthetic` and kept, not counted as tested tasks; the 2L vectors stay advisory through `profile: 2L` with each `tfRef` set to the real status (all its tasks are drafts on main, the notifications ones through merged TF pull requests 1012 and 1017). Counts by family and channel: results/README.md, Vector families. docs/04 section 18.
 
 A toggle selects channels; advisory results never change a gating count; a changed pinned digest is reported as spec drift. Status: done (docs/04 section 18). The witness-share and TD vectors are `candidate` (decisions 78 and 79 by the project owner, [decisions](decisions/02-specs-tiers-and-channels.md#d78)); every other core, plain, emit, emit-more and witness vector is `registry`; the 2L vectors are `proposed` (profile 2L); no vector is `pr` yet. Every non-candidate vector has a `tfRef`, enforced by `test/tfref.test.ts` and `npm run resolve-tf-refs`.
 
@@ -111,7 +111,7 @@ A toggle selects channels; advisory results never change a gating count; a chang
 
 | Change | Purpose | Status |
 |---|---|---|
-| Producer class: optional adapter method `emit` and capability `emits`, the `emitted` disposition, the emit family | Check the documents an implementation sends, which the receive-and-reply contract could not reach | done (figures: results/platforms/keyring-wallet.md) |
+| Producer class: optional adapter method `emit` and capability `emits`, the `emitted` disposition, the emit family | Check the documents an implementation sends, which the receive-and-reply contract could not reach | done (figures: results/platforms/openvti-keyring.md) |
 | Pushed-document observation | Observe the next task a platform pushes after `offer` or `request` | done |
 | Governance capability and declaration (`capabilities.governance`, `declareGovernance` or a governance profile option, SKIP reason `governance-undeclared`) | Let the end user's governance be declared to the platform under test | decided; not built |
 | Carriers: new `bindings` values `didcomm`, `didcomm-v1`, `didcomm-v2` | Reach DIDComm | done for v1 (witness server); v2 in-progress, no result claimed |
@@ -125,9 +125,9 @@ The default is to not modify the platforms under test. Four asks survived verifi
 | Ask | Target | Summary | Status |
 |---|---|---|---|
 | A | VTI | A small standalone mock service example over the test-support code that already exists, plus a short "conformance boot" document | not sent |
-| B | keyring-wallet | Injectable session factory, clock and id source in `VtaClient` (a testability improvement) | not sent |
-| C | keyring-wallet witness server | A bind-host setting (default unchanged), plus two small tidy-ups | not sent |
-| D | keyring-wallet | Serve `trust-task-discovery` 0.3 (a feature request, not a harness hook) | not sent |
+| B | openvti-keyring | Injectable session factory, clock and id source in `VtaClient` (a testability improvement) | not sent |
+| C | openvti-keyring witness server | A bind-host setting (default unchanged), plus two small tidy-ups | not sent |
+| D | openvti-keyring | Serve `trust-task-discovery` 0.3 (a feature request, not a harness hook) | not sent |
 
 Candidates dropped after verification: a served-types manifest, a production outbox-inspection flag, an emit hook in production builders, a dev-only HTTPS binding for the witness server.
 
@@ -140,9 +140,9 @@ Candidates dropped after verification: a served-types manifest, a production out
 | 1 | Merge the local branches (plain-task and producer class, DIDComm carrier with witness vectors, channels, further emitters, roadmap notes) and resolve the shared-file conflicts | done |
 | 2 | Reconcile counts across README, STATUS, results, platforms and docs 04, 05 and 12 after the merge | done: every figure is generated from the run folders (`npm run regen`, checked by `npm run check:docs`), and other pages link to the generated blocks instead of stating counts |
 | 3 | Governance probes: the differential probes and default-probe (section 4), once the governance capability exists | not started |
-| 4 | Remaining keyring-wallet emitters. Done on the merged tree: step-up responses, `auth/oob/*`, `keys/*`, `vault/upsert`, the vta and vtc families; `vtc/join-requests` does have schemas in the pinned package (`@openvtc/trust-tasks` 0.29.0 ships them) and all the wallet emits ran and PASS. Left: `acl/swap-key`, `auth/oob/identify` and `grant`, and the inbound-only types | mostly done (figures: results/platforms/keyring-wallet.md) |
+| 4 | Remaining openvti-keyring emitters. Done on the merged tree: step-up responses, `auth/oob/*`, `keys/*`, `vault/upsert`, the vta and vtc families; `vtc/join-requests` does have schemas in the pinned package (`@openvtc/trust-tasks` 0.29.0 ships them) and all the wallet emits ran and PASS. Left: `acl/swap-key`, `auth/oob/identify` and `grant`, and the inbound-only types | mostly done (figures: results/platforms/openvti-keyring.md) |
 | 5 | Decide the open exceptions for three plain-task differences whose causes are unconfirmed (PP-AUT-149, 261, 211) | open |
-| 6 | DIDComm v2: the carrier fix is merged (the witness server answers v2 with verdicts equal to v1, docs/13 section 8); keyring-wallet over real DIDComm v1 is built (docs/18) with an experimental v2 leg; open: anonymous send over v2, mediated delivery, TSP | in-progress |
+| 6 | DIDComm v2: the carrier fix is merged (the witness server answers v2 with verdicts equal to v1, docs/13 section 8); openvti-keyring over real DIDComm v1 is built (docs/18) with an experimental v2 leg; open: anonymous send over v2, mediated delivery, TSP | in-progress |
 | 7 | Interoperability ledger: record demonstrated cross-platform exchanges per [14](14-interoperability-tracking.md). Important, but not the current focus; planned for later | not started |
 | 8 | Re-run the VTI live-service row on the current core set | not started (docker denied; the in-process VTC row covers the same adapter) |
 | 9 | Witness oracle: done for the discovery 0.1, session 0.1 and submit 0.1 documents (`reference-witness`, the `witness*` mutants; docs/13 section 6); still open: the success path of submit (the oracle never mints), `session/submit` 0.2 and TSP | partly done |
@@ -151,8 +151,8 @@ Candidates dropped after verification: a served-types manifest, a production out
 | 12 | Final merge of vti-reach (with governance probes and channels), observe-oracle-v2, vti-emit-2l, kw-didcomm and at-a-glance | done |
 | 13 | Retag the witness-share vectors to the planned `candidate` channel | done (decision 79 by the project owner, [decisions](decisions/02-specs-tiers-and-channels.md#d79); the WSH and TD vectors are `candidate`) |
 | 14 | Reach work left by the VTI agents: enrol a step-up approver and a second administrator to exercise the VTC's governance declaration; a push-capable VTA host for CEX-025, 026 and 033 to 039 (`start_with_transports`); VTC restart; the VTC-served 2L vectors against the in-process VTC; handler-built emit documents needing pushed-document observation | open |
-| 15 | Full end-to-end ceremony track for VTI's agent service (VTA) and keyring-wallet: a whole ceremony completed between independent real parties over a real carrier, recorded in the ledger of demonstrated executions ([14](14-interoperability-tracking.md), section 4). Today the suite tests individual ceremony documents and short multi-step sequences against one implementation at a time; no complete ceremony has been demonstrated across platforms, and the ledger is empty | planned (scope being written) |
+| 15 | Full end-to-end ceremony track for VTI's agent service (VTA) and openvti-keyring: a whole ceremony completed between independent real parties over a real carrier, recorded in the ledger of demonstrated executions ([14](14-interoperability-tracking.md), section 4). Today the suite tests individual ceremony documents and short multi-step sequences against one implementation at a time; no complete ceremony has been demonstrated across platforms, and the ledger is empty | planned (scope being written) |
 
-Known open points in the witness-server run (figures: results/platforms/keyring-wallet.md): its KNOWN-FAIL entries are session and discovery behaviours recorded in `exceptions/exceptions.json` (`impl` `witness-server`), unowned, with an expiry date.
+Known open points in the witness-server run (figures: results/platforms/openvti-keyring.md): its KNOWN-FAIL entries are session and discovery behaviours recorded in `exceptions/exceptions.json` (`impl` `witness-server`), unowned, with an expiry date.
 
 Back to [README.md](README.md).

@@ -110,10 +110,10 @@ describe("VTI usage: constants named through a file's own `use` items", () => {
   });
 });
 
-describe("keyring-wallet usage", () => {
+describe("openvti-keyring usage", () => {
   it("names versions from literals and payload imports in non-test files, and finds registry serves", () => {
     const r = tmp();
-    const m = "bifold/packages/core/src/modules/trust-tasks";
+    const m = "packages/core/src/modules/trust-tasks";
     put(r, `${m}/module/vtaDevices.ts`, "export const a = 'https://trusttasks.org/spec/device/list/0.2'");
     put(r, `${m}/__tests__/x.test.ts`, "'https://trusttasks.org/spec/only/in-test/0.1'");
     put(r, `${m}/ceremony.ts`, "import * as propose from '@openvtc/trust-tasks/vrc/relationships/propose/0.1/payload'\nimport * as w from './witnessShareSpec'\nfunction f(){ trustTaskRegistry.register({\n typeUri: propose.TYPE_URI,\n})\n trustTaskRegistry.register({\n typeUri: w.TYPE_URI,\n})}");
@@ -149,7 +149,7 @@ describe("vectors and platform statuses", () => {
     const st = statusesByPlatform(readRunResults(r), map);
     const vti = st.get("vti") as Map<string, string>;
     assert.equal(vti.get("V1"), "PASS");
-    assert.equal(st.get("keyring-wallet")?.size, 0, "the reference adapter is not a platform");
+    assert.equal(st.get("openvti-keyring")?.size, 0, "the reference adapter is not a platform");
     assert.equal(taskStatus(["V1"], vti), "covered");
     assert.equal(taskStatus(["V2"], vti), "skip");
     assert.equal(taskStatus([], vti), "none");
@@ -252,7 +252,7 @@ describe("latest-version focus (D245)", () => {
     assert.equal(slugOfSuperseded("vta/dids/update/1.0"), "vta/dids/update");
     assert.equal(slugOfSuperseded("vta/dids/update"), "vta/dids/update");
   });
-  it("calls a vector focus when it names any focus version, older when it names only older ones, and counts VTI and keyring-wallet states by slug", () => {
+  it("calls a vector focus when it names any focus version, older when it names only older ones, and counts VTI and openvti-keyring states by slug", () => {
     const a = tv("a/x", "0.1", { focus: "older" });
     const b = tv("a/x", "0.2", { focus: "focus", latest: true });
     const r = tv("r/x", "0.1", { focus: "retired", latest: true });

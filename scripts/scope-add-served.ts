@@ -2,7 +2,7 @@
 // R-03: extends vectors-src/complete/scope.json with the tasks the (fixed) VTI scanner finds served through a typed dispatcher or an HTTPS route that the
 // committed coverage matrix recorded as served by nothing, and records every other latest-version task VTI names or serves without a KW role (outOfScope,
 // with the reason and the KW role). Idempotent. The scope rule (D742): a task is in scope when it is the latest version of a task-force task and
-// VTI serves it (dispatch table, typed dispatcher, HTTPS route) or keyring-wallet has a role with code for it (emits, serves, names-only).
+// VTI serves it (dispatch table, typed dispatcher, HTTPS route) or openvti-keyring has a role with code for it (emits, serves, names-only).
 // A task VTI only produces and KW has no role for is not exchanged between the two: out of scope, recorded.
 //   node --experimental-strip-types scripts/scope-add-served.ts <VTI source dir> <results/coverage dir> <VTI revision label>
 import { readFileSync, writeFileSync } from "node:fs";
@@ -53,7 +53,7 @@ for (const r of roles.rows) {
   const voting = r.surfaces["voting"]?.role === "serves";
   out.push({ slug: r.slug, servedVersions: [r.version], reason: voting
     ? `latest version ${r.version} is served by vti-voting-service (role scan: ${active.join(", ")}); the scope scanner does not read that service's dispatcher, so it is not added in this pass (recorded, follow-up). KW role: ${kw}.`
-    : `VTI role: ${active.join(", ")}; KW role: ${kw} (no role with code). Not served by VTI at ${r.version} and not exchanged between VTI and keyring-wallet at any latest version, so out of scope under D742 (a task VTI only names or produces, with no keyring-wallet role, has no second party in the pair). If keyring-wallet adopts it, it joins the scope.` });
+    : `VTI role: ${active.join(", ")}; KW role: ${kw} (no role with code). Not served by VTI at ${r.version} and not exchanged between VTI and openvti-keyring at any latest version, so out of scope under D742 (a task VTI only names or produces, with no openvti-keyring role, has no second party in the pair). If openvti-keyring adopts it, it joins the scope.` });
   recorded++;
 }
 // types VTI serves that the task force has no specification for at the pinned commit: the authority is the specification, so there is nothing to test against

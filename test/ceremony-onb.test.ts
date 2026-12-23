@@ -124,7 +124,7 @@ describe("FC-ONB-004: the credential delivery and the wallet's acknowledgement",
     assert.equal((await run("FC-ONB-004")).status, "completed");
   });
   it("the wallet declares the reciprocate capability with the other ceremony capabilities", async () => {
-    const { capabilities } = await import("../src/adapters/keyring-wallet/shim.ts");
+    const { capabilities } = await import("../src/adapters/openvti-keyring/shim.ts");
     const c = capabilities({ commit: "x", bifoldCommit: "y", walletTypes: [], consent: false, ceremony: { initiates: ["join-vmc"] } } as never);
     assert.ok(c.optional.includes("initiate.reciprocate"));
     assert.ok(c.optional.includes("initiate.foreignPresentation"), "FC-ONB-007: the wallet's own VP builder with another holder named (driver stand-in)");

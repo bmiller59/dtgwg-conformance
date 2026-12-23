@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { jweSummary, summariseTrace, webvhLogUrl } from "../src/adapters/keyring-wallet-vta-wire/wire-util.ts";
+import { jweSummary, summariseTrace, webvhLogUrl } from "../src/adapters/openvti-keyring-vta-wire/wire-util.ts";
 
 test("webvhLogUrl: a loopback host is read over http, a public host over https", () => {
   assert.equal(webvhLogUrl("did:webvh:QmScid:localhost%3A18730"), "http://localhost:18730/.well-known/did.jsonl");

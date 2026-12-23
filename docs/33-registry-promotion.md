@@ -32,7 +32,7 @@ What this does not make independent: the oracle is built by the suite, so its ag
 
 ## 3. B1 review record {#b1-review}
 
-Batch B1 is the 472 pre-screened vectors that belong to tasks the ceremonies of the VTI and keyring-wallet pair use, from the analysis of 2026-11-20. Ten of them are seeded-state probes (`CP-RM-*`), excluded by D353. The other **462** were reviewed.
+Batch B1 is the 472 pre-screened vectors that belong to tasks the ceremonies of the VTI and openvti-keyring pair use, from the analysis of 2026-11-20. Ten of them are seeded-state probes (`CP-RM-*`), excluded by D353. The other **462** were reviewed.
 
 **Method: template plus sample.** The coverage and gap generators write every vector of a kind from one template and one task, so the reviewer reads the template against the text once, checks the whole batch mechanically (step 2), and reads a sample of vectors by hand.
 
@@ -55,7 +55,7 @@ Batch B1 is the 472 pre-screened vectors that belong to tasks the ceremonies of 
 
 ### 3.1 What the promoted vectors measure
 
-Every B1 vector is a single-implementer vector: the keyring-wallet row skips all 462 (receive-role vectors for tasks the wallet only sends), so no second implementation exists. None cites an open pull request or a branch: all `tfRef` statuses are `draft` on main, so no provisional mark for PR or branch text is needed (the existing marks on pull-request-tied vectors are untouched). The gating run of the promoted vectors is in section 5.
+Every B1 vector is a single-implementer vector: the openvti-keyring row skips all 462 (receive-role vectors for tasks the wallet only sends), so no second implementation exists. None cites an open pull request or a branch: all `tfRef` statuses are `draft` on main, so no provisional mark for PR or branch text is needed (the existing marks on pull-request-tied vectors are untouched). The gating run of the promoted vectors is in section 5.
 
 ## 3a. B2 review record {#b2-review}
 
@@ -77,31 +77,31 @@ Batch B2b (2026-11-20, third continuation of B2; decisions D456 and D490) promot
 
 ## 4. Classes for new differences
 
-A promotion can turn an advisory difference into a gating one. Each new FAIL is classed A to D against the specification text before anything is changed (authority: specification, then VTI, then keyring-wallet, then truststackers): A, the platform differs (the vector stays as written); B, the vector reads more than the text (fix the vector, a major change); C, the text is open (a note, not filed); D, the adapter or stand-in (fix the adapter). Class C notes are kept in [results/findings.json](../results/findings.json).
+A promotion can turn an advisory difference into a gating one. Each new FAIL is classed A to D against the specification text before anything is changed (authority: specification, then VTI, then openvti-keyring, then truststackers): A, the platform differs (the vector stays as written); B, the vector reads more than the text (fix the vector, a major change); C, the text is open (a note, not filed); D, the adapter or stand-in (fix the adapter). Class C notes are kept in [results/findings.json](../results/findings.json).
 
 ## 5. Gating run of batch B1 (2026-11-20)
 
-After the promotion the 462 vectors were run as gating (default channel `registry`, so only promoted vectors run in the coverage and gap directories), Tier 1, on the oracle, the VTI in-process hosts and the keyring-wallet shim. Records are kept with the run records, outside the repository.
+After the promotion the 462 vectors were run as gating (default channel `registry`, so only promoted vectors run in the coverage and gap directories), Tier 1, on the oracle, the VTI in-process hosts and the openvti-keyring shim. Records are kept with the run records, outside the repository.
 
 | Surface | PASS | SKIP | FAIL, KNOWN-FAIL, CLARIFY |
 |---|---|---|---|
 | Reference (oracle) | 462 | 0 | 0 |
 | VTI agent | 250 | 212 (community-role tasks) | 0 |
 | VTI community | 214 | 248 (agent-role tasks) | 0 |
-| keyring-wallet shim | 0 | 462 | 0 |
+| openvti-keyring shim | 0 | 462 | 0 |
 
 Two vectors run on both VTI roles (250 + 214 = 464). **No new FAIL**, so nothing was classed, no platform and no vector was changed. The VTI verdicts are the same as in the pre-promotion runs of the same day and of 2026-11-18 and 11-19 (at least three recorded runs for every vector: 444 vectors in five recorded run roots, 2 in ten, the 16 `GP-CRX` in three; the re-published matrix set of 2026-11-20 is not independent, so the independent dates are 2026-11-18, 11-19 and 11-20). Not recorded: how many of these PASS answers are `permissionDenied` only. The runner records that split (`observedCodes`, `acceptedOnlyGate`, docs/22) for behavioural vectors, not for these mechanics vectors, so the share of PASS answers that show only an authorisation gate answering first is unknown, and the card's wording (structure, not behaviour) stands.
 
 ## 5a. Gating run of batches B2 and B2b (2026-11-20)
 
-The 1,247 promoted vectors were run as gating (channel `registry`, Tier 1 and 2) on the oracle, the VTI in-process hosts and the keyring-wallet shim. The community coverage rows run sharded by vector (eight shards, D490), because the VTC rate-limits per source and per signer (D480 to D482). Records are kept with the run records, outside the repository.
+The 1,247 promoted vectors were run as gating (channel `registry`, Tier 1 and 2) on the oracle, the VTI in-process hosts and the openvti-keyring shim. The community coverage rows run sharded by vector (eight shards, D490), because the VTC rate-limits per source and per signer (D480 to D482). Records are kept with the run records, outside the repository.
 
 | Surface | Coverage (B1 and B2) | Gap | 2L |
 |---|---|---|---|
 | Reference (oracle) | 1,133 PASS | 39 PASS | 75 PASS |
 | VTI agent | 462 PASS, 671 SKIP | 39 PASS | 23 PASS, 52 SKIP |
 | VTI community | 679 PASS, 454 SKIP | 39 SKIP | 64 PASS, 11 SKIP |
-| keyring-wallet shim | all SKIP | all SKIP | all SKIP |
+| openvti-keyring shim | all SKIP | all SKIP | all SKIP |
 
 **0 FAIL, KNOWN-FAIL or CLARIFY on any surface**, so nothing was classed and no platform and no vector was changed after the promotion. The rooms vectors that fail on VTI (CX-RM-004, 005, 009, 010, 034 to 036, 038, 039; CV-RM-110, 113; CB-RM-034; class A, VTC `rooms/*`, 7.2 item 2) are all channel `proposed` and not promoted. Regenerating after the class B fix also widened 151 `PP-*` plain vectors (D491); the oracle and the VTI agent host give the same results as before.
 

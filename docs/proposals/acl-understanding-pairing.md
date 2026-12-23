@@ -11,7 +11,7 @@ Sources and pins:
 - Kit: the TF registry repository (local clone), origin/main 0dbc98f1c (2026-11-14). Note: it has 20 acl spec versions over 7 slugs (change-role, grant, list, revoke, show, swap-key, update; versions 0.1-0.4), not 14 as earlier notes had it (V). The 0.3 set was read, plus `_shared/0.3`.
 - #904 (open draft PR, trustoverip/dtgwg-trust-tasks-tf, head 96b1d70, branch `understanding-rebased`, last update 2026-11-13). Spec files at that head, the PR body and all 9 comments were read (V).
 - vti-spec PR #78 (open draft, VTI-KEY-052): body read via the GitHub API (V). VTI-KEY-052 is NOT in the local clone of the VTI specification repository (grep, V).
-- VTI (verifiable-trust-infrastructure) 55327b668; keyring-wallet 62af4d2d; VTI spec `dtgwg-vti-spec/spec/03a-access-control.md` (merged text).
+- VTI (verifiable-trust-infrastructure) 55327b668; openvti-keyring predecessor 62af4d2d; VTI spec `dtgwg-vti-spec/spec/03a-access-control.md` (merged text).
 
 ## 0. Recommendation (first)
 
@@ -99,7 +99,7 @@ Behaviour when undeclared (all SKIP, reason `governance-undeclared`, never FAIL)
 
 Harness rule (I): no vector asserts anything about a role name taken from the harness's own code; role names in vectors come only from the declaration. The existing suite already uses a `requires` capability gate that yields `SKIP(not-applicable)` (05-conformance-suite-design.md, V), so this fits the current contract; a new SKIP reason string is needed.
 
-## 5. Findings: things in VTI and keyring-wallet that assume a role set (evidence, not criticism)
+## 5. Findings: things in VTI and openvti-keyring that assume a role set (evidence, not criticism)
 
 Context: these implementations were built to VTI's own spec, which does define a role set; the findings show where "no built-in role set" would need a configuration point (V unless marked).
 
@@ -110,7 +110,7 @@ VTI (55327b668):
 - VTI spec (merged): VTI-ACL-010/011 are mechanics-only and compatible; but "the role set and ceiling of each role are recorded in Appendix C", listing five roles including "`monitor`: the safe default for an unspecified entry" (V). A default-for-unspecified is a governance default under the recorded decision, and sits slightly against its own VTI-ACL-011 (no default role) (I: possible tension, may be about different cases).
 - No `GovernanceFramework` DID service or `termsRef` in VTI code (grep, V).
 Kit (merged): `vtc/roles/define:builtInRole` presumes built-in roles (V).
-keyring-wallet (62af4d2d, `bifold/packages/core/src/modules/trust-tasks/module/`):
+openvti-keyring predecessor (62af4d2d, `bifold/packages/core/src/modules/trust-tasks/module/`):
 - `VtaClient.ts:~2125` `grantAdmin()` sends `role: 'admin'` literally (with `FULL_ADMIN_AUTHORITY_02`), and its doc comment ties it to the VTA's "super-admin" rule.
 - `vtaDevices.ts:181`: `limitedAccess: entry.role !== 'admin'` - the wallet infers "can manage the agent" from the string `admin`.
 - Senders pin ACL versions in `approvalRules.ts` (grant 0.1/0.2, revoke 0.1/0.2, update 0.1/0.2, swap-key 0.1) - not 0.3 for grant/revoke/update (V); relevant if the profile targets 0.3.

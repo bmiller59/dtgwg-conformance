@@ -37,7 +37,7 @@ export function renderReadme(m: Matrix): string {
   L.push(row(["Measure (focus versions)", "Count"]), row(["---", "---"]));
   L.push(row(["Target slugs (latest version not retired)", f.focusVersions]), row(["Focus versions with at least one vector", f.withVector.focus]), row(["Focus versions with no vector", f.focusVersions - f.withVector.focus]));
   L.push(row(["VTI: slugs served at the latest version", f.vti.latest]), row(["VTI: slugs served only at an older version (behind)", f.vti.behind]), row(["VTI: latest pinned in a lock file, no dispatcher entry found", f.vti["pinned-latest"]]), row(["VTI: only an older version pinned", f.vti["pinned-older"]]), row(["VTI: not named", f.vti["not-named"]]));
-  L.push(row(["keyring-wallet: slugs whose latest version the source names", f.kw.latest]), row(["keyring-wallet: slugs it names only below the latest (behind)", f.kw.behind]), row(["keyring-wallet: not named", f.kw["not-named"]]));
+  L.push(row(["openvti-keyring: slugs whose latest version the source names", f.kw.latest]), row(["openvti-keyring: slugs it names only below the latest (behind)", f.kw.behind]), row(["openvti-keyring: not named", f.kw["not-named"]]));
   L.push(row(["Vectors that touch a focus version", f.vectors.focus]), "");
   L.push("### Reach against the latest version, per platform", "", "Focus versions by the platform's latest recorded run. `covered` = at least one vector of the version ran (not a statement of agreement), `skip` = the platform's adapter does not reach it (reach class `platform`), `not run` = a vector exists that the run does not include, `-` = no vector. A skip of an older version is reach class `scope` (outside the target), never `platform`.", "");
   L.push(row(["Platform", "Covered", "Skip (platform)", "Not run", "No vector", "Older versions: covered", "Older versions: skip (scope)"]), row(Array(7).fill("---")));
@@ -51,7 +51,7 @@ export function renderReadme(m: Matrix): string {
   if (kr !== undefined) {
     const kwp = m.platforms.filter((p) => kr.platforms[p.id] !== undefined);
     const inRole = KW_ROLES.filter((r) => reachOfRole(r) === "role");
-    L.push("### keyring-wallet: reach against the slugs where the wallet has a role (decision D301)", "");
+    L.push("### openvti-keyring: reach against the slugs where the wallet has a role (decision D301)", "");
     L.push(`A wallet is a client, so ${f.focusVersions} target slugs is the wrong denominator for it: ${kr.withRole} of them are slugs where the wallet has a role in code (${inRole.map((r) => `${kr.roles[r]} ${r}`).join(", ")}). The rest are reach class \`not-built\` (${kr.roles["wallet-relevant-not-named"] + kr.roles["client-capable-not-built"]}: ${kr.roles["wallet-relevant-not-named"]} wallet-relevant but not named in the source, ${kr.roles["client-capable-not-built"]} VTA-facing client families it could call and does not) or \`not-involved\` (${kr.roles["not-involved"]}: services, operators and infrastructure, no wallet role by design). They sit beside \`platform\` and \`scope\` as reach classes and are never counted as a platform skip. The per-slug table with the evidence is [kw-participation.md](kw-participation.md); roles and evidence: [kw-roles.json](kw-roles.json). The status of a slug is the status of its latest version; ceremony outcomes are an overlay and are not counted here.`, "");
     L.push(row(["Wallet role", "Slugs", ...kwp.flatMap((p) => [`${p.label}: covered`, "skip (platform)", "not run", "no vector"])]), row(Array(2 + kwp.length * 4).fill("---")));
     for (const r of inRole) L.push(row([r, kr.roles[r], ...kwp.flatMap((p) => { const b = (kr.platforms[p.id]?.byRole[r] ?? { covered: 0, skip: 0, "not-run": 0, none: 0 }); return [b.covered, b.skip, b["not-run"], b.none]; })]));
@@ -66,7 +66,7 @@ export function renderReadme(m: Matrix): string {
   for (const s of MATURITY) L.push(row([`Maturity: ${s}`, count((t) => t.status === s)]));
   L.push(row(["Versions with at least one vector", count((t) => t.vectors.length > 0)]), row(["Versions with no vector", count((t) => t.vectors.length === 0)]), row(["Older versions with a vector", f.withVector.older]));
   L.push(row(["Versions pinned by VTI", count((t) => t.vti.pinned)]), row(["Versions VTI serves (dispatcher)", count((t) => t.vti.served.length > 0)]));
-  L.push(row(["Versions named in keyring-wallet source", count((t) => t.kw.referenced)]), row(["Versions keyring-wallet registers a handler for", count((t) => t.kw.serves)]));
+  L.push(row(["Versions named in openvti-keyring source", count((t) => t.kw.referenced)]), row(["Versions openvti-keyring registers a handler for", count((t) => t.kw.serves)]));
   L.push(row(["Vectors", m.vectors.length]), row(["Vectors that touch only older versions (non-focus)", f.vectors.older]), row(["Vectors whose only task is a retired latest version", f.vectors.retired]), row(["Vectors that name no registry task", f.vectors.none]), row(["Ceremony and flow entries", m.ceremonies.length]), "");
   L.push("### Slugs whose latest version is retired", "", "Out of the target. The successor named by `supersededBy` is the target instead (the latest version of that slug, followed through retired successors).", "");
   L.push(row(["Retired latest", "supersededBy", "Target successor"]), row(["---", "---", "---"]));
@@ -96,7 +96,7 @@ export function renderReadme(m: Matrix): string {
   }
   L.push("");
 
-  L.push("## Versions in use by keyring-wallet or VTI", "", "Every version that VTI pins or serves, or that the keyring-wallet source names, whether or not it is the latest. A `Latest` of `no` means a newer version exists in the task force repository (the version is `older (non-focus)`).", "");
+  L.push("## Versions in use by openvti-keyring or VTI", "", "Every version that VTI pins or serves, or that the openvti-keyring source names, whether or not it is the latest. A `Latest` of `no` means a newer version exists in the task force repository (the version is `older (non-focus)`).", "");
   const inUse = m.tasks.filter((t) => t.vti.pinned || t.vti.served.length || t.kw.referenced);
   L.push(row(["Task", "Version", "Latest", "Maturity", "Source", "Focus", "VTI", "KW", "Vectors"]), row(Array(9).fill("---")));
   for (const t of inUse) L.push(row([`\`${t.slug}\``, t.version, t.latest ? "yes" : "no", t.status, sourceLabel(t), focusLabel(t), vtiCell(t), kwCell(t), vecCell(t)]));

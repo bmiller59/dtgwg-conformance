@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The voter-side reading a ballot-cast scenario observes (docs/32), pure and shared by the reference voter and the keyring-wallet host (which runs under jest, so this file imports nothing).
+// The voter-side reading a ballot-cast scenario observes (docs/32), pure and shared by the reference voter and the openvti-keyring host (which runs under jest, so this file imports nothing).
 /** The voter's reading of its latest cast: the outcome of the receipt it kept, or the refusal it saw (by local code). */
 export interface CastState { outcome?: string; leaf?: number; firstLeaf?: number; refused?: string; receipts?: number }
 export function ballotStoredKind(st: CastState, kind: string): number {

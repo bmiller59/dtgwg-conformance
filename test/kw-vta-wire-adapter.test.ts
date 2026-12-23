@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The stdio/JSON-RPC adapter of the keyring-wallet-vta-wire row: capabilities, the operator client against a stub VTA, the V participant against
+// The stdio/JSON-RPC adapter of the openvti-keyring-vta-wire row: capabilities, the operator client against a stub VTA, the V participant against
 // stubs, and the launcher's jest command. Nothing here touches the wallet checkout, a mediator or a container.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -8,12 +8,12 @@ import { test } from "node:test";
 import { OPTIONAL_CAPABILITIES } from "../src/adapter/contract.ts";
 import { ed25519Signer, seedOf } from "../src/crypto/didkey.ts";
 import { base58Encode } from "../src/crypto/base58.ts";
-import { hostPlan } from "../src/adapters/keyring-wallet-vta-wire/host-control.ts";
-import { Operator, OperatorRefused, seedFromMultibase } from "../src/adapters/keyring-wallet-vta-wire/operator.ts";
-import { VWireAdapter } from "../src/adapters/keyring-wallet-vta-wire/v-adapter.ts";
-import { approvalsUpsertPayload, synthesizeRego, regoString } from "../src/adapters/keyring-wallet-vta-wire/approvals-row.ts";
-import { VtcWireAdapter } from "../src/adapters/keyring-wallet-vta-wire/vtc-adapter.ts";
-import { COMMUNITY_GROUPS, WIRE_GROUPS, WIRE_MODE, communityCapabilities, kCapabilities, vCapabilities } from "../src/adapters/keyring-wallet-vta-wire/wire-caps.ts";
+import { hostPlan } from "../src/adapters/openvti-keyring-vta-wire/host-control.ts";
+import { Operator, OperatorRefused, seedFromMultibase } from "../src/adapters/openvti-keyring-vta-wire/operator.ts";
+import { VWireAdapter } from "../src/adapters/openvti-keyring-vta-wire/v-adapter.ts";
+import { approvalsUpsertPayload, synthesizeRego, regoString } from "../src/adapters/openvti-keyring-vta-wire/approvals-row.ts";
+import { VtcWireAdapter } from "../src/adapters/openvti-keyring-vta-wire/vtc-adapter.ts";
+import { COMMUNITY_GROUPS, WIRE_GROUPS, WIRE_MODE, communityCapabilities, kCapabilities, vCapabilities } from "../src/adapters/openvti-keyring-vta-wire/wire-caps.ts";
 
 const seed = seedOf(0x61);
 const vtaDid = "did:key:z6MkVtaStub";
@@ -50,9 +50,9 @@ test("capabilities: both participants declare initiate and the ceremony roles, i
 test("hostPlan: nice, the wallet's own jest, this folder's configuration, the host file only", () => {
   const p = hostPlan("/kw", "/cache");
   assert.equal(p.command, "nice");
-  assert.deepEqual(p.args.slice(0, 3), ["-n", "10", "/kw/bifold/node_modules/.bin/jest"]);
+  assert.deepEqual(p.args.slice(0, 3), ["-n", "10", "/kw/node_modules/.bin/jest"]);
   assert.ok(p.args.includes("--runInBand") && p.args.includes("wire-host"));
-  assert.equal(p.cwd, "/kw/bifold/packages/core");
+  assert.equal(p.cwd, "/kw/packages/core");
   assert.equal(p.args[p.args.indexOf("--cacheDirectory") + 1], "/cache");
 });
 

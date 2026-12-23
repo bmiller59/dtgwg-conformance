@@ -10,7 +10,7 @@ Every page must respect these:
 
 - **Governance is never determined by conformance tests.** It is always the choice of the end user, meaning the deployer or community. The suite checks only mechanics, and whether a platform lets the end user declare governance ([decisions 75 and 77](04-ceremonies-governance-and-exceptions.md#governance-in-vectors)). The only governance that gates is the essential governance E an adapter declares for its platform (who may decide a held task, and how many approvals it needs): the suite never asserts what it should be, runs the ceremony vectors relative to it and checks that the platform behaves as declared ([decision 39](04-ceremonies-governance-and-exceptions.md#d39)).
 - **Only vectors that cite a Trust Tasks (TF) repository artifact gate.** That artifact can be on main, a draft or an open pull request. `candidate` and `proposed` vectors are advisory: they never count towards a gate or a headline total, and they are not an endorsement ([decisions 76 and 79](02-specs-tiers-and-channels.md#specification-sources-and-channels)).
-- **The suite does not change the platforms it measures.** The specifications are the most authoritative source, then VTI's behaviour. Any proposed change to VTI or keyring-wallet goes to the project owner first ([decisions 43, 45 and 46](#authority-order)).
+- **The suite does not change the platforms it measures.** The specifications are the most authoritative source, then VTI's behaviour. Any proposed change to VTI or openvti-keyring goes to the project owner first ([decisions 43, 45 and 46](#authority-order)).
 - **No outward contact** (issue, pull request, comment or message) until the project owner says so ([decision 53](#d53)).
 - **Each platform is reported separately, on its own results** ([Platforms reported separately](05-application-profiles-roadmap.md#platforms-reported-separately)).
 
@@ -37,7 +37,7 @@ Every page must respect these:
 - Whether discovery 0.4 intends unsigned queries to be answered (DIS-015 stays CLARIFY; PRF-108 and VRC-PRO-011 follow it).
 - Whether a relayed `task-consent` decision passes the framework identity check.
 - The `continuation` value when a status task exists (not asserted).
-- keyring-wallet's `Ed25519Signature2018` presentation proofs, and the fidelity of the keyring-wallet shim.
+- openvti-keyring's `Ed25519Signature2018` presentation proofs, and the fidelity of the openvti-keyring shim.
 - The Tier 2 vectors, and citations into the credential and VTI specifications, have not been audited the way Tier 1 was.
 
 <a id="d65"></a>**Decision 65 (open): licensing of imported material.** The licence of the imported TF fixtures is assumed to follow the code licence and is not confirmed; a licence check is the project owner's call. The source commit of the first fixture import is not recorded (the snapshot had no version-control metadata); re-importing at a pinned TF commit fixes that.
@@ -74,9 +74,9 @@ Every page must respect these:
 
 - The specifications are the most authoritative source. Where a specification states a requirement, a vector asserts it, and a platform that deviates has a measured finding.
 - Where the specifications are silent or ambiguous, VTI's behaviour is the precedent. No different behaviour is asserted as a Tier 1 requirement.
-- After VTI come keyring-wallet, then truststackers. VTI's and keyring-wallet's SKIPs are limits of the adapters' reach, not of the platforms. At the final measurement on the integrated suite, Tier 1 core passes (a vector that passes under a recorded exception counts) are: VTI 85 on the agent service and 73 on the community service; keyring-wallet 55 (shim), 54 (DIDComm v1) and 55 (v2). Nothing of the truststackers original could be run, so no figure for it exists.
+- After VTI come openvti-keyring, then truststackers. VTI's and openvti-keyring's SKIPs are limits of the adapters' reach, not of the platforms. At the final measurement on the integrated suite, Tier 1 core passes (a vector that passes under a recorded exception counts) are: VTI 85 on the agent service and 73 on the community service; openvti-keyring 55 (shim), 54 (DIDComm v1) and 55 (v2). Nothing of the truststackers original could be run, so no figure for it exists.
 - Profile pins beyond the specifications (5 min maximum age, 60 s skew, 30 d horizon) are Tier 2 `attested` profile choices, declared per implementation and measured, never Tier 1.
-- The suite does not change or extend VTI or keyring-wallet. A difference is recorded as a measured difference: a suite-side parameter, SKIP, or KNOWN-FAIL with owner `unassigned`. Proposed changes are drafted and wait for the project owner's review before they are raised with anyone (`docs/proposals/upstream-harness-asks.md`).
+- The suite does not change or extend VTI or openvti-keyring. A difference is recorded as a measured difference: a suite-side parameter, SKIP, or KNOWN-FAIL with owner `unassigned`. Proposed changes are drafted and wait for the project owner's review before they are raised with anyone (`docs/proposals/upstream-harness-asks.md`).
 
 Why: a suite that asserts more than the specifications say turns an implementation choice into a conformance failure, and the existing implementation is the only deployed reference. Rejected: pinning the windows and making VTI "the side that moves".
 

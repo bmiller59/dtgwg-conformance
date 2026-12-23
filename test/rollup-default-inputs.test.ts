@@ -41,7 +41,7 @@ describe("run map feeds gating", () => {
     for (const c of COMPONENTS) for (const f of gatingRunFolders(map, c)) {
       const p = byFolder.get(f);
       if (p === undefined) continue; // reference (notPlatform) only
-      assert.ok(["vti", "keyring-wallet"].includes(p), `${c.id} reads ${f} (${p})`);
+      assert.ok(["vti", "openvti-keyring"].includes(p), `${c.id} reads ${f} (${p})`);
     }
   });
   it("a component with no run map entries reads nothing (the witness server)", () => {
@@ -110,7 +110,7 @@ describe("guardrails the default path must keep", () => {
     assert.ok(ok.agreement !== null);
     assert.match(headline("x", ok, null), /measured 50 of 100 declared items, 50%/);
   });
-  it("cards are in platform order: VTI, keyring-wallet, truststackers; then the reference", () => {
+  it("cards are in platform order: VTI, openvti-keyring, truststackers; then the reference", () => {
     const rank = (id: string): number => (id.startsWith("vti") ? 0 : id.startsWith("kw") ? 1 : id.startsWith("ts") ? 2 : 3);
     const ranks = COMPONENTS.map((c) => rank(c.id));
     const sorted = [...ranks].sort((a, b) => a - b);

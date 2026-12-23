@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Authoring source for vectors/complete/ (the positive-path completion of the VTI and keyring-wallet scope; layer 3a, NOT core). Run:
+// Authoring source for vectors/complete/ (the positive-path completion of the VTI and openvti-keyring scope; layer 3a, NOT core). Run:
 //   node --experimental-strip-types scripts/generate-complete.ts [outDir]
 // For every task in vectors-src/complete/scope.json (latest version of each task VTI serves or the wallet's source gives a role) that no
 // other vector set gives a positive vector (a send expecting an answer, or an emit), this writes what the specification and the task's own

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The phone-side reading a persona scenario observes (docs/31), pure and shared by the reference phone and the keyring-wallet host (which runs under jest, so this file imports nothing).
+// The phone-side reading a persona scenario observes (docs/31), pure and shared by the reference phone and the openvti-keyring host (which runs under jest, so this file imports nothing).
 type Doc = Record<string, unknown>;
 /** The phone's reading (shared with the wallet host): the answer to the mint, `{minted:{did, serverless?}}`. */
 export function personaStoredKind(st: { minted?: Doc }, kind: string): number {

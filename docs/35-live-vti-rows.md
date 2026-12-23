@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-> **Historical platform.** The keyring-wallet rows of this page are the archived keyring-wallet (`62af4d2d4`, bifold `7e14c5124`); "keyring" now means tessero-keyring ([docs/41](41-keyring-hcp-emit.md)). Dated history, not figures for tessero-keyring.
+> **Historical platform.** The earlier-adapter rows of this page were measured at commits of the predecessor repository (`62af4d2d4`, bifold `7e14c5124`); "keyring" now means openvti-keyring ([docs/41](41-keyring-hcp-emit.md)). Dated history, not figures for openvti-keyring.
 
 The ceremony rows of [docs/27](27-kw-vti-ceremonies.md), [docs/30](30-onboarding-vetting-ceremonies.md) and [docs/32](32-rooms-ballot-ceremonies.md) ran against VTI's in-process hosts. This page records the same scenarios, and the core run, against VTI's **service containers**: the community service (`vtc`) and the agent service (`vta`) of the buildathon starter kit, images built from the pinned ref (`26d0da81`, vtc-service 0.20.0, vta-service 0.72.0), started with `docker compose` and driven only through their public doors. Every outcome here is an outcome of ceremonies run together (one pair, one carrier, one date); none is a conformance count and none is added to a PASS total.
 
@@ -15,7 +15,7 @@ The ceremony rows of [docs/27](27-kw-vti-ceremonies.md), [docs/30](30-onboarding
   - the access list is prepared on the wire as the kit's administrator before the consent gate is on, and the policy (enforcement, approver sets) is the service's config file edited in its data volume, then a restart;
   - the community's `public_url` is edited to `https` (the origin the service checks), and the DID document handed to the ceremony is read as the community would publish it after the transport change its own documentation describes (service endpoints on the door's origin moved to the public origin; keys untouched);
   - **not observable on a live service:** the push engine's records, the credential store, the proof verifier. Scenarios that need them end `inconclusive` or `skipped` with that reason, never `completed`.
-- **The wallet's DID resolver (class D).** The keyring-wallet host resolves DIDs through a small resolver shim that knew only `did:key` and `did:peer:0`. The live community is a `did:webvh`, so every wallet read of the community refused before sending anything. The shim now reads the last state of the log the service serves at the DID's address (the log's hash chain and proofs are not verified; the row measures the wallet's use of the document, not a `did:webvh` resolver).
+- **The wallet's DID resolver (class D).** The openvti-keyring host resolves DIDs through a small resolver shim that knew only `did:key` and `did:peer:0`. The live community is a `did:webvh`, so every wallet read of the community refused before sending anything. The shim now reads the last state of the log the service serves at the DID's address (the log's hash chain and proofs are not verified; the row measures the wallet's use of the document, not a `did:webvh` resolver).
 
 ## 2. Outcomes
 
@@ -24,11 +24,11 @@ There are seven live rows in all (`live.onb` two, `live.aut` two, `live.kvc` two
 | Row | Pair | Result |
 |---|---|---|
 | `live.onb.ref` | the suite's reference party and the live community | FC-MBR and FC-IDV complete or end as specified, except `FC-MBR-001` (`inconclusive`: the push records are unobservable, D) and `FC-MBR-007` (class A, section 3) |
-| `live.onb.up` | keyring-wallet and the live community | the same outcomes as the reference row and as the in-process wallet rows: FC-MBR 9 completed, 5 ended as specified, 1 skipped, `001` inconclusive (D), `007` failed (class A); FC-IDV 3 completed, 1 ended as specified, 4 skipped (the wallet offers no vetter directory) |
+| `live.onb.up` | openvti-keyring and the live community | the same outcomes as the reference row and as the in-process wallet rows: FC-MBR 9 completed, 5 ended as specified, 1 skipped, `001` inconclusive (D), `007` failed (class A); FC-IDV 3 completed, 1 ended as specified, 4 skipped (the wallet offers no vetter directory) |
 | `live.aut.ref` | the reference approver and the live community, sign-in | 3 completed, 7 ended as specified, 1 skipped (`011`, no `trigger.serveVersions`), `007` failed (the reference party sees no matching document) |
-| `live.aut.up` | keyring-wallet and the live community, sign-in | `FC-AUT-001` to `007` failed: the wallet refuses every sign-in the live community offers (class D, section 3); the rest skipped (the wallet offers no `oobTamper`) |
+| `live.aut.up` | openvti-keyring and the live community, sign-in | `FC-AUT-001` to `007` failed: the wallet refuses every sign-in the live community offers (class D, section 3); the rest skipped (the wallet offers no `oobTamper`) |
 | `live.kvc.ref`, `live.kvc.up` | an approver (reference, wallet) and the live agent | `ref`: the earlier clean-stack record (9 completed; `003`, `011`, `012` class A; `013`, `101` skipped). `up` (second pass, a pristine baseline, section 6): 9 completed, 1 ended as specified, 3 failed (`003`, `011`, `012`, class A, as on `ref`), 2 skipped (`013`, `101`); `FC-KVC-001` completes on the wallet row |
-| `live.avl.up` | keyring-wallet and the live agent (FC-ACL, FC-DEV, FC-VLT, FC-STU) | FC-ACL 6 completed, 3 ended as specified; FC-DEV 3 completed, `002` to `005` failed (class A); FC-VLT `002` completed, `001` inconclusive (credential store unobservable, D); FC-STU `003`, `004` ended as specified, `001`, `002`, `005` failed (class A) |
+| `live.avl.up` | openvti-keyring and the live agent (FC-ACL, FC-DEV, FC-VLT, FC-STU) | FC-ACL 6 completed, 3 ended as specified; FC-DEV 3 completed, `002` to `005` failed (class A); FC-VLT `002` completed, `001` inconclusive (credential store unobservable, D); FC-STU `003`, `004` ended as specified, `001`, `002`, `005` failed (class A) |
 
 **The live agent rows (second pass, section 6).** The first attempt on the single stack was not used (its snapshot came from a volume that two aborted passes had already written to: 32 stand-in ACL entries and policy state). The rows in this table were run after one recreation of the agent volume, from a pristine baseline recorded before the first scenario (section 6).
 

@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import { rpcAdapterFromSpec } from "../src/adapter/client.ts";
 import { dispatch } from "../src/adapter/contract.ts";
 import type { Adapter } from "../src/adapter/contract.ts";
-import { capabilities as kwCapabilities } from "../src/adapters/keyring-wallet/shim.ts";
+import { capabilities as kwCapabilities } from "../src/adapters/openvti-keyring/shim.ts";
 import { MUTANTS } from "../src/adapters/reference/mutants.ts";
 import { ReferenceAdapter } from "../src/adapters/reference/reference.ts";
 import { validateReceiptPayload, verifyReceipt } from "../src/adapters/reference/receipt-verifier.ts";
@@ -156,7 +156,7 @@ describe("vector group RCPT", () => {
       for (const x of r.filter((y) => y.status === "CLARIFY")) assert.match(x.reason ?? "", /\(observed: pass\)$/, x.id);
     }
   });
-  it("is SKIP, never PASS, for an adapter that does not declare receiptVerify (VTI, keyring-wallet, truststackers)", async () => {
+  it("is SKIP, never PASS, for an adapter that does not declare receiptVerify (VTI, openvti-keyring, truststackers)", async () => {
     const base = new ReferenceAdapter();
     const bare = Object.create(base) as ReferenceAdapter;
     bare.capabilities = async () => ({ ...(await base.capabilities()), optional: (await base.capabilities()).optional.filter((o) => o !== "receiptVerify") });

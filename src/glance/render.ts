@@ -161,7 +161,7 @@ export function buildDoc(model: Model): Block[] {
     "The target is the latest version of each trust task (decision D245, 2026-11-20). Older versions are out of focus: their checks stay in the suite and stay runnable, but they are not part of the latest-version figures below, and a platform not reaching an older version is out of scope, not a gap. The table \"Latest versions only\" splits what ran by version.",
     "How a platform was tested changes what the result means; it is stated beside every number.",
     "Results against registry specifications are the headline. Results for candidates (behaviour with no home in the Trust Tasks repository, implemented by one or a few platforms) are advisory, not an endorsement, and shown separately.",
-    "Platforms are listed in the order VTI, keyring-wallet, truststackers, then the suite's own adapter. The order is not a ranking.",
+    "Platforms are listed in the order VTI, openvti-keyring, truststackers, then the suite's own adapter. The order is not a ranking.",
     "Words used on this page: pass = PASS, unclear = CLARIFY, recorded deviation (differs) = KNOWN-FAIL, unexplained = FAIL, not tested = SKIP. The full mapping and every term: [glossary](../docs/03-glossary.md#status-codes-and-plain-words).",
   ] });
   b.push({ k: "box", title: "What this is not", tone: "warn", items: [
@@ -184,7 +184,7 @@ export function buildDoc(model: Model): Block[] {
     });
   }) });
   b.push({ k: "h", level: 2, text: "Status grid", id: "grid" });
-  b.push({ k: "p", text: "Rows are parts of the suite; columns are platforms (VTI, keyring-wallet and truststackers), then the measurement aid. Every cell has a word and a symbol as well as a colour. \"Ran\" is checks run out of checks that apply." });
+  b.push({ k: "p", text: "Rows are parts of the suite; columns are platforms (VTI, openvti-keyring and truststackers), then the measurement aid. Every cell has a word and a symbol as well as a colour. \"Ran\" is checks run out of checks that apply." });
   const cols = first;
   const rows: Cell[][] = model.config.rows.map((r) => [{ t: `**${r.label}**`, label: r.plain }, ...cols.map((s) => cellText(gridCell(model, s, r), model))]);
   b.push({ k: "table", head: ["Part", ...cols.map((s) => s.cfg.role === "platform" ? s.cfg.name : s.cfg.role === "self-check" ? `${s.cfg.name} (suite checking itself)` : `${s.cfg.name} (stand-in only)`)], rows, cls: "grid" });
@@ -225,7 +225,7 @@ export function buildDoc(model: Model): Block[] {
   const kr = model.kwReach;
   if (kr !== null) {
     const rl = kr.roles;
-    b.push({ k: "p", text: `**keyring-wallet reach is read against the slugs where the wallet has a role, not against all ${kr.focusSlugs} target slugs** (decision D301): a wallet is a client, and most target slugs are service or operator surfaces. Of the ${kr.focusSlugs} target slugs the wallet's source gives it a role in ${kr.withRole} (${rl["serves"] ?? 0} it serves, ${rl["emits"] ?? 0} it emits, ${rl["older-version"] ?? 0} it sends or serves only at a lower version, ${rl["names-only"] ?? 0} it names without a builder or handler); ${kr.notBuilt} are reach class \`not-built\` (families a wallet could use and the source does not) and ${kr.notInvolved} are \`not-involved\` (no wallet role by design). ${kr.platforms.map((p) => `${p.label}: a vector of ${p.covered} of those ${kr.withRole} slugs executed in the recorded runs (${p.platform} skipped), ${p.ceremonySlugs} slugs appear in a ceremony row run with the wallet`).join("; ")}. Ceremony rows are an overlay and are never conformance counts. The per-slug table with the code evidence is [kw-participation](coverage/kw-participation.md).` });
+    b.push({ k: "p", text: `**openvti-keyring reach is read against the slugs where the wallet has a role, not against all ${kr.focusSlugs} target slugs** (decision D301): a wallet is a client, and most target slugs are service or operator surfaces. Of the ${kr.focusSlugs} target slugs the wallet's source gives it a role in ${kr.withRole} (${rl["serves"] ?? 0} it serves, ${rl["emits"] ?? 0} it emits, ${rl["older-version"] ?? 0} it sends or serves only at a lower version, ${rl["names-only"] ?? 0} it names without a builder or handler); ${kr.notBuilt} are reach class \`not-built\` (families a wallet could use and the source does not) and ${kr.notInvolved} are \`not-involved\` (no wallet role by design). ${kr.platforms.map((p) => `${p.label}: a vector of ${p.covered} of those ${kr.withRole} slugs executed in the recorded runs (${p.platform} skipped), ${p.ceremonySlugs} slugs appear in a ceremony row run with the wallet`).join("; ")}. Ceremony rows are an overlay and are never conformance counts. The per-slug table with the code evidence is [kw-participation](coverage/kw-participation.md).` });
   }
 
   b.push({ k: "h", level: 2, text: "Conformance measured vs interoperation demonstrated", id: "interop" });

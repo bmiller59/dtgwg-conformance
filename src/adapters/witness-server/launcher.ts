@@ -5,7 +5,7 @@
 // The host's own console output (the server logs to stdout) is sent to stderr, so stdout stays the RPC channel.
 //   npm run suite -- --adapter 'stdio:node --experimental-strip-types src/adapters/witness-server/launcher.ts' --out results/runs/2026-11-19-witness
 //
-// Environment: KW_ROOT (default ../keyring-wallet, a sibling checkout; read only, never written), WIT_HOST_TIMEOUT_MS (start-up bound,
+// Environment: KW_ROOT (default ../openvti-keyring, a sibling checkout; read only, never written), WIT_HOST_TIMEOUT_MS (start-up bound,
 // default 240000), WIT_LOCALITY_POLICY (off | offered | required; default offered, the server's default), WIT_CREDENTIAL_SHAPE (vsc | wd02;
 // default vsc, the server's default), WIT_ROW=latest (a build that serves the 0.2 pair: its own row name). Nothing in the wallet checkout is changed.
 import { spawn } from "node:child_process";
@@ -27,7 +27,7 @@ export interface LaunchPlan {
 
 /** The command that runs the host as a child process (pure, so it can be tested without starting anything). */
 export function launchPlan(kwRoot: string, portFile: string, hereDir = here): LaunchPlan {
-  const ws = join(kwRoot, "bifold/packages/witness-server");
+  const ws = join(kwRoot, "packages/witness-server");
   return {
     command: "nice",
     args: ["-n", "10", process.execPath, "--experimental-strip-types", "--disable-warning=ExperimentalWarning", join(hereDir, "witness-host.ts")],
@@ -51,7 +51,7 @@ async function waitForPort(portFile: string, timeoutMs: number, alive: () => boo
 
 async function main(): Promise<void> {
   process.umask(0o002);
-  const kwRoot = resolve(process.env.KW_ROOT ?? "../keyring-wallet");
+  const kwRoot = resolve(process.env.KW_ROOT ?? "../openvti-keyring");
   mkdirSync(process.env.TMPDIR ?? join(tmpdir(), "wit-adapter"), { recursive: true });
   const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "wit-host-"));
   const portFile = join(dir, "port");

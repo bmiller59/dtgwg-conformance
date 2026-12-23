@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Authoring source of the onboarding and vetting-directory groups (docs/30): a member's wallet (keyring-wallet, `K`) against the community (VTI's VTC, `V`). Imported by
+// Authoring source of the onboarding and vetting-directory groups (docs/30): a member's wallet (openvti-keyring, `K`) against the community (VTI's VTC, `V`). Imported by
 // scripts/generate-ceremony-scenarios.ts. Every step cites the Trust Tasks specification of the document it sends. The choreography around the tasks is the suite's own proposal
 // (channel `proposed`); the result of a run is evidence of kind complete-ceremony, never a conformance count. The administrator's decision and a vetter grant are the community's
 // own out-of-band acts, injected through the community participant's `trigger` (the administrator is the community's own console, never a wallet).

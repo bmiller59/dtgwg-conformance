@@ -1,8 +1,8 @@
-# 41. keyring (tessero-keyring): the Human Context Protocol rows (producer, reaction, paired)
+# 41. keyring (openvti-keyring): the Human Context Protocol rows (producer, reaction, paired)
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-"keyring" is tessero-keyring, the Tessero mobile app ([tessero-pbc/tessero-keyring](https://github.com/tessero-pbc/tessero-keyring)). The earlier keyring-wallet is an archived repository; its adapters and runs are historical ([docs/05](05-reference-implementations.md), [docs/15](15-keyring-wallet-didcomm-v2.md), [docs/18](18-keyring-wallet-over-didcomm.md), [docs/35](35-live-vti-rows.md)) and are not figures for tessero-keyring.
+"keyring" is openvti-keyring, the reference mobile client of the VTI project ([OpenVTC/openvti-keyring](https://github.com/OpenVTC/openvti-keyring)). Its earlier adapters and runs, measured at commits of the deprecated predecessor repository, are historical ([docs/05](05-reference-implementations.md), [docs/15](15-openvti-keyring-didcomm-v2.md), [docs/18](18-openvti-keyring-over-didcomm.md), [docs/35](35-live-vti-rows.md)) and are not figures for openvti-keyring.
 
 ## 1. What is measured
 

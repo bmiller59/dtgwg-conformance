@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Authoring source of the directory group (docs/31): a member's wallet (keyring-wallet, `K`) against the community's member directory (VTI's VTC, `V`). Imported by
+// Authoring source of the directory group (docs/31): a member's wallet (openvti-keyring, `K`) against the community's member directory (VTI's VTC, `V`). Imported by
 // scripts/generate-ceremony-scenarios.ts. Every step cites the Trust Tasks specification of the document it sends. The choreography around the tasks is the suite's own proposal
 // (channel `proposed`); the result of a run is evidence of kind complete-ceremony, never a conformance count. The second member who writes a card and reads entries is the community's
 // own member driven through its `trigger` `dirMember` (class D: the wallet's directory client reads and sets a name; it never sets a visibility or hides a listing).

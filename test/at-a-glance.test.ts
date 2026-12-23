@@ -143,13 +143,13 @@ test("a measurement recorded with a platform gates that platform: it carries the
       writeFileSync(join(t.dir, "runs", folder, "run.json"), JSON.stringify({ implementations: [{ spec: "x", capabilities: caps }] }));
       writeFileSync(join(t.dir, "runs", folder, "results.json"), JSON.stringify([{ impl: caps.name, tier: 1, results: [] }]));
     };
-    run("2026-01-01-kw/v2-core", { name: "keyring-wallet-didcomm-v2", platform: "keyring-wallet" });
-    run("2026-01-01-kw/old-v2", { name: "keyring-wallet-didcomm-v2" });
-    assert.equal(recordedPlatform(t.dir, ["2026-01-01-kw"], "keyring-wallet-didcomm-v2"), "keyring-wallet");
-    assert.equal(recordedPlatform(t.dir, ["2026-01-01-kw/old-v2"], "keyring-wallet-didcomm-v2"), undefined);
-    assert.equal(recordedPlatform(t.dir, ["2026-01-02-absent"], "keyring-wallet-didcomm-v2"), undefined);
-    const e = { label: "v2", impl: "keyring-wallet-didcomm-v2", folder: "2026-01-01-kw/v2-core", compareWith: "2026-01-01-kw/old-v2", why: "x." };
-    assert.throws(() => experimentalNote(t.dir, "", e), /declares platform keyring-wallet .* list it as a surface/);
+    run("2026-01-01-kw/v2-core", { name: "openvti-keyring-didcomm-v2", platform: "openvti-keyring" });
+    run("2026-01-01-kw/old-v2", { name: "openvti-keyring-didcomm-v2" });
+    assert.equal(recordedPlatform(t.dir, ["2026-01-01-kw"], "openvti-keyring-didcomm-v2"), "openvti-keyring");
+    assert.equal(recordedPlatform(t.dir, ["2026-01-01-kw/old-v2"], "openvti-keyring-didcomm-v2"), undefined);
+    assert.equal(recordedPlatform(t.dir, ["2026-01-02-absent"], "openvti-keyring-didcomm-v2"), undefined);
+    const e = { label: "v2", impl: "openvti-keyring-didcomm-v2", folder: "2026-01-01-kw/v2-core", compareWith: "2026-01-01-kw/old-v2", why: "x." };
+    assert.throws(() => experimentalNote(t.dir, "", e), /declares platform openvti-keyring .* list it as a surface/);
     assert.match(experimentalNote(t.dir, "", { ...e, folder: "2026-01-01-kw/old-v2" }), /^\*\*Not gating, experimental: v2\*\*/);
   } finally {
     t.cleanup();

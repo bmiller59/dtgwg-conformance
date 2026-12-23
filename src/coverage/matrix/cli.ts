@@ -49,7 +49,7 @@ const { matrix, roles, participation, vtiRoles, vtiParticipation } = buildAll({
   suiteRoot, kwRoot, vtiRoot,
   inputs: {
     "task force repository (origin/main)": head(resolve(tf), base),
-    "keyring-wallet": head(kwRoot),
+    "openvti-keyring": head(kwRoot),
     ["verifiable-trust-infrastructure (upstream main)"]: arg("vti-rev") ?? head(vtiRoot),
   },
   generated: new Date().toISOString().slice(0, 10),
@@ -62,9 +62,9 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "matrix.json"), JSON.stringify(matrix, null, 2) + "\n");
 writeFileSync(join(out, "README.md"), renderReadme(matrix));
 if (roles.length > 0) {
-  const kwInputs = { "keyring-wallet": matrix.inputs["keyring-wallet"] as string, "task force repository (origin/main)": matrix.inputs["task force repository (origin/main)"] as string };
-  const runInfo = Object.fromEntries(matrix.platforms.filter((p) => p.id.startsWith("keyring-wallet")).map((p) => [p.label, p.note.split("; ").pop() as string]));
-  writeFileSync(join(out, "kw-roles.json"), JSON.stringify({ format: "tt-kw-roles/0.1", generated: matrix.generated, inputs: kwInputs, about: "The keyring-wallet's role per focus slug with the evidence (decision D301). Derived by `npm run coverage-matrix` from the wallet source (comments stripped) and results/coverage/kw-role-rules.json; a rule-based role is judgement and carries its reason.", rows: roles }, null, 1) + "\n");
+  const kwInputs = { "openvti-keyring": matrix.inputs["openvti-keyring"] as string, "task force repository (origin/main)": matrix.inputs["task force repository (origin/main)"] as string };
+  const runInfo = Object.fromEntries(matrix.platforms.filter((p) => p.id.startsWith("openvti-keyring")).map((p) => [p.label, p.note.split("; ").pop() as string]));
+  writeFileSync(join(out, "kw-roles.json"), JSON.stringify({ format: "tt-kw-roles/0.1", generated: matrix.generated, inputs: kwInputs, about: "The openvti-keyring's role per focus slug with the evidence (decision D301). Derived by `npm run coverage-matrix` from the wallet source (comments stripped) and results/coverage/kw-role-rules.json; a rule-based role is judgement and carries its reason.", rows: roles }, null, 1) + "\n");
   writeFileSync(join(out, "kw-participation.json"), JSON.stringify({ format: "tt-kw-participation/0.1", generated: matrix.generated, inputs: kwInputs, rows: participation }, null, 1) + "\n");
   writeFileSync(join(out, "kw-participation.md"), renderParticipation(participation, { inputs: kwInputs, generated: matrix.generated, runInfo }));
 }

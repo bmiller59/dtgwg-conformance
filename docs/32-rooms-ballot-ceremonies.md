@@ -2,7 +2,7 @@
 
 > **Status: draft proposal.** This is a draft proposal for discussion and review by the DTGWG (Trust over IP Decentralized Trust Graph Working Group). It is not an adopted or endorsed standard or test suite.
 
-This page describes two ceremony groups run between a member's phone (keyring-wallet) and VTI services: `FC-RMS`, joining and using a community's room (the community and room host, and the member's agent as key holder), and `FC-BAL`, casting a ballot with the election's ballot box. It follows [docs/31](31-persona-rooms-elections-ceremonies.md), which recorded why both were not built, and uses the scenario format and runner of [docs/25](25-ceremony-scenarios.md) and the pair pattern of [docs/26](26-paired-ceremonies.md).
+This page describes two ceremony groups run between a member's phone (openvti-keyring) and VTI services: `FC-RMS`, joining and using a community's room (the community and room host, and the member's agent as key holder), and `FC-BAL`, casting a ballot with the election's ballot box. It follows [docs/31](31-persona-rooms-elections-ceremonies.md), which recorded why both were not built, and uses the scenario format and runner of [docs/25](25-ceremony-scenarios.md) and the pair pattern of [docs/26](26-paired-ceremonies.md).
 
 ## 1. What a run shows, and what it does not
 
@@ -12,9 +12,9 @@ This page describes two ceremony groups run between a member's phone (keyring-wa
 
 ## 2. Ballot cast (group FC-BAL, 14 scenarios)
 
-A voter's client (keyring-wallet, `K`) sends the cast its agent built (`voting/ballot/cast` 0.1) to the election's ballot box (VTI's `vti-voting-service`, `B`) over the box's HTTPS door and keeps the receipt. Channel `proposed`, advisory, outside every count.
+A voter's client (openvti-keyring, `K`) sends the cast its agent built (`voting/ballot/cast` 0.1) to the election's ballot box (VTI's `vti-voting-service`, `B`) over the box's HTTPS door and keeps the receipt. Channel `proposed`, advisory, outside every count.
 
-**Does keyring-wallet send the cast in its own code? Yes.** The wallet's poll service builds nothing itself (the member's agent holds the voter key and builds the cast with `vta/pcs/vote`), stores the built cast, and `postCast` (`polls/ballotBox.ts`) sends it unchanged to the ballot box named in the manifest, on its own connection with no session, then believes the answer only once it is the ballot box's (signed by it, threaded to this cast, addressed to the cast's one-time key, for this poll). The wallet checks the recipient before sending, so a cast addressed to another ballot box is never sent. No VTC handler serves the type (docs/31 section 6): the ballot box does.
+**Does openvti-keyring send the cast in its own code? Yes.** The wallet's poll service builds nothing itself (the member's agent holds the voter key and builds the cast with `vta/pcs/vote`), stores the built cast, and `postCast` (`polls/ballotBox.ts`) sends it unchanged to the ballot box named in the manifest, on its own connection with no session, then believes the answer only once it is the ballot box's (signed by it, threaded to this cast, addressed to the cast's one-time key, for this poll). The wallet checks the recipient before sending, so a cast addressed to another ballot box is never sent. No VTC handler serves the type (docs/31 section 6): the ballot box does.
 
 What the group runs: the wallet's own `postCast` with the cast taken from a source the scenario names. What it does not run: the wallet's poll service end to end (register, ticket, accept, vote and receipt through the agent), election creation through the community's `vtc/elections/create`, ticket issuance by a community's registrar. Those are class D stand-ins: the cast is built by the platform's own voting library (`vti-voting`'s `Voter` and `Registrar`, in the ballot host) or, for the oracle, by a modelled attestation (a keyed digest over the election class, the ballot and the tag: the checks and their order are modelled, the zero-knowledge proof is not).
 
@@ -146,4 +146,4 @@ node --experimental-strip-types src/ceremony/cli.ts --participant K=reference-ro
 node --experimental-strip-types src/ceremony/cli.ts --participant K=reference-ballot-voter --participant B=reference-ballot-box --scenario FC-BAL-001 --out <dir>
 ```
 
-For the platforms the wallet is `stdio:KW_CEREMONY=on KW_ROOT=<keyring-wallet checkout> ... src/adapters/keyring-wallet/launcher.ts`, the community `stdio:VTC_HOST_ROOMS=<context> VTI_VTC_CEREMONY=1 VTI_VTC_BIN=<host> ... src/adapters/vti/launcher.ts`, the agent `stdio:VTI_ROOT=<VTI checkout> VTI_INPROCESS_BIN=<host> VTI_INPROCESS_CEREMONY=1 VTI_ACTOR_ROLE=admin ... src/adapters/vti-inprocess/launcher.ts`. One runner invocation per row with `--reuse`, under `nice -n 10`.
+For the platforms the wallet is `stdio:KW_CEREMONY=on KW_ROOT=<openvti-keyring checkout> ... src/adapters/openvti-keyring/launcher.ts`, the community `stdio:VTC_HOST_ROOMS=<context> VTI_VTC_CEREMONY=1 VTI_VTC_BIN=<host> ... src/adapters/vti/launcher.ts`, the agent `stdio:VTI_ROOT=<VTI checkout> VTI_INPROCESS_BIN=<host> VTI_INPROCESS_CEREMONY=1 VTI_ACTOR_ROLE=admin ... src/adapters/vti-inprocess/launcher.ts`. One runner invocation per row with `--reuse`, under `nice -n 10`.

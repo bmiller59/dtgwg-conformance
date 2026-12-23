@@ -32,8 +32,8 @@ test("every snapshot page names one and the same run set (and it is the results 
   if (HAVE_RUNS) assert.deepEqual([...sets], [runSetId(RESULTS)]);
 });
 
-test("the keyring-wallet task scope reads the hand list and the named-types file, one entry per task", () => {
-  const tasks = scopeTasks(root, "keyring-wallet").map((t) => t.task);
+test("the openvti-keyring task scope reads the hand list and the named-types file, one entry per task", () => {
+  const tasks = scopeTasks(root, "openvti-keyring").map((t) => t.task);
   assert.ok(tasks.includes("trust-task-error") && tasks.includes("vtc/members/vmc"), "hand list and named-types file are both read");
   assert.equal(new Set(tasks).size, tasks.length);
   assert.ok(tasks.every((t) => !/\/\d+(\.\d+)*$/.test(t)), "versions are stripped");
@@ -42,7 +42,7 @@ test("the keyring-wallet task scope reads the hand list and the named-types file
 test("the estimated coverage block gives both definitions, keeps truststackers separate, and never counts a SKIP", NEEDS_RUNS, () => {
   const model = buildModel(root, RESULTS);
   const t = estimatedCoverage(root, model, "");
-  assert.match(t, /\(1\) Share of the trust tasks keyring-wallet uses/);
+  assert.match(t, /\(1\) Share of the trust tasks openvti-keyring uses/);
   assert.match(t, /\(2\) Share of the suite's core and 2L checks/);
   assert.match(t, /\| truststackers \(original\) \| \*\*0\*\* \(not reachable\)/);
   assert.doesNotMatch(t, /\| truststackers \|/);
@@ -60,7 +60,7 @@ test("blocks are replaced between their markers only", () => {
 test("the status table lists platforms in the required order, and never blends truststackers", NEEDS_RUNS, () => {
   const t = statusTable(buildModel(root, RESULTS), "");
   const at = (s: string): number => t.indexOf(`| ${s} |`);
-  const order = ["VTI", "keyring-wallet", "truststackers (original)"].map(at);
+  const order = ["VTI", "openvti-keyring", "truststackers (original)"].map(at);
   for (const i of order) assert.ok(i >= 0);
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.doesNotMatch(t, /\| truststackers \|/);
@@ -91,7 +91,7 @@ test("AT-A-GLANCE lists platforms in the required order and never says alphabeti
   assert.doesNotMatch(md, /alphabetical/i);
   assert.match(md, /## Conformance measured vs interoperation demonstrated/);
   const grid = md.slice(md.indexOf("## Status grid"));
-  const at = ["| VTI |", "| keyring-wallet |", "| truststackers (original) |"].map((s) => grid.indexOf(s));
+  const at = ["| VTI |", "| openvti-keyring |", "| truststackers (original) |"].map((s) => grid.indexOf(s));
   for (const i of at) assert.ok(i >= 0);
   assert.deepEqual([...at].sort((a, b) => a - b), at);
 });

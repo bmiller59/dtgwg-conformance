@@ -38,7 +38,7 @@ The suite's reading of these ideas is its own; crediting a contribution does not
 ## Other sources the suite uses
 
 - The Trust Tasks framework and task specifications, and the task-force conformance fixtures reused unchanged under `vectors/imported/` (see `vectors/imported/PROVENANCE.json` and the licence note in `NOTICE`).
-- The implementations the suite is measured against: VTI (verifiable-trust-infrastructure) and keyring-wallet, and truststackers, which the suite cannot yet reach. Their maintainers' work is what the suite exists to help; the results are offered to them in that spirit.
+- The implementations the suite is measured against: VTI (verifiable-trust-infrastructure) and openvti-keyring, and truststackers, which the suite cannot yet reach. Their maintainers' work is what the suite exists to help; the results are offered to them in that spirit.
 - The `@openvtc/trust-tasks` runtime (Apache-2.0), on which the reference adapter is built.
 
 ## Contributors

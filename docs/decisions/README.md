@@ -16,7 +16,7 @@ This folder states the rules the suite follows, grouped by topic: what the rule 
 | [Constraints, governance and process](01-constraints-and-process.md) | Standing constraints, project governance, scope, suite mechanics and the authority order. |
 | [Specifications, tiers and channels](02-specs-tiers-and-channels.md) | Tiers and advisories, specification sources and channels, the latest-versions focus, task-force alignment and pins. |
 | [Vectors and coverage](03-vectors-and-coverage.md) | Coverage families, uncovered families, vector completeness, gaps, older sets, witness vectors and registry promotion. |
-| [Ceremonies, governance and exceptions](04-ceremonies-governance-and-exceptions.md) | Governance in vectors, holds and ceremonies, SKIP classes, exceptions, the keyring-wallet to VTI ceremony set, bindings, interoperability wording, rooms and ballots, wallet driver legs. |
+| [Ceremonies, governance and exceptions](04-ceremonies-governance-and-exceptions.md) | Governance in vectors, holds and ceremonies, SKIP classes, exceptions, the openvti-keyring to VTI ceremony set, bindings, interoperability wording, rooms and ballots, wallet driver legs. |
 | [Application profiles roadmap](05-application-profiles-roadmap.md) | Roadmap decisions RD1 to RD7 on the application profiles. |
 | [Runs, results and integration decisions](06-runs-and-results.md) | Platform rows, run records, reach and roles, live rows, integration passes, roll-up inputs and release-candidate decisions. |
 
