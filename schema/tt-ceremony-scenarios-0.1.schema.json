@@ -71,13 +71,15 @@
       "properties": {
         "at": { "type": "string" },
         "thread": { "type": "string" },
+        "clarify": { "type": "string", "minLength": 1, "description": "A CLARIFY row: if this check fails and nothing else does, the scenario ends clarify with this note, not failed." },
         "ceremony": { "$ref": "#/$defs/state" },
-        "received": { "type": "object", "properties": { "type": { "type": "string" }, "from": { "type": "string" }, "count": { "type": "integer" }, "code": { "type": "string" } } },
+        "received": { "type": "object", "properties": { "type": { "type": "string" }, "from": { "type": "string" }, "count": { "type": "integer" }, "code": { "type": "string" }, "difference": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Codes among those code lists that pass as a labelled difference, recorded in the result." } } },
         "stored": { "type": "object", "required": ["kind", "count"] },
         "receiptMatches": { "type": "object", "required": ["step"] },
         "reply": { "type": "object", "properties": { "code": { "type": "string" }, "type": { "type": "string" }, "status": { "type": "integer" } } }
       }
     },
-    "result-status": { "enum": ["completed", "ended-as-specified", "failed", "inconclusive", "incomplete", "skipped"] }
+    "result-status": { "enum": ["completed", "ended-as-specified", "failed", "inconclusive", "incomplete", "skipped", "clarify"], "description": "clarify: the scenario marks a check CLARIFY (the specification leaves it unsettled), that check did not hold and nothing else failed; a labelled difference, never a failure and never a pass." },
+    "result-agreement": { "enum": ["agree", "CLARIFY", "differ"], "description": "Agreement on what ran, recorded in a result only for a scenario that opts in (a check with clarify, or received.difference)." }
   }
 }

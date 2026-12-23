@@ -154,7 +154,7 @@ export function statesFor(items: ScopeItem[], outcomes: Outcome[], checkKeys: Se
   return new Map(items.map((it) => [it.key, itemState(it, by.get(it.key) ?? [], checkKeys.has(it.key))]));
 }
 
-export interface CeremonyTally { scenarios: number; completed: number; asSpecified: number; failed: number; incomplete: number; inconclusive: number; skipped: number }
+export interface CeremonyTally { scenarios: number; completed: number; asSpecified: number; failed: number; incomplete: number; inconclusive: number; skipped: number; /** Scenarios that ended `clarify` (a labelled difference the specification leaves unsettled): ran, not completed, not failed; absent in a tally of older records. */ clarify?: number }
 export const emptyTally = (): CeremonyTally => ({ scenarios: 0, completed: 0, asSpecified: 0, failed: 0, incomplete: 0, inconclusive: 0, skipped: 0 });
 export function addTally(t: CeremonyTally, status: string): void {
   t.scenarios++;
@@ -164,6 +164,7 @@ export function addTally(t: CeremonyTally, status: string): void {
   else if (status === "incomplete") t.incomplete++;
   else if (status === "inconclusive") t.inconclusive++;
   else if (status === "skipped") t.skipped++;
+  else if (status === "clarify") t.clarify = (t.clarify ?? 0) + 1;
   else throw new Error(`unknown scenario status ${status}`);
 }
 /** Ceremony completion: (completed + ended as specified) over the scenarios that ran (skipped are outside the denominator, shown apart). */
@@ -178,7 +179,7 @@ export const pct = (x: number | null): string => (x === null ? "n/a" : `${Math.r
 export function ceremonyPhrase(v: CeremonyView | null, kind: string): string {
   if (v === null) return "";
   const ran = (t: CeremonyTally): number => t.scenarios - t.skipped;
-  const say = (t: CeremonyTally, who: string): string => `ceremonies ${who}: ${pct(completion(t))} completed or ended as specified (${t.completed + t.asSpecified} of ${ran(t)} scenarios run${t.skipped > 0 ? `, ${t.skipped} skipped` : ""}; ran together, never counted as conformance)`;
+  const say = (t: CeremonyTally, who: string): string => `ceremonies ${who}: ${pct(completion(t))} completed or ended as specified (${t.completed + t.asSpecified} of ${ran(t)} scenarios run${(t.clarify ?? 0) > 0 ? `, ${t.clarify} ended CLARIFY, a labelled difference, not counted as completed` : ""}${t.skipped > 0 ? `, ${t.skipped} skipped` : ""}; ran together, never counted as conformance)`;
   if (kind === "platform" && ran(v.originalPartner) > 0) return ` ${say(v.originalPartner, "with a platform partner")}.`;
   if (kind !== "platform" && ran(v.originalPartner) > 0) {
     return ` ${say(v.anyPlatformPartner, "with platform partners")}.`;
@@ -404,13 +405,14 @@ export function combineScenarios(rows: CeremonyRow[]): Map<string, string> {
     if (ran.length === 0) { out.set(id, "skipped"); continue; }
     const worst = bad.find((b) => ran.includes(b));
     if (worst !== undefined) { out.set(id, worst); continue; }
+    if (ran.includes("clarify")) { out.set(id, "clarify"); continue; }
     out.set(id, ran.includes("completed") ? "completed" : "ended-as-specified");
   }
   return out;
 }
 
 export interface CeremonyView { anyPlatformPartner: CeremonyTally; originalPartner: CeremonyTally; referencePartner: CeremonyTally; partners: Record<string, CeremonyTally>; groups: Record<string, CeremonyTally> }
-const sumTally = (m: Map<string, CeremonyTally>): CeremonyTally => { const t = emptyTally(); for (const x of m.values()) for (const k of Object.keys(t) as (keyof CeremonyTally)[]) t[k] += x[k]; return t; };
+const sumTally = (m: Map<string, CeremonyTally>): CeremonyTally => { const t = emptyTally(); for (const x of m.values()) for (const k of Object.keys(x) as (keyof CeremonyTally)[]) t[k] = (t[k] ?? 0) + (x[k] ?? 0); return t; };
 
 /** Ceremony outcomes for one component, by kind of partner (never summed with conformance, never summed across partner kinds). */
 export function ceremonyFor(component: string, rows: CeremonyRow[]): CeremonyView {

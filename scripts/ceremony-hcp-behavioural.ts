@@ -3,7 +3,7 @@
 // request and response cannot show, each cited to its census row and spec line. Imported by scripts/generate-ceremony-scenarios.ts, which writes
 // vectors/bh-hcp/bh-hcp.json (its own folder and manifest, like vectors/hcp-emit). The scenarios ride the ceremony runner (a Context Client `C`, the Management Client
 // `K`, a provider `P`) because the provider has to be driven through a grant first; what a run of one comes to is a scenario outcome (ended-as-specified, completed,
-// failed, skipped), never a conformance count and never a PASS total.
+// clarify, failed, skipped), never a conformance count and never a PASS total.
 import type { Check, Scenario, ScenarioFile, ScenarioStep } from "../src/ceremony/scenario.ts";
 import { SCENARIO_FORMAT } from "../src/ceremony/scenario.ts";
 import { hcpSource } from "../src/hcp/source.ts";
@@ -32,7 +32,7 @@ const UNKNOWN_THREAD = "urn:uuid:5f0e4c1a-8b2d-4e6f-9a3c-7d1b2e4f6afe";
 
 export const err = (code: string, thread: string, at = "C"): Check => ({ at, thread, received: { type: ERR, code, count: 1 } });
 /** The refusal the specification gives, or `permissionDenied` from a host access gate that refuses a sender it does not admit before the task runs: the second is a labelled difference (docs/42 section 4), not a failure. */
-export const errOrGate = (code: string, thread: string, at = "C"): Check => err(`${code}|permissionDenied`, thread, at);
+export const errOrGate = (code: string, thread: string, at = "C"): Check => { const c = err(`${code}|permissionDenied`, thread, at); return { ...c, received: { ...c.received!, difference: ["permissionDenied"] } }; };
 export const got = (type: string, thread: string, at = "C", count = 1): Check => ({ at, thread, received: { type, count } });
 /** One document a participant builds and sends to the provider, with the checks on what comes back. */
 export const act = (id: string, source: ScenarioStep["source"], by: "C" | "K", kind: string, capture: string, args: Record<string, unknown>, expect: Check[], thread?: string): ScenarioStep =>
