@@ -184,6 +184,8 @@ const s74 = scenario(74, {
   terminal: "completed", reads: ["K"],
   completion: completed("a4", "K", pl("K", "a2", `${AR}#response`, "events.0", { present: true }), agree(ARR("a1"), ARR("a2"), "events.0.eventId"), pl("K", "a3", `${AR}#response`, "events", { length: 0 }), pl("K", "a4", `${AR}#response`, "events", { length: 0 })),
 });
+const CLARIFY_188 = "the text does not say whether an exact-equal bound is compared with the reported (whole-second) timestamp or the instant the event happened; an empty range from a provider that reports whole seconds and compares the finer instant is a labelled difference (draft spec question 13)";
+const clarifyCheck = (c: Check): Check => ({ ...c, clarify: CLARIFY_188 });
 /** The exact-equal range, apart from BH-HCP-074 because the text does not say which value a bound is compared with (the event's reported, whole-second timestamp or the instant it happened). */
 export const s188 = scenario(188, {
   doc: "44", census: "ARD-02", title: "a range whose from and to are both exactly one event's reported timestamp holds that event (CLARIFY: whether a bound is compared with the reported timestamp or the instant the event happened)",
@@ -192,7 +194,7 @@ export const s188 = scenario(188, {
   source: sAR, requires: needs(AR),
   steps: [...readGranted, auditOk("audit", "a1"), auditOk("audit-at-timestamp", "a2", { from: REPORTED(), to: REPORTED() })],
   terminal: "completed", reads: ["K"],
-  completion: completed("a2", "K", pl("K", "a2", `${AR}#response`, "events.0", { present: true }), agree(ARR("a1"), ARR("a2"), "events.0.eventId")),
+  completion: completed("a2", "K", clarifyCheck(pl("K", "a2", `${AR}#response`, "events.0", { present: true })), clarifyCheck(agree(ARR("a1"), ARR("a2"), "events.0.eventId"))),
 });
 const s75 = scenario(75, {
   doc: "44", census: "X-10, EQ-07", title: "a query re-delivered unchanged is answered with its original answer and appends no second context.read event",

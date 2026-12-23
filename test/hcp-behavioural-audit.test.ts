@@ -49,8 +49,10 @@ describe("BH-HCP tranche 3: the audit, summary, read-back and discovery scenario
     assert.ok(s.spec.some((x) => x.startsWith("CLARIFY (unsettled)")));
     assert.deepEqual(Object.keys(HCP_BEHAVIOURAL_WATCH_T8), ["BH-HCP-188"]);
     const line = s.spec.find((x) => x.startsWith("Oracle mutants"))!;
-    for (const m of HCP_BEHAVIOURAL_WATCH_T8["BH-HCP-188"]!) { assert.ok(line.includes(m)); assert.equal((await playOracle([m], ["BH-HCP-188"], bhFiles)).run.results[0]!.status, "failed", m); }
-    assert.ok(["completed", "ended-as-specified"].includes((await playOracle([], ["BH-HCP-188"], bhFiles)).run.results[0]!.status));
+    for (const m of HCP_BEHAVIOURAL_WATCH_T8["BH-HCP-188"]!) { assert.ok(line.includes(m)); const r = (await playOracle([m], ["BH-HCP-188"], bhFiles)).run.results[0]!; assert.equal(r.status, "clarify", m); assert.equal(r.agreement, "CLARIFY", m); }
+    const agreed = (await playOracle([], ["BH-HCP-188"], bhFiles)).run.results[0]!;
+    assert.equal(agreed.status, "completed");
+    assert.equal(agreed.agreement, "agree");
   });
   it("every tranche 3 mutant is caught by a scenario except the ones that need a second client or a clock (the model probes of test/hcp-audit.test.ts catch each on a single request as well)", () => {
     const watched = new Set([...Object.values(HCP_BEHAVIOURAL_WATCH_T3).flat(), ...Object.values(HCP_BEHAVIOURAL_WATCH_T8).flat()]);

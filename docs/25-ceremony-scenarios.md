@@ -46,6 +46,9 @@ A scenario has:
 | `inconclusive` | A participant's state cannot be read (it answers `unknown`), or two participants share one identity |
 | `incomplete` | The deadline passed, or no terminal state was reached |
 | `skipped` | A slot is unbound, a capability or role is not offered, or the scenario needs a live carrier |
+| `clarify` | Only for a scenario that marks a check `clarify` (a rule the specification leaves unsettled): that check did not hold and nothing else failed. It ran, it is a labelled difference, and it is neither a pass nor a failure |
+
+A scenario opts in to the agreement reading in one of two ways, and no other scenario carries it. A check with `clarify: <note>` is a CLARIFY row: an agreeing platform passes it, a platform that differs ends `clarify` with the note as the reason. A `received` check with `difference: [<code>, ...]` (codes its `code` also lists) accepts that code as a labelled difference: the scenario still ends `completed` or `ended-as-specified`, and the result records the difference. A result of an opted-in scenario then carries `agreement` (`agree`, `CLARIFY` or `differ`, the categories of "agreement on what ran", [reading results](reading-results.md)) and, where it is `CLARIFY`, `differences` (each as `<step>: <note>`). `differ` means a check not marked `clarify` failed. A skipped, inconclusive or incomplete run carries no agreement. The counts and rollup tables show a `clarify` column and a labelled-differences column only when a record has one, and `clarify` scenarios are not in the "completed or ended as specified" figure.
 
 None of these is a conformance verdict. A rerun is a new run, never a retry to turn `failed` into `completed`.
 

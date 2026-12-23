@@ -44,7 +44,7 @@ const ok = (slug: string, cap: string, by: "C" | "K" = "K", v?: string): Check =
 const denied = (cap: string, by: "C" | "K" = "K"): Check => err("permissionDenied", cap, by);
 const code = (slug: string, local: string, cap: string, by: "C" | "K" = "K"): Check => err(`hcp/${slug}:${local}`, cap, by);
 /** The task's own refusal, or `permissionDenied` from the host's access gate when it refuses a sender it does not admit before the task runs: the second is a labelled difference (docs/46 section 4), not a failure. */
-const codeOrGate = (slug: string, local: string, cap: string, by: "C" | "K" = "K"): Check => err(`hcp/${slug}:${local}|permissionDenied`, cap, by);
+const codeOrGate = (slug: string, local: string, cap: string, by: "C" | "K" = "K"): Check => { const c = err(`hcp/${slug}:${local}|permissionDenied`, cap, by); return { ...c, received: { ...c.received!, difference: ["permissionDenied"] } }; };
 const oneOfCodes = (cap: string, ...codes: string[]): Check => pl("K", cap, ERR, "code", { oneOf: codes });
 const BUNDLE = (thread = "x", slug = "export/initiate", member = "descriptor.bundleId") => ({ $received: { at: "K", type: R(slug), thread, member } });
 const BUNDLE_I = (thread = "u") => BUNDLE(thread, "import/initiate", "bundleId");

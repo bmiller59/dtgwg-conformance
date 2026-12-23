@@ -9,7 +9,7 @@ import { base58Decode } from "../crypto/base58.ts";
 import { digestMultibase } from "../crypto/digest.ts";
 import { arrayIncludes, readPath } from "./path.ts";
 import { TERMINAL_STATES } from "./scenario.ts";
-import type { Check, ReceivedRef, Scenario, ScenarioFile, ScenarioStatus, ScenarioStep } from "./scenario.ts";
+import type { Agreement, Check, ReceivedRef, Scenario, ScenarioFile, ScenarioStatus, ScenarioStep } from "./scenario.ts";
 
 export interface TranscriptEntry {
   seq: number;
@@ -24,7 +24,8 @@ export interface TranscriptEntry {
   sha256: string;
   bytes: string;
 }
-export interface StepResult { id: string; ok: boolean; detail: string }
+/** `clarify`: the note of a failed check that the scenario marked CLARIFY; `difference`: the labelled-difference codes a passing check saw (docs/25). Both are absent on every other result. */
+export interface StepResult { id: string; ok: boolean; detail: string; clarify?: string; difference?: string }
 export interface ScenarioResult {
   id: string;
   title: string;
@@ -36,6 +37,10 @@ export interface ScenarioResult {
   participants: Record<string, { adapter: string; vid: string; role: string; states: CeremonyState | null; /** The labelled mode the participant ran in, when it declares one (the witness oracle's `mint-on-verified`). */ mode?: string }>;
   steps: StepResult[];
   assertions: StepResult[];
+  /** Only on a scenario that opts in (a clarify check or a difference code): agree, CLARIFY or differ. Absent otherwise, so a run of any other scenario reads as before. */
+  agreement?: Agreement;
+  /** Only with `agreement`: each labelled difference seen, as `<step>: <note>`. */
+  differences?: string[];
   /** The label the result may carry, and no other: what ran, between whom, over what, when. */
   label: string;
   evidence: "complete-ceremony";
@@ -59,6 +64,19 @@ const label = (specs: Record<string, string>, today: string, carrier: string = R
 export function carrierOf(modes: (string | undefined)[]): string {
   const wire = modes.filter((m): m is string => m !== undefined && m.startsWith("wire:"));
   return wire.length > 0 && wire.length === modes.length ? wire[0]! : RELAY_CARRIER;
+}
+
+const checksOf = (s: Scenario): Check[] => [...s.steps.flatMap((x) => x.expect ?? []), ...s.completion.assert];
+/** True when the scenario declares a CLARIFY check or a labelled-difference code: only such a scenario carries an agreement on its result. */
+export const optsIn = (s: Scenario): boolean => checksOf(s).some((c) => c.clarify !== undefined || c.received?.difference !== undefined);
+/** Agreement on what ran, for a scenario that opts in and whose checks were evaluated (a skipped, inconclusive or incomplete run, or an error that is no check, says nothing either way). */
+function agreementOf(s: Scenario, r: ScenarioResult): { agreement?: Agreement; differences?: string[] } {
+  if (!optsIn(s)) return {};
+  const seen = [...r.steps, ...r.assertions].flatMap((x) => (x.difference !== undefined ? [`${x.id.split(":")[0]}: accepted ${x.difference} as a labelled difference`] : x.clarify !== undefined && !x.ok ? [`${x.id.split(":")[0]}: ${x.clarify}`] : []));
+  if (r.status === "clarify" || ((r.status === "completed" || r.status === "ended-as-specified") && seen.length > 0)) return { agreement: "CLARIFY", differences: seen };
+  if (r.status === "completed" || r.status === "ended-as-specified") return { agreement: "agree" };
+  if (r.status === "failed" && r.failedStep !== null) return { agreement: "differ" };
+  return {};
 }
 
 /** The start of the message an adapter throws for a step its row cannot play (a stand-in or deployment limit, class D): the scenario is skipped with that reason, not failed. */
@@ -219,6 +237,11 @@ const thread = (ctx: Ctx, name: string | undefined, step: string): string => {
 };
 
 async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> {
+  const r = await evalCheckBody(ctx, c, step);
+  return !r.ok && c.clarify !== undefined ? { ...r, clarify: c.clarify } : r;
+}
+
+async function evalCheckBody(ctx: Ctx, c: Check, step: string): Promise<StepResult> {
   const id = `${step}: ${JSON.stringify(c)}`;
   const fail = (detail: string): StepResult => ({ id, ok: false, detail });
   if (c.receiptMatches !== undefined) {
@@ -303,6 +326,8 @@ async function evalCheck(ctx: Ctx, c: Check, step: string): Promise<StepResult> 
     const r = await at.a.observe({ query: "received", ...(q.anyThread === true ? {} : { threadId: th }), ...(types === undefined || types.length > 1 ? {} : { type: types[0]! }), ...(from === undefined ? {} : { from }) });
     const docs = (r.documents ?? []).filter((t) => types === undefined || types.length === 1 || types.includes(String((JSON.parse(t) as { type?: string }).type))).filter((t) => q.code === undefined || q.code.split("|").includes(String((JSON.parse(t) as { payload?: { code?: string } }).payload?.code)));
     const ok = q.atLeast !== undefined ? docs.length >= q.atLeast : q.count === undefined ? docs.length >= 1 : docs.length === q.count;
+    const seen = ok && q.difference !== undefined ? [...new Set(docs.map((t) => String((JSON.parse(t) as { payload?: { code?: string } }).payload?.code)).filter((x) => q.difference!.includes(x)))] : [];
+    if (seen.length > 0) return { id, ok: true, detail: `${c.at} received ${docs.length} (labelled difference: ${seen.join(", ")})`, difference: seen.join(", ") };
     return ok ? { id, ok: true, detail: `${c.at} received ${docs.length}` } : fail(`${c.at} received ${docs.length} matching document(s), expected ${q.atLeast !== undefined ? `at least ${q.atLeast}` : q.count === undefined ? "at least 1" : q.count}`);
   }
   const s = c.stored!;
@@ -470,7 +495,10 @@ async function readTerminal(ctx: Ctx): Promise<{ terminal: CeremonyState | null;
 async function runOne(file: ScenarioFile, s: Scenario, o: RunnerOptions, out: RunOutput): Promise<ScenarioResult> {
   const base = { id: s.id, title: s.title, evidence: "complete-ceremony" as const, countedAsConformance: false as const };
   let carrier = RELAY_CARRIER;
-  const res = (r: Pick<ScenarioResult, "status" | "terminal" | "reason" | "failedStep"> & Partial<ScenarioResult>): ScenarioResult => ({ participants: {}, steps: [], assertions: [], ...base, label: label(o.specs, o.today, carrier), ...r });
+  const res = (r: Pick<ScenarioResult, "status" | "terminal" | "reason" | "failedStep"> & Partial<ScenarioResult>): ScenarioResult => {
+    const out: ScenarioResult = { participants: {}, steps: [], assertions: [], ...base, label: label(o.specs, o.today, carrier), ...r };
+    return { ...out, ...agreementOf(s, out) };
+  };
   const slots = Object.keys(s.participants);
   const unbound = slots.filter((n) => o.specs[n] === undefined);
   if (unbound.length > 0) return res({ status: "skipped", terminal: null, reason: `participant(s) not bound: ${unbound.join(", ")}`, failedStep: null });
@@ -514,7 +542,7 @@ async function runOne(file: ScenarioFile, s: Scenario, o: RunnerOptions, out: Ru
         for (const c of step.expect ?? []) {
           const r = await evalCheck(ctx, c, step.id);
           steps.push(r);
-          if (!r.ok) throw new Stop("failed", step.id, r.detail);
+          if (!r.ok) throw new Stop(r.clarify === undefined ? "failed" : "clarify", step.id, r.clarify === undefined ? r.detail : `${r.detail} (CLARIFY: ${r.clarify})`);
         }
         steps.push({ id: step.id, ok: true, detail: "done" });
       } catch (e) {
@@ -535,7 +563,9 @@ async function runOne(file: ScenarioFile, s: Scenario, o: RunnerOptions, out: Ru
     }
     if (!(s.allowedTerminals as string[]).includes(t.terminal)) return res({ status: "failed", terminal: t.terminal, reason: `terminal state ${t.terminal} is not one of ${s.allowedTerminals.join(", ")}`, failedStep: null, participants: parts, steps });
     for (const c of s.completion.assert) assertions.push(await evalCheck(ctx, c, "completion"));
-    const bad = assertions.find((a) => !a.ok);
+    const failedChecks = assertions.filter((a) => !a.ok), hard = failedChecks.find((a) => a.clarify === undefined), soft = failedChecks.find((a) => a.clarify !== undefined);
+    if (hard === undefined && soft !== undefined) return res({ status: "clarify", terminal: t.terminal, reason: `${soft.detail} (CLARIFY: ${soft.clarify})`, failedStep: "completion", participants: parts, steps, assertions });
+    const bad = hard;
     if (bad !== undefined) return res({ status: "failed", terminal: t.terminal, reason: bad.detail, failedStep: "completion", participants: parts, steps, assertions });
     return res({ status: t.terminal === "completed" ? "completed" : "ended-as-specified", terminal: t.terminal, reason: "", failedStep: null, participants: parts, steps, assertions });
   } catch (e) {

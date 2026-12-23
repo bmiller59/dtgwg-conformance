@@ -15,6 +15,8 @@ How to read what a run of the suite prints and writes, and what a figure may and
 
 **Not measured** and **not applicable** are different. Not applicable means the platform does not offer the task or feature, so there is nothing to test. Not measured means the thing matters but the suite has no vector for it, as with the user-perceived degree of interoperability, which is assessed by evidence, not vectors ([docs/12](12-interoperability-interworking-meta-layer.md)).
 
+A ceremony scenario result ([docs/25](25-ceremony-scenarios.md)) uses its own words: `clarify` is a scenario whose CLARIFY check did not hold, and a scenario that accepts a labelled difference records it in the result while it keeps the status it would otherwise end with. Both read as "agreement on what ran: CLARIFY", never as a failure and never as a pass.
+
 In the quick start, the 3 SKIP are vectors that need a capability the reference adapter does not declare, and the 68 CLARIFY rest on open points in the specifications.
 
 ## Reach, channels and tiers

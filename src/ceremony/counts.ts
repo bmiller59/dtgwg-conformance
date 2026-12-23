@@ -23,9 +23,11 @@ export function countStatuses(f: ResultFile): Counts {
 
 /** One markdown row per file: the columns are the statuses in the suite's own order. */
 export function markdownTable(rows: { label: string; counts: Counts }[]): string {
-  const head = `| Run | ${SCENARIO_STATUSES.join(" | ")} | total |`;
-  const sep = `|---|${SCENARIO_STATUSES.map(() => "---").join("|")}|---|`;
-  return [head, sep, ...rows.map((r) => `| ${r.label} | ${SCENARIO_STATUSES.map((s) => r.counts[s]).join(" | ")} | ${r.counts.total} |`)].join("\n");
+  // the clarify column appears only when a run has one, so a run without a CLARIFY scenario reads as before
+  const cols = SCENARIO_STATUSES.filter((s) => s !== "clarify" || rows.some((r) => r.counts.clarify > 0));
+  const head = `| Run | ${cols.join(" | ")} | total |`;
+  const sep = `|---|${cols.map(() => "---").join("|")}|---|`;
+  return [head, sep, ...rows.map((r) => `| ${r.label} | ${cols.map((s) => r.counts[s]).join(" | ")} | ${r.counts.total} |`)].join("\n");
 }
 
 function files(path: string): string[] {

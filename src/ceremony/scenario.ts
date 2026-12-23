@@ -21,9 +21,15 @@ export type CarrierMode = (typeof CARRIER_MODES)[number];
 /** The states a scenario may name as its end (the others, `open`, `held` and `unknown`, are readings along the way). */
 export const TERMINAL_STATES = ["completed", "declined", "refused", "expired", "aborted"] as const satisfies readonly CeremonyState[];
 export type TerminalState = (typeof TERMINAL_STATES)[number];
-/** What a run of one scenario came to. None of these is a conformance verdict. */
-export const SCENARIO_STATUSES = ["completed", "ended-as-specified", "failed", "inconclusive", "incomplete", "skipped"] as const;
+/**
+ * What a run of one scenario came to. None of these is a conformance verdict. `clarify` is used only by a scenario that opts in by marking a check `clarify`
+ * (docs/25): the marked check did not hold and everything else did, so the result is a labelled difference the specification leaves unsettled, not a failure.
+ */
+export const SCENARIO_STATUSES = ["completed", "ended-as-specified", "failed", "inconclusive", "incomplete", "skipped", "clarify"] as const;
 export type ScenarioStatus = (typeof SCENARIO_STATUSES)[number];
+/** Agreement on what ran, recorded only on a scenario that opts in (a `clarify` check or a `received.difference` code): agree, CLARIFY (a labelled difference), differ (a check failed). */
+export const AGREEMENTS = ["agree", "CLARIFY", "differ"] as const;
+export type Agreement = (typeof AGREEMENTS)[number];
 export const MAX_WITHIN_MS = 60_000;
 export const MAX_DEADLINE_MS = 600_000;
 
@@ -67,10 +73,12 @@ export interface ReceivedRef { at: string; type: string; thread?: string; member
 export interface Check {
   at?: string;
   thread?: string;
+  /** A CLARIFY row: the specification leaves what this check asserts unsettled. The check still runs and an agreeing platform passes it; if it fails (and nothing else does) the scenario ends `clarify` with this note, never `failed`. */
+  clarify?: string;
   /** The participant's reading of the thread. */
   ceremony?: CeremonyState;
   /** Documents that reached the participant: `count` is exact, otherwise at least one. `code` matches `/payload/code` of the document. */
-  received?: { type?: string; from?: string; count?: number; /** At least this many (docs/47: a notice retried until acknowledged); not with count. */ atLeast?: number; code?: string; /** Count over every thread of the participant, not one captured thread (a notice opens a thread of its own). */ anyThread?: boolean };
+  received?: { type?: string; from?: string; count?: number; /** At least this many (docs/47: a notice retried until acknowledged); not with count. */ atLeast?: number; code?: string; /** Count over every thread of the participant, not one captured thread (a notice opens a thread of its own). */ anyThread?: boolean; /** Codes among those `code` lists that are accepted as a labelled difference: the check passes, and the scenario stays `completed` (or ended as specified) with the difference recorded in its result. */ difference?: string[] };
   /** The participant's stored count of a kind. */
   stored?: { kind: string; count: number };
   /** The recipient's answer to the newest `replay` of this step (`code` may list alternatives joined with `|`; `type` is the answer's type; `status` the transport status). */
@@ -161,6 +169,11 @@ function checkProblems(c: unknown, path: string, who: Set<string>, stepIds: Set<
   if (kinds.length !== 1) out.push(`${path}: exactly one of ceremony, received, stored, receiptMatches, reply, agree, payload, transfer (got ${kinds.join(", ") || "none"})`);
   if (c.at !== undefined && !who.has(String(c.at))) out.push(`${path}.at: ${String(c.at)} is not a participant`);
   if (c.at === undefined && c.receiptMatches === undefined && c.reply === undefined && c.agree === undefined) out.push(`${path}: at is required`);
+  if (c.clarify !== undefined && (typeof c.clarify !== "string" || c.clarify.length === 0)) out.push(`${path}.clarify: a non-empty note`);
+  if (isObj(c.received) && c.received.difference !== undefined) {
+    const d = c.received.difference, alts = typeof c.received.code === "string" ? c.received.code.split("|") : [];
+    if (!Array.isArray(d) || d.length === 0 || d.some((x) => typeof x !== "string" || !alts.includes(x))) out.push(`${path}.received.difference: a non-empty list of codes that received.code also lists`);
+  }
   if (c.ceremony !== undefined && !(CEREMONY_STATES as readonly string[]).includes(String(c.ceremony))) out.push(`${path}.ceremony: unknown state ${String(c.ceremony)}`);
   if (isObj(c.stored) && (typeof c.stored.kind !== "string" || !Number.isInteger(c.stored.count))) out.push(`${path}.stored: kind and integer count`);
   if (c.agree !== undefined) {
