@@ -98,13 +98,15 @@ docs/12 and the published summary page are worded as follows. This wording is ap
 - Replace "interoperability is what the suite measures" with: **"The suite measures conformance to the standard, platform by platform. It does not measure interoperation between platforms. Conformance-implied agreement (both platforms did what the vector expects, each measured alone) is recorded in the pair matrix; demonstrated interoperation (a recorded exchange between two platforms) has not been recorded."**
 - Replace "none of these pairs shows interoperability achieved" with: **"These pairs are conformance-implied only. No pair has a demonstrated exchange."**
 - In every table that uses the status word "Achieved in tests", add the clause "conformance measured, not interoperation demonstrated".
-- For truststackers, say: **"The truststackers original is not reachable by the suite: no vector could be run."**
+- For truststackers, say: **"The truststackers original is not reachable by the suite: no trust-task boundary exists upstream, so no vector could be run."**
 - Never use "interoperable" for a platform or a pair without (a) or (b).
 
 
-## 6. truststackers: not reachable by the suite
+## 6. truststackers: the original repository, not reachable by the suite
 
-truststackers is reported as one platform here: **truststackers (original)**. It is reported separately from VTI and keyring-wallet and is never added to their figures. The suite has no adapter for it and has not run against it, so no coverage figure exists. That is a fact about reach, not a defect report, and no measurement is faked or inferred for it. It appears in no pair, and the ledger of demonstrated executions would name the party `truststackers-original`, never `truststackers`.
+truststackers is reported as one platform here: **truststackers (original)**, the TrustStackers/p2p-trust-stack repository at its upstream `main` (`d7ebe8f`, 2026-10-30). It is reported separately from VTI and keyring-wallet and is never added to their figures.
+
+**What the original measures.** Nothing. The original has no trust-task boundary for the suite to drive, so no vector could be run (runs `<results dir>/runs/2026-11-15-truststackers-base/` and, on the final suite, `2026-11-19-final-truststackers-base/`: the same result). The original is "not reachable by the suite" today. That is a fact about reach, not a defect report, and no measurement is faked or inferred for it. It appears in no pair, and the ledger of demonstrated executions would name the party `truststackers-original`, never `truststackers`.
 
 ## 7. Artifact-crossed evidence: runner-relayed documents
 

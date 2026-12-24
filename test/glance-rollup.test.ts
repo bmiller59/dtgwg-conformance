@@ -43,9 +43,9 @@ describe("declared scope", () => {
     assert.deepEqual(items[0]!.declaredVersions, ["0.2"]);
   });
   it("follows a retired latest to its successor, and keeps non-registry types apart", () => {
-    const { items, outside } = scopeFromDeclared(matrix, "send", [U("confirm/request", "0.1"), "urn:example:tasks:spec:ceremony:propose:0.1"], "declared");
+    const { items, outside } = scopeFromDeclared(matrix, "send", [U("confirm/request", "0.1"), "urn:p2pts:tasks:spec:ceremony:propose:0.1"], "declared");
     assert.equal(items[0]!.key, "send:task-consent/request@0.1");
-    assert.deepEqual(outside, ["urn:example:tasks:spec:ceremony:propose:0.1"]);
+    assert.deepEqual(outside, ["urn:p2pts:tasks:spec:ceremony:propose:0.1"]);
   });
   it("a role is part of the key: serving and sending the same task are two items", () => {
     const a = scopeFromDeclared(matrix, "receive", [U("acl/grant", "0.3")], "r").items;

@@ -7,7 +7,7 @@ This folder states the rules the suite follows, grouped by topic: what the rule 
 - **The project owner** is the repository maintainer, who makes the project decisions recorded here and in the design documents.
 - **Ids.** A few rules carry a stable id (for example *decision 79*) because other pages, vectors or code cite them. The ids are labels, not an order, and the numbering has gaps. RD1 to RD7 are the roadmap decisions on the application profiles (AP; identifiers use `2L`).
 - **Status words.** *in force*: the rule applies. *open*: not settled, or proposed and waiting for the project owner ([open-decisions-from-reviews.md](../open-decisions-from-reviews.md) lists the review items).
-- **Detail.** Longer rationale is in the design documents ([04](../04-suite-design.md) for the suite), [21-vector-group-rationale.md](../21-vector-group-rationale.md) (why each vector group is built as it is) and [05-reference-implementations.md](../05-reference-implementations.md) and results/platforms/ (what was found on each platform).
+- **Detail.** Longer rationale is in the design documents ([04](../04-suite-design.md) for the suite, [06 section 12](../06-truststackers-conformance-plan.md#12-design-rationale-and-alternatives-rejected) for the truststackers plan), [21-vector-group-rationale.md](../21-vector-group-rationale.md) (why each vector group is built as it is) and [05-reference-implementations.md](../05-reference-implementations.md) and results/platforms/ (what was found on each platform).
 
 ## Topics
 

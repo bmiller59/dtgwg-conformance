@@ -17,8 +17,8 @@ There is no need to read everything. Start from what you want to know:
 | What the suite tests and what is advisory | [01 layer model](01-layer-model.md) (sections 1 to 3), [02 core criteria](02-core-trust-task-criteria.md), [04](04-suite-design.md) sections 2, 8, 10 and 18 |
 | What results may claim about interoperability | [14](14-interoperability-tracking.md), then [12](12-interoperability-interworking-meta-layer.md) part 2 |
 | How to write an adapter | [add-a-platform](add-a-platform.md), [04 section 4](04-suite-design.md#4-adapter-contract-built-typescript-types-client-and-example-server), then [CONTRIBUTING](../CONTRIBUTING.md) |
-| A specific platform | Dated results are published separately and are not part of this repository; background [05](05-reference-implementations.md) (VTI, and the archived keyring-wallet) and [41](41-keyring-hcp-emit.md) (keyring, tessero-keyring). For truststackers (original) the suite has no adapter and no coverage figure; conversations with the Trust Stackers team are ongoing, and work for that platform may be added through pull requests that both sides agree on, see [platforms.md](../platforms.md) |
-| Why something was decided | [decisions](decisions/README.md) (by topic), then [21](21-vector-group-rationale.md) for a vector group |
+| A specific platform | Dated results are published separately and are not part of this repository; background [05](05-reference-implementations.md) (VTI, and the archived keyring-wallet), [41](41-keyring-hcp-emit.md) (keyring, tessero-keyring) and [06](06-truststackers-conformance-plan.md) (truststackers) |
+| Why something was decided | [decisions](decisions/README.md) (by topic), then [21](21-vector-group-rationale.md) for a vector group and [06 section 12](06-truststackers-conformance-plan.md#12-design-rationale-and-alternatives-rejected) for the truststackers plan |
 | How results and vector ids are cited, versioned and retired | [04 section 20](04-suite-design.md#20-releases-run-provenance-and-vector-ids-built) (run.json, semver, test-id policy), [CHANGELOG](../CHANGELOG.md) |
 | How to dispute a vector | [challenges.md](challenges.md) (the challenge process, owner acknowledgement of an exception) |
 | What a platform may claim from a run | [claims.md](claims.md) (the claim template, the words not used, the lint) |
@@ -69,6 +69,7 @@ There is no need to read everything. Start from what you want to know:
 | Document | Purpose |
 |---|---|
 | [05-reference-implementations.md](05-reference-implementations.md) | VTI and keyring-wallet (archived; historical) as the models to emulate: model behaviour, caveats and measured differences, cross-implementation gotchas, measurement setup and findings outside the vector results. Best-effort, with confidence marks and commit provenance. |
+| [06-truststackers-conformance-plan.md](06-truststackers-conformance-plan.md) | Plan for a truststackers conformance adapter: architecture, attestation design, gap table, phases, risks, gates. |
 | [15-keyring-wallet-didcomm-v2.md](15-keyring-wallet-didcomm-v2.md) | Historical (archived keyring-wallet): the developer option for DIDComm v2 and what it could unlock for the harness. |
 | [18-keyring-wallet-over-didcomm.md](18-keyring-wallet-over-didcomm.md) | Historical (archived keyring-wallet): the adapter over real DIDComm (Credo agent): design, the stand-in versus DIDComm comparison, findings, experimental DIDComm v2. |
 

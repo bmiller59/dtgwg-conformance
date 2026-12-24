@@ -55,7 +55,7 @@ Batch B1 is the 472 pre-screened vectors that belong to tasks the ceremonies of 
 
 ### 3.1 What the promoted vectors measure
 
-Every B1 vector is a single-implementer vector: the keyring-wallet row skips all 462 (receive-role vectors for tasks the wallet only sends), so no second implementation exists. None cites an open pull request or a branch: all `tfRef` statuses are `draft` on main, so no provisional mark for PR or branch text is needed (the existing marks on pull-request-tied vectors are untouched). The gating run of the promoted vectors is in section 5.
+Every B1 vector is a single-implementer vector: the keyring-wallet and the truststackers rows skip all 462 (receive-role vectors for tasks the wallet only sends), so no second implementation exists. None cites an open pull request or a branch: all `tfRef` statuses are `draft` on main, so no provisional mark for PR or branch text is needed (the existing marks on pull-request-tied vectors are untouched). The gating run of the promoted vectors is in section 5.
 
 ## 3a. B2 review record {#b2-review}
 

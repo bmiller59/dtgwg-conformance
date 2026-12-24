@@ -136,6 +136,26 @@ Measured: the wallet's own trust-task code, run as published behind an in-memory
 | Interworking | Not shown | The wallet speaks DIDComm and TSP, not HTTPS, so an HTTPS peer needs a translator; the suite's stand-in plays that part only for measurement. | A real gateway or the real DIDComm carrier. A shim-carrier result says nothing about its real wire. A real-wire carrier is estimated by the maintainers' internal report at 1.5 to 3 weeks of work and is not built. |
 | Meta-layer roles | Not measured | No suite vector covers it. | All of it. |
 
+### truststackers (original)
+
+- **Authority.** The original repository (upstream main).
+- **Independence of the result.** Independent of the suite: the original code was not written against these vectors.
+- **Reach.** None: no vector could be run, because the conformance adapter cannot load against upstream main (no trust-task boundary).
+- **Agreement on what ran.** Nothing ran.
+- **What this does and does not show.** Shows that upstream main has no trust-task boundary the suite can reach. It says nothing about the rest of the original.
+
+Run: `<results dir>/runs/2026-11-19-final-truststackers-base/` (re-run on the final suite, same result as 2026-11-15; upstream `d7ebe8f2dc6cc1e7bbe4ff40d6debf2f9184b84c`, original repository [TrustStackers/p2p-trust-stack](https://github.com/TrustStackers/p2p-trust-stack)). Every row is "Not reachable" for what the suite measures, and "Not shown" where the suite has no vector. The truststackers original is not reachable by the suite: no trust-task boundary exists upstream, so no vector could be run.
+
+| Row | Status | Evidence (historical counts; superseded) | What is missing |
+|---|---|---|---|
+| Interoperability, technical | Not reachable | No vector ran. | The trust-task boundary and its bindings. |
+| Interoperability, syntactic | Not reachable | No vector ran. | Envelope, error, proof and receipt handling on a boundary. |
+| Interoperability, semantic | Not reachable | No vector ran. | Handlers for the relationship-credential and witness-share types. |
+| Interoperability, organizational | Not shown | No vector ran. | Ceremony, credential-exchange and task-consent handling. |
+| Interoperability, user-perceived | Not measured | No suite vector measures it: it is assessed by evidence, not vectors. | Evidence from the people who use the result. |
+| Interworking | Not shown | None. | Any translator. |
+| Meta-layer roles | Not measured | No suite vector covers it. | All of it. |
+
 ### Cross-platform picture (common vectors, not a live exchange)
 
 No run in this repository has two platforms exchanging documents with each other; each platform is measured alone against the same vectors. "Both PASS" means both did what the standard-based vector expects on the same vector, which is the closest thing the suite records to two platforms agreeing: conformance-implied only, never demonstrated interoperation, and not a ranking. Each VTI surface is paired on its own, and truststackers (original), which ran no vectors, is in no pair. The figures are generated from the current run folders: results/interop/pair-matrix.md; demonstrated exchanges would be recorded in [results/interop/ledger.md](../results/interop/ledger.md) (none recorded).
