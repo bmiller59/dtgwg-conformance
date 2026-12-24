@@ -55,3 +55,15 @@ quoted text
 ```
 
 This is the same convention as the governance-probe lint ([docs/17 section 2](17-governance-probes.md)). A skip block is for naming or quoting the words, never for making a claim with them.
+
+## 4. A result is not a verdict on a proposition
+
+A result says what one platform did with the vectors that ran, at one commit. It is not a verdict on the proposition someone relies on when they use that platform, for example "a member who has been removed can no longer act on authority that came from the membership". A proposition has its own claim, the conditions under which it applies, the evidence it rests on and the events that should make it be assessed again. Passing the vectors for the tasks and ceremonies it uses is evidence for it, not the verdict, and a result is never worded as if it settled one.
+
+What the suite covers and does not cover today:
+
+- **Covered:** trust tasks and ceremonies, which are layers 2 and 3 of the [layer model](01-layer-model.md), measured over a platform's real interface.
+- **Not tested:** the point between an authorisation and its external effect, whether the authority is still current when it is used, behaviour when a platform cannot tell, and changes to a platform's models, tools, permissions or policy that arrive without a new release. A result applies to the commit it names and says nothing about a later change in behaviour.
+- **Not the suite's to decide:** which propositions are recognised and who may rely on them. Those are governance decisions.
+
+The first scenario aimed at a proposition is the community-separation scenario proposed in [issue 6](https://github.com/bmiller59/dtgwg-conformance/issues/6); how a claim binds to requirements is open in [issue 8](https://github.com/bmiller59/dtgwg-conformance/issues/8). The idea that the proposition, and not the stack or the technique, is the unit that assurance follows comes from Sankarshan Mukhopadhyay's comments in [discussion 1367](https://github.com/trustoverip/dtgwg-trust-tasks-tf/discussions/1367).
